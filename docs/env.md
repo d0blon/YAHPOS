@@ -70,6 +70,7 @@ Leyenda de entornos: **L** = local/dev, **S** = staging, **P** = producción.
 | `DEV_TOKEN_SECRET` | servidor | ○ | ● | ● | **sí** | HMAC de la cookie del panel developer (mín. 16 chars). | `secreto-aleatorio-largo` |
 | `UPSTASH_REDIS_REST_URL` | servidor | ○ | ● | ● | no | Redis para rate limiting distribuido. Sin él, en producción el límite falla cerrado. | `https://tu-instancia.upstash.io` |
 | `UPSTASH_REDIS_REST_TOKEN` | servidor | ○ | ● | ● | **sí** | Token de Upstash. | `AXxxASQg...` |
+| `TRUSTED_PROXY_HOPS` | servidor | ○ | ◐ | ◐ | no | Saltos de proxy propios que escriben `X-Forwarded-For`; el rate limit toma la IP contando desde la derecha. Sin valor, o inválido, no se confía en el header y todos comparten un bucket (fail-closed). **D-008.** En Vercel: `1`. | `1` |
 | `BLUMI_SANDBOX_URL` | servidor | ○ | ● | ● | no | Base URL del cliente Blumi (DTE); fail-closed en producción. | `https://dte.blumi.cl/api/v1/sandbox` |
 | `OPENAI_API_KEY` | servidor | ○ | ○ | ○ | **sí** | IA (descripciones). Sin key, esa función se deshabilita. | `sk-...` |
 | `GEMINI_API_KEY` | servidor | ○ | ○ | ○ | **sí** | OCR de facturas de proveedor. | `AIza...` |
@@ -108,6 +109,7 @@ a `production` (revisar si eso sigue siendo deseado al definir el deploy).
 | `SII_ENCRYPTION_KEY` | `openssl rand -hex 16` (32 caracteres). **No rotar sin ejecutar** `npm run` → `scripts/rotate-sii-encryption-key.mjs`, o los CAF/PFX cifrados quedan ilegibles. |
 | `MASTER_KEY_ENCRYPTED` | Se genera con `scripts/reset_master_key.js` (pide la password maestra y el TOTP). |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Upstash Console → base de datos → *REST API*. |
+| `TRUSTED_PROXY_HOPS` | No es un secreto: sale de la topología del deploy. Vercel sobrescribe `X-Forwarded-For` con la IP del cliente → `1`. Si hay además un proxy propio (nginx, Cloudflare) que **agrega** el header, ese salto también cuenta (`2`). Si el proxy no envía `X-Forwarded-For`, dejar la variable vacía: el rate limit seguirá funcionando con un bucket global. |
 | `BLUMI_SANDBOX_URL` | Proveedor Blumi (documentación de integración DTE). Sandbox: `https://dte.blumi.cl/api/v1/sandbox`. |
 | `OPENAI_API_KEY` | platform.openai.com → *API keys*. |
 | `GEMINI_API_KEY` | Google AI Studio → *Get API key*. |
@@ -147,6 +149,7 @@ env:
   DEV_TOKEN_SECRET: ci-dev-token-secret-not-real
   UPSTASH_REDIS_REST_URL: https://ci.upstash.io
   UPSTASH_REDIS_REST_TOKEN: ci-upstash-token-not-real-000000
+  TRUSTED_PROXY_HOPS: "1"
   BLUMI_SANDBOX_URL: https://dte.blumi.cl/api/v1/sandbox
   NEXT_PUBLIC_ROOT_DOMAIN: ci.yahpos.cl
   NEXT_PUBLIC_SUPPORT_EMAIL: ci@yahpos.cl
@@ -189,6 +192,10 @@ debe escribir secretos; solo consumirlos.
   con `grep`). No configurarlas.
 - `MASTER_KEY_ENCRYPTED`: en producción es recomendada; sin ella el panel
   developer no permite login, pero la app opera.
+- **D-008**: el helper `src/lib/request-ip.ts` resuelve la IP de forma segura y
+  está cubierto por tests, pero `src/proxy.ts` (zona roja, requiere autorización
+  del dueño) todavía lee `x-forwarded-for` por su cuenta. Hasta que se aplique el
+  parche de una línea, el comportamiento real del rate limit no cambia.
 - `vercel.json` fija `NODE_ENV=production`; revisar al definir entornos.
 
 ---

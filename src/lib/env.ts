@@ -323,6 +323,19 @@ export const ENV_SPEC: readonly EnvVarSpec[] = [
     description: 'Token REST de Upstash Redis.',
     example: 'AXxxASQg...',
   },
+  {
+    name: 'TRUSTED_PROXY_HOPS',
+    scope: 'server',
+    secret: false,
+    requirement: optional,
+    recommended: recommendedInProduction,
+    description:
+      'Cantidad de proxies propios entre el cliente y la app que escriben x-forwarded-for (D-008). ' +
+      'Sin valor, el rate limit NO confía en el header y usa un bucket global (fail-closed). ' +
+      'En Vercel: 1 (el edge sobrescribe el header con la IP del cliente).',
+    example: '1',
+    validate: isPositiveInteger,
+  },
 
   // --- Integraciones opcionales --------------------------------------------
   {
