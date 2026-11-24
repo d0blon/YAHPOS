@@ -1,46 +1,31 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase';
 import { encrypt } from '@/lib/crypto';
+import { withAuth, internalError, STAFF_ROLES, MANAGEMENT_ROLES } from '@/lib/api-utils'
 import { parseBody } from '@/lib/validations/http'
 import { settingsSchema } from '@/lib/validations/api'
 
-function errorMessage(error: unknown, fallback: string): string {
-  if (
-    typeof error === 'object' && error !== null && 'message' in error &&
-    typeof error.message === 'string' && error.message.length > 0
-  ) {
-    return error.message
-  }
-  return fallback
-}
-
 export async function GET() {
   try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    // A-01 / M-07: la configuración operativa (medios de pago, impuestos, lealtad)
+    // no se expone a `customer`. El POS la consume como `cashier`+.
+    const auth = await withAuth({ roles: STAFF_ROLES })
+    if ('error' in auth) return auth.error
 
-    if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
-
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('store_id')
-      .eq('id', user.id)
-      .single();
-
-    if (!profile?.store_id) return NextResponse.json({ error: 'No store' }, { status: 403 });
+    const { supabase, storeId } = auth
 
     // Obtener la comuna y región directamente de la tabla stores
     const { data: storeData } = await supabase
       .from('stores')
       .select('city, commune, region')
-      .eq('id', profile.store_id)
-      .single();
+      .eq('id', storeId)
+      .single()
 
     // Obtener todas las configuraciones de la tabla settings
     const { data: settingsData } = await supabase
       .from('settings')
       .select('key, value')
-      .eq('store_id', profile.store_id);
+      .eq('store_id', storeId)
+      .limit(500)
 
     // Convertir array de {key, value} a un objeto plano
     const flatSettings: Record<string, string> = {};
@@ -123,25 +108,18 @@ export async function GET() {
       usingDefaults: !settingsData || settingsData.length === 0
     });
   } catch (error: unknown) {
-    console.error('[GET /api/settings] Error:', error)
-    return NextResponse.json({ error: errorMessage(error, 'Error interno del servidor') }, { status: 500 })
+    return internalError('GET /api/settings', error)
   }
 }
 
 export async function PATCH(req: Request) {
   try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    // A-01: escritura de configuración (incluye claves de pago, impuestos y
+    // datos de boleta) reservada a gestión de la tienda.
+    const auth = await withAuth({ roles: MANAGEMENT_ROLES })
+    if ('error' in auth) return auth.error
 
-    if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
-
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('store_id')
-      .eq('id', user.id)
-      .single();
-
-    if (!profile?.store_id) return NextResponse.json({ error: 'No store' }, { status: 403 });
+    const { supabase, storeId } = auth
 
     const parsed = await parseBody(req, settingsSchema);
     if ('error' in parsed) return parsed.error;
@@ -174,14 +152,14 @@ export async function PATCH(req: Request) {
     const upsertData = Object.entries(body).map(([key, value]) => ({
       key,
       value: String(value),
-      store_id: profile.store_id
+      store_id: storeId
     }));
 
     const { error } = await supabase
       .from('settings')
       .upsert(upsertData, { onConflict: 'key,store_id' });
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return internalError('PATCH /api/settings (upsert)', error);
 
     // Sincronizar commune, region, city y address con la tabla stores
     const storesUpdate: Record<string, string> = {};
@@ -194,17 +172,15 @@ export async function PATCH(req: Request) {
       const { error: storeError } = await supabase
         .from('stores')
         .update(storesUpdate)
-        .eq('id', profile.store_id);
+        .eq('id', storeId);
 
       if (storeError) {
-        console.error('[PATCH /api/settings] Error updating stores:', storeError);
-        return NextResponse.json({ error: storeError.message }, { status: 500 });
+        return internalError('PATCH /api/settings (stores)', storeError);
       }
     }
 
     return NextResponse.json({ success: true });
   } catch (error: unknown) {
-    console.error('[PATCH /api/settings] Error:', error)
-    return NextResponse.json({ error: errorMessage(error, 'Error interno del servidor') }, { status: 500 })
+    return internalError('PATCH /api/settings', error)
   }
 }

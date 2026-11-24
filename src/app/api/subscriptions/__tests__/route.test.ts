@@ -44,6 +44,7 @@ interface ResponseBody {
   subscription: { store_id: string } | null
   tiers: Array<{ id: string }> | null
   error?: string
+  errorId?: string
 }
 
 const mockedCreateClient = createClient as jest.MockedFunction<typeof createClient>
@@ -136,7 +137,7 @@ describe('GET /api/subscriptions', () => {
     expect(tierQuery.limit).toHaveBeenCalledWith(50)
   })
 
-  it('responde 500 con el mensaje real si falla la consulta de tiers', async () => {
+  it('responde 500 con error opaco si falla la consulta de tiers', async () => {
     const tiersMessage = 'subscription_tiers: DB caída'
     const { subscriptionQuery } = configure(
       { data: { store_id: STORE_ID }, error: null },
@@ -147,9 +148,11 @@ describe('GET /api/subscriptions', () => {
     const response = await GET()
     const body = await bodyOf(response)
 
+    // M-06: el detalle queda en el log del servidor; al cliente va un errorId.
     expect(response.status).toBe(500)
-    expect(body.error).toBe(tiersMessage)
-    expect(body.tiers).toBeUndefined()
+    expect(body.error).toBe('Error interno del servidor')
+    expect(typeof body.errorId).toBe('string')
+    expect(JSON.stringify(body)).not.toContain(tiersMessage)
     expect(subscriptionQuery.eq).toHaveBeenCalledWith('store_id', STORE_ID)
   })
 
@@ -180,7 +183,7 @@ describe('GET /api/subscriptions', () => {
     const body = await bodyOf(response)
 
     expect(response.status).toBe(403)
-    expect(body.error).toBe('No store')
+    expect(body.error).toBe('Perfil sin tienda')
     expect(subscriptionQuery.single).not.toHaveBeenCalled()
     expect(tierQuery.single).not.toHaveBeenCalled()
   })

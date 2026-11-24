@@ -35,6 +35,7 @@ interface QueryBuilder {
   upsert: jest.Mock
   insert: jest.Mock
   delete: jest.Mock
+  limit: jest.Mock
   single: jest.Mock
   then: (
     resolve: (value: QueryResult) => unknown,
@@ -59,6 +60,7 @@ function buildQuery(result: QueryResult, singleResult: QueryResult = result): Qu
   query.upsert = jest.fn(() => query)
   query.insert = jest.fn(() => query)
   query.delete = jest.fn(() => query)
+  query.limit = jest.fn(() => query)
   query.single = jest.fn(() => Promise.resolve(singleResult))
   query.then = (resolve, reject) => Promise.resolve(result).then(resolve, reject)
   return query
@@ -204,11 +206,36 @@ function settingsClient(
   return client as unknown as SettingsClient
 }
 
+/**
+ * `/api/settings` pasó a resolver la sesión con `withAuth({ roles })`; el mock de
+ * `withAuth` es el que alimenta la ruta (ya no lee `createClient` directo).
+ */
+function settingsAuth(
+  user: { id: string } | null,
+  tables: Record<string, QueryBuilder>,
+  role = 'owner'
+): AuthResult {
+  const supabase = settingsClient(user, tables)
+  if (!user) {
+    return {
+      error: NextResponse.json({ error: 'No autorizado' }, { status: 401 }),
+      supabase,
+    } as unknown as AuthResult
+  }
+  return {
+    user,
+    profile: { store_id: STORE_ID, role },
+    storeId: STORE_ID,
+    role,
+    supabase,
+  } as unknown as AuthResult
+}
+
 describe('/api/settings — contrato sin cambios', () => {
   beforeEach(() => jest.clearAllMocks())
 
   it('401 sin usuario', async () => {
-    jest.mocked(createClient).mockResolvedValue(settingsClient(null, {}))
+    jest.mocked(withAuth).mockResolvedValue(settingsAuth(null, {}))
 
     const res = await getSettings()
 
@@ -222,7 +249,7 @@ describe('/api/settings — contrato sin cambios', () => {
       stores: buildQuery({ data: { city: 'Santiago', commune: 'Centro', region: 'RM' }, error: null }),
       settings: buildQuery({ data: [{ key: 'store_name', value: 'Tienda' }], error: null }),
     }
-    jest.mocked(createClient).mockResolvedValue(settingsClient({ id: USER_ID }, tables))
+    jest.mocked(withAuth).mockResolvedValue(settingsAuth({ id: USER_ID }, tables))
 
     const res = await getSettings()
     const body = await bodyOf(res)
@@ -238,7 +265,7 @@ describe('/api/settings — contrato sin cambios', () => {
     const tables: Record<string, QueryBuilder> = {
       profiles: buildQuery({ data: { store_id: STORE_ID }, error: null }),
     }
-    jest.mocked(createClient).mockResolvedValue(settingsClient({ id: USER_ID }, tables))
+    jest.mocked(withAuth).mockResolvedValue(settingsAuth({ id: USER_ID }, tables))
 
     const res = await patchSettings(
       jsonRequest('http://localhost/api/settings', { '1-clave': 'valor' })
@@ -255,7 +282,7 @@ describe('/api/settings — contrato sin cambios', () => {
       settings,
       stores,
     }
-    jest.mocked(createClient).mockResolvedValue(settingsClient({ id: USER_ID }, tables))
+    jest.mocked(withAuth).mockResolvedValue(settingsAuth({ id: USER_ID }, tables))
 
     const res = await patchSettings(
       jsonRequest('http://localhost/api/settings', { store_commune: 'Centro' })
