@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getTransbankClient } from '@/lib/payments/transbank'
 import { withAuth } from '@/lib/api-utils'
+import { createAdminClient } from '@/lib/supabase'
 import { parseBody } from '@/lib/validations/http'
 import { tokenWsSchema } from '@/lib/validations/api'
 
@@ -22,11 +23,15 @@ export async function POST(req: Request) {
       // El buy_order es ORD-ID-RANDOM, extraemos el ID
       const orderId = response.buy_order.replace(/^ORD-/, '').replace(/-.*$/, '');
 
-      const { error: updateError } = await auth.supabase
+      // A-02/043: la confirmación del pago la escribe el servidor con service_role
+      // (la RLS nueva prohíbe a un `customer` hacer UPDATE sobre orders). Columnas
+      // reales: `payment_status`/`status`; `payment_data` no existe en la tabla.
+      const adminSupabase = createAdminClient()
+      const { error: updateError } = await adminSupabase
         .from('orders')
         .update({
-          status: 'PAID',
-          payment_data: response,
+          status: 'completed',
+          payment_status: 'paid',
           updated_at: new Date().toISOString()
         })
         .eq('id', orderId)

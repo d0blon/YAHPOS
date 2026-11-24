@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getTransbankClient } from '@/lib/payments/transbank'
 import { withAuth } from '@/lib/api-utils'
+import { createAdminClient } from '@/lib/supabase'
 import { parseQuery } from '@/lib/validations/http'
 import { paymentStatusQuerySchema } from '@/lib/validations/api'
 
@@ -24,11 +25,13 @@ export async function GET(req: Request) {
     if (response.vci === 'TSY' && response.status === 'AUTHORIZED') {
       const orderId = response.buy_order.replace(/^ORD-/, '').replace(/-.*$/, '')
 
-      const { error: updateError } = await auth.supabase
+      // A-02/043: confirmación server-side con service_role (ver commit/route.ts).
+      const adminSupabase = createAdminClient()
+      const { error: updateError } = await adminSupabase
         .from('orders')
         .update({
-          status: 'PAID',
-          payment_data: response,
+          status: 'completed',
+          payment_status: 'paid',
           updated_at: new Date().toISOString()
         })
         .eq('id', orderId)

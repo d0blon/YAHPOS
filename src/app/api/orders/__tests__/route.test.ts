@@ -1,9 +1,10 @@
 /** @jest-environment node */
 import { POST } from '../route'
 import { withAuth } from '@/lib/api-utils'
+import { createAdminClient } from '@/lib/supabase'
 
 jest.mock('@/lib/api-utils', () => ({ withAuth: jest.fn() }))
-jest.mock('@/lib/supabase', () => ({ createClient: jest.fn() }))
+jest.mock('@/lib/supabase', () => ({ createClient: jest.fn(), createAdminClient: jest.fn() }))
 
 const PRODUCT_PRICE = 5000
 const QUANTITY = 2
@@ -57,6 +58,8 @@ function setup(productPrice = PRODUCT_PRICE, settings: Array<{ key: string; valu
     storeId: 'store-1',
     supabase,
   } as unknown as Awaited<ReturnType<typeof withAuth>>)
+  // Los efectos privilegiados (payments/order_items/stock) usan service_role desde 043.
+  jest.mocked(createAdminClient).mockReturnValue(supabase as unknown as ReturnType<typeof createAdminClient>)
 
   return { supabase, products, orders, payments, orderItems }
 }

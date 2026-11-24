@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase'
-import { withAuth } from '@/lib/api-utils'
+import { withAuth, internalError, STAFF_ROLES } from '@/lib/api-utils'
+import { roleIn } from '@/lib/constants/roles'
 import { orderSchema } from '@/lib/validations/orders'
 import { parseBody } from '@/lib/validations/http'
 import { orderPatchSchema } from '@/lib/validations/api'
+import { createAdminClient } from '@/lib/supabase'
 
 const ORDER_SELECT = 'id, store_id, user_id, branch_id, total, subtotal, discount, shipping_cost, service_fee, status, payment_method, payment_status, shipping_type, shipping_address_json, address, fulfillment_status, metadata, sii_document_id, sii_status, folio, created_at, updated_at'
 
@@ -13,34 +14,33 @@ function isDuplicateOfflineIdError(error: { code?: string; message?: string } | 
 }
 
 export async function GET() {
-  const supabase = await createClient()
-
   try {
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+    const auth = await withAuth()
+    if ('error' in auth) return auth.error
 
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('store_id')
-      .eq('id', user.id)
-      .single()
+    const { supabase, storeId, user } = auth
+    // A-03: el staff ve la tienda completa; un `customer` solo sus propios pedidos.
+    // Nunca datos de envío (PII) de terceros.
+    const isStaff = roleIn(auth.profile?.role, STAFF_ROLES)
 
-    if (!profile?.store_id) return NextResponse.json({ error: 'Sin tienda' }, { status: 403 })
-
-    const { data, error } = await supabase
+    let query = supabase
       .from('orders')
       .select(ORDER_SELECT)
-      .eq('store_id', profile.store_id)
+      .eq('store_id', storeId)
       .order('created_at', { ascending: false })
       .limit(100)
 
+    if (!isStaff) query = query.eq('user_id', user.id)
+
+    const { data, error } = await query
+
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      return internalError('GET /api/orders', error)
     }
 
     return NextResponse.json(data ?? [])
-  } catch {
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
+  } catch (error) {
+    return internalError('GET /api/orders (unhandled)', error)
   }
 }
 
@@ -76,6 +76,25 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Faltan datos obligatorios (total, paymentMethod)' }, { status: 400 })
     }
 
+    // A-02: crear una orden de POS (que nace `paid`/`delivered`) es una operación
+    // de staff. Un `customer` solo puede crear pedidos online y siempre quedan
+    // `pending`: no puede auto-marcarse el pago enviando `source: 'pos'`.
+    const isStaff = roleIn(auth.profile?.role, STAFF_ROLES)
+    if (!isStaff && source === 'pos') {
+      return NextResponse.json(
+        { error: 'Prohibido: solo el personal puede registrar ventas de POS' },
+        { status: 403 }
+      )
+    }
+    const orderSource = isStaff ? source : 'ecommerce'
+
+    // Efectos de la venta (pago, ítems, stock, puntos): la orden la inserta el
+    // usuario con RLS (user_id = auth.uid()), pero los efectos privilegiados se
+    // escriben con service_role DESPUÉS de la autorización de esta ruta. Con la
+    // migración 043 ningún cliente puede escribir products/inventory/payments/
+    // order_items/profiles directamente.
+    const adminSupabase = createAdminClient()
+
     // Validar que todos los productos existan ANTES de crear orden/pago -- evita dejar
     // una orden pagada huérfana si algún productId es inválido (ej. IDs del catálogo demo
     // que se filtraron al carrito por error, no numéricos, no existen en esta tienda).
@@ -100,7 +119,7 @@ export async function POST(req: Request) {
         realPriceById = new Map((existingProducts || []).map((p) => [String(p.id), Number(p.price)]))
       }
 
-      if (source === 'ecommerce') {
+      if (orderSource === 'ecommerce') {
         const realSubtotal = items.reduce((sum: number, i) => {
           const price = realPriceById.get(String(i.productId)) ?? 0
           return sum + price * i.quantity
@@ -145,7 +164,7 @@ export async function POST(req: Request) {
       finalPointsToEarn = Math.floor(total / accumulationRate);
     }
 
-    const isEcommerce = source === 'ecommerce'
+    const isEcommerce = orderSource === 'ecommerce'
     
     const { data: order, error: orderError } = await auth.supabase
       .from('orders')
@@ -216,7 +235,7 @@ export async function POST(req: Request) {
         .maybeSingle()
 
       if (dte) {
-        const { error: linkError } = await auth.supabase
+        const { error: linkError } = await adminSupabase
           .from('orders')
           .update({ sii_document_id: dte.id, sii_status: 'firmado', folio: dte.folio })
           .eq('id', order.id)
@@ -228,7 +247,7 @@ export async function POST(req: Request) {
       }
     }
 
-    const { error: paymentError } = await auth.supabase
+    const { error: paymentError } = await adminSupabase
       .from('payments')
       .insert([{
         store_id: auth.storeId,
@@ -249,12 +268,12 @@ export async function POST(req: Request) {
         product_id: item.productId,
         quantity: item.quantity,
         store_id: auth.storeId,
-        price: source === 'ecommerce'
+        price: orderSource === 'ecommerce'
           ? (realPriceById.get(String(item.productId)) ?? 0)
           : (item.unitPrice ?? 0),
       }))
 
-      const { error: itemsError } = await auth.supabase.from('order_items').insert(orderItems)
+      const { error: itemsError } = await adminSupabase.from('order_items').insert(orderItems)
       if (itemsError) {
         return NextResponse.json({ error: itemsError.message }, { status: 500 })
       }
@@ -262,7 +281,7 @@ export async function POST(req: Request) {
       for (const item of items) {
         if (item.productId) {
           if (branchId) {
-            const { data: inv } = await auth.supabase
+            const { data: inv } = await adminSupabase
               .from('inventory')
               .select('stock')
               .eq('product_id', item.productId)
@@ -272,7 +291,7 @@ export async function POST(req: Request) {
             
             if (inv) {
               const newBranchStock = Math.max(0, (inv.stock || 0) - item.quantity);
-              await auth.supabase
+              await adminSupabase
                 .from('inventory')
                 .update({ stock: newBranchStock })
                 .eq('product_id', item.productId)
@@ -284,12 +303,15 @@ export async function POST(req: Request) {
           const { data: p } = await auth.supabase.from('products').select('stock').eq('id', item.productId).eq('store_id', auth.storeId).single();
           if (p) {
             const newStock = Math.max(0, (p.stock || 0) - item.quantity);
-            await auth.supabase.from('products').update({ stock: newStock }).eq('id', item.productId).eq('store_id', auth.storeId);
+            await adminSupabase.from('products').update({ stock: newStock }).eq('id', item.productId).eq('store_id', auth.storeId);
           }
         }
       }
 
-      if (customerRut && (finalPointsToEarn > 0 || pointsRedeemed > 0)) {
+      // A-06: los puntos de fidelidad solo los acredita/canjea una venta de POS
+      // (el cashier capturó el RUT del cliente). Un pedido online no puede tocar
+      // el saldo de un tercero: se acreditará al confirmarse el pago.
+      if (isStaff && customerRut && (finalPointsToEarn > 0 || pointsRedeemed > 0)) {
         const cleanedRut = customerRut.replace(/[^0-9kK]/g, '').toUpperCase();
         
         const { data: customerProfile } = await auth.supabase
@@ -304,7 +326,7 @@ export async function POST(req: Request) {
           const netPointsChange = (finalPointsToEarn || 0) - (pointsRedeemed || 0);
           const newPoints = Math.max(0, currentPoints + netPointsChange);
 
-          await auth.supabase
+          await adminSupabase
             .from('profiles')
             .update({ loyalty_points: newPoints })
             .eq('id', customerProfile.id)
@@ -321,24 +343,18 @@ export async function POST(req: Request) {
 }
 
 export async function PATCH(req: Request) {
-  const supabase = await createClient()
   try {
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
-
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('store_id')
-      .eq('id', user.id)
-      .single()
-
-    if (!profile?.store_id) return NextResponse.json({ error: 'Sin tienda' }, { status: 403 })
+    // A-02: la transición de estado/pago de una orden es una operación de staff
+    // (o del webhook del PSP con service_role). Un `customer` no puede marcar
+    // su pedido como `paid` ni tocar pedidos ajenos.
+    const auth = await withAuth({ roles: STAFF_ROLES })
+    if ('error' in auth) return auth.error
 
     const parsed = await parseBody(req, orderPatchSchema)
     if ('error' in parsed) return parsed.error
     const { id, status, payment_status, fulfillment_status } = parsed.data
 
-    const { data, error } = await supabase
+    const { data, error } = await auth.supabase
       .from('orders')
       .update({
         status,
@@ -347,14 +363,14 @@ export async function PATCH(req: Request) {
         updated_at: new Date().toISOString()
       })
       .eq('id', id)
-      .eq('store_id', profile.store_id)
+      .eq('store_id', auth.storeId)
       .select(ORDER_SELECT)
       .single()
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    if (error) return internalError('PATCH /api/orders', error)
 
     return NextResponse.json(data)
-  } catch {
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
+  } catch (error) {
+    return internalError('PATCH /api/orders (unhandled)', error)
   }
 }
