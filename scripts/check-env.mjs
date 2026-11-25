@@ -73,27 +73,20 @@ if (filePath) {
 // si no hay archivo, process.env es la única fuente.
 const merged = { ...fileEnv, ...process.env }
 
-const report = validateEnv(merged, target)
-
-if (args.strict) {
-  const extraMissing = report.rows
-    .filter((r) => r.level === 'recommended' && (r.status === 'missing' || r.status === 'invalid' || r.status === 'placeholder'))
-    .map((r) => `${r.name} (${r.status}${r.problem ? `: ${r.problem}` : ''})`)
-  if (extraMissing.length) {
-    report.invalidRequired.push(...extraMissing.map((e) => `[strict] ${e}`))
-    report.ok = false
-  }
-}
+const report = validateEnv(merged, target, { strict: args.strict })
 
 if (args.json) {
   console.log(
     JSON.stringify(
       {
         target: report.target,
+        strict: report.strict,
         ok: report.ok,
         file: filePath,
         missingRequired: report.missingRequired,
         invalidRequired: report.invalidRequired,
+        strictBlocking: report.strictBlocking,
+        warnings: report.warnings,
         variables: report.rows,
       },
       null,

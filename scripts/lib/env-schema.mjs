@@ -7,17 +7,25 @@
  *
  * Niveles: 'required' | 'recommended' | 'optional' | 'unused'
  *  - required    → el deploy se aborta si falta o es inválida.
- *  - recommended → se avisa, no se aborta.
+ *  - recommended → se avisa, no se aborta (con --strict sí bloquea).
  *  - optional    → informativa.
  *  - unused      → documentada en .env.example pero ningún archivo del repo la
  *                  lee (verificado con grep); se lista para no configurarla en vano.
+ *
+ * Modificadores ortogonales al nivel (para variables "obligatorias si existen"):
+ *  - blocksWhenInvalid → si el valor está presente y no cumple el formato, el
+ *    deploy se aborta aunque el nivel no sea 'required'. Un valor mal escrito es
+ *    un error de configuración en cualquier entorno.
+ *  - warnWhenAbsent    → entornos donde la ausencia se imprime como AVISO visible
+ *    (no cambia el código de salida). Sirve para variables cuyo default del
+ *    runtime es "seguro pero degradado" y conviene verlo en el gate.
  */
 
 export const TARGETS = ['local', 'staging', 'production']
 
 const req = (local, staging, production) => ({ local, staging, production })
 
-/** @typedef {{name:string, level:Record<string,'required'|'recommended'|'optional'|'unused'>, secret:boolean, phase:'build'|'runtime'|'both', format?:string, minLength?:number, note:string}} EnvVar */
+/** @typedef {{name:string, level:Record<string,'required'|'recommended'|'optional'|'unused'>, secret:boolean, phase:'build'|'runtime'|'both', format?:string, minLength?:number, blocksWhenInvalid?:boolean, warnWhenAbsent?:string[], absentWarning?:string, note:string}} EnvVar */
 
 /** @type {EnvVar[]} */
 export const ENV_SCHEMA = [
@@ -98,6 +106,18 @@ export const ENV_SCHEMA = [
     format: 'min-length',
     minLength: 20,
     note: 'Token de Upstash. Se configura junto con la URL.',
+  },
+  {
+    name: 'TRUSTED_PROXY_HOPS',
+    level: req('optional', 'optional', 'recommended'),
+    secret: false,
+    phase: 'runtime',
+    format: 'integer',
+    blocksWhenInvalid: true,
+    warnWhenAbsent: ['production'],
+    absentWarning:
+      'sin proxy de confianza el rate limit de auth usa un bucket global (fail-closed): al 6.º intento nadie puede autenticarse. En Vercel definir TRUSTED_PROXY_HOPS=1.',
+    note: 'Saltos de proxy propios que escriben X-Forwarded-For; el rate limit toma la IP contando desde la derecha. Entero >= 1 (Vercel: 1; nginx/Cloudflare delante: +1). Sin valor o inválido, NO se confía en el header y todos comparten un bucket (fail-closed, D-008).',
   },
   {
     name: 'BLUMI_SANDBOX_URL',
@@ -316,9 +336,13 @@ function checkFormat(spec, value) {
 
 /**
  * Valida un mapa de variables contra el esquema para un entorno.
- * @returns {{target:string, ok:boolean, rows:Array, missingRequired:string[], invalidRequired:string[]}}
+ * @param {Record<string,string|undefined>} env
+ * @param {string} target
+ * @param {{strict?:boolean}} [options] strict: los 'recommended' que falten o
+ *   estén mal también bloquean (equivale a `check-env.mjs --strict`).
+ * @returns {{target:string, strict:boolean, ok:boolean, rows:Array, missingRequired:string[], invalidRequired:string[], strictBlocking:string[], warnings:Array<{name:string,message:string}>}}
  */
-export function validateEnv(env, target) {
+export function validateEnv(env, target, { strict = false } = {}) {
   if (!TARGETS.includes(target)) {
     throw new Error(`Entorno desconocido: ${target}. Usar uno de: ${TARGETS.join(', ')}`)
   }
@@ -342,15 +366,79 @@ export function validateEnv(env, target) {
       problem = checkFormat(spec, value)
       status = problem ? 'invalid' : 'ok'
     }
-    rows.push({ name: spec.name, level, status, problem, secret: spec.secret, phase: spec.phase, note: spec.note, length: value.length })
+    rows.push({
+      name: spec.name,
+      level,
+      status,
+      problem,
+      secret: spec.secret,
+      phase: spec.phase,
+      note: spec.note,
+      length: value.length,
+      blocksWhenInvalid: Boolean(spec.blocksWhenInvalid),
+      warnWhenAbsent: Array.isArray(spec.warnWhenAbsent) && spec.warnWhenAbsent.includes(target),
+    })
   }
 
-  const missingRequired = rows.filter((r) => r.status === 'missing' && r.level === 'required').map((r) => r.name)
-  const invalidRequired = rows.filter(
-    (r) => (r.status === 'invalid' || r.status === 'placeholder') && r.level === 'required'
-  ).map((r) => `${r.name} (${r.problem})`)
+  const invalidStatuses = new Set(['invalid', 'placeholder'])
+  const blocks = (row) => row.level === 'required' || row.blocksWhenInvalid
 
-  return { target, ok: missingRequired.length === 0 && invalidRequired.length === 0, rows, missingRequired, invalidRequired }
+  const missingRequired = rows.filter((r) => r.status === 'missing' && r.level === 'required').map((r) => r.name)
+  const invalidRequired = rows
+    .filter((r) => invalidStatuses.has(r.status) && blocks(r))
+    .map((r) => `${r.name} (${r.problem})`)
+
+  const blockedNames = new Set([
+    ...missingRequired,
+    ...rows.filter((r) => invalidStatuses.has(r.status) && blocks(r)).map((r) => r.name),
+  ])
+
+  // --strict: los 'recommended' pasan a bloquear, incluida su ausencia.
+  const strictRows = strict
+    ? rows.filter(
+        (r) =>
+          r.level === 'recommended' &&
+          !blockedNames.has(r.name) &&
+          (r.status === 'absent' || r.status === 'missing' || invalidStatuses.has(r.status))
+      )
+    : []
+  const strictBlocking = strictRows.map(
+    (r) => `${r.name} (${r.status === 'absent' ? 'falta' : `${r.status}${r.problem ? `: ${r.problem}` : ''}`})`
+  )
+  const strictBlockedNames = new Set(strictRows.map((r) => r.name))
+
+  // Una ausencia que --strict convierte en bloqueante no debe seguir marcada
+  // como aviso en la tabla (el aviso aplica solo cuando no bloquea).
+  for (const row of rows) {
+    if (!strictBlockedNames.has(row.name)) continue
+    if (row.status === 'absent') row.status = 'missing'
+    row.warnWhenAbsent = false
+  }
+
+  // Ausencias declaradas como aviso visible (no afectan el código de salida).
+  const warnings = rows
+    .filter((r) => r.status === 'absent' && r.warnWhenAbsent && !blockedNames.has(r.name) && !strictBlockedNames.has(r.name))
+    .map((r) => ({
+      name: r.name,
+      message: describeAbsentWarning(r.name, target),
+    }))
+
+  return {
+    target,
+    strict,
+    ok: missingRequired.length === 0 && invalidRequired.length === 0 && strictBlocking.length === 0,
+    rows,
+    missingRequired,
+    invalidRequired,
+    strictBlocking,
+    warnings,
+  }
+}
+
+function describeAbsentWarning(name, target) {
+  const spec = ENV_SCHEMA.find((s) => s.name === name)
+  const detail = spec?.absentWarning || spec?.note || 'sin valor no se aplica la configuración recomendada.'
+  return `${name} ausente en ${target}: ${detail}`
 }
 
 export function maskValue(value) {
@@ -361,28 +449,46 @@ export function maskValue(value) {
 }
 
 export function formatReport(report, { showValues = false, env = {} } = {}) {
-  const icon = { ok: 'OK  ', missing: 'FALTA', absent: '--  ', invalid: 'MAL ', placeholder: 'PLACE', 'unused-set': 'OJ O', unused: 'n/a ' }
+  const icon = {
+    ok: 'OK  ',
+    missing: 'FALTA',
+    absent: '--  ',
+    invalid: 'MAL ',
+    placeholder: 'PLACE',
+    'unused-set': 'OJ O',
+    unused: 'n/a ',
+    'warn-absent': 'AVISO',
+  }
   const lines = []
   lines.push(`Entorno: ${report.target}  |  resultado: ${report.ok ? 'PASS' : 'FAIL'}`)
   lines.push('')
   lines.push('variable'.padEnd(34) + 'nivel'.padEnd(13) + 'fase'.padEnd(9) + 'estado'.padEnd(7) + (showValues ? 'valor' : ''))
   lines.push('-'.repeat(showValues ? 96 : 70))
   for (const r of report.rows) {
+    const status = r.status === 'absent' && r.warnWhenAbsent ? 'warn-absent' : r.status
     const detail = r.status === 'invalid' || r.status === 'placeholder' ? `  ← ${r.problem}` : ''
     lines.push(
       r.name.padEnd(34) +
         r.level.padEnd(13) +
         r.phase.padEnd(9) +
-        (icon[r.status] ?? r.status).padEnd(7) +
+        (icon[status] ?? status).padEnd(7) +
         (showValues ? maskValue(env[r.name]) : '') +
         detail
     )
   }
-  if (report.missingRequired.length || report.invalidRequired.length) {
+  const strictBlocking = report.strictBlocking ?? []
+  if (report.missingRequired.length || report.invalidRequired.length || strictBlocking.length) {
     lines.push('')
     lines.push('BLOQUEANTES:')
     for (const m of report.missingRequired) lines.push(`  - falta ${m}`)
     for (const m of report.invalidRequired) lines.push(`  - inválida ${m}`)
+    for (const m of strictBlocking) lines.push(`  - [strict] ${m}`)
+  }
+  const warnings = report.warnings ?? []
+  if (warnings.length) {
+    lines.push('')
+    lines.push('AVISOS (no bloquean el deploy):')
+    for (const w of warnings) lines.push(`  - ${w.message}`)
   }
   const unusedSet = report.rows.filter((r) => r.status === 'unused-set').map((r) => r.name)
   if (unusedSet.length) {

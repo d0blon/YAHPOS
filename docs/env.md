@@ -24,6 +24,12 @@ Hay tres capas, con un solo contrato de nombres:
 Los tres deben mantenerse alineados. Si agregas una variable, actualiza:
 `src/lib/env.ts` (si la usa la app), `.env.example` y este documento.
 
+El gate ya cubre `TRUSTED_PROXY_HOPS` (D-008): con `--target production`, si la
+variable **falta** imprime un aviso visible (`AVISO` en la tabla + bloque
+`AVISOS`) y el deploy sigue (`exit 0`); cualquier valor que no sea un entero
+`>= 1` (`0`, negativos, decimales, texto) **bloquea** (`exit 1`). En `local` y
+`staging` es opcional.
+
 ### Comportamiento fail-fast
 
 - **Build**: `next.config.ts` llama a `assertEnv({ phase: 'build' })`. Solo exige
@@ -70,7 +76,7 @@ Leyenda de entornos: **L** = local/dev, **S** = staging, **P** = producción.
 | `DEV_TOKEN_SECRET` | servidor | ○ | ● | ● | **sí** | HMAC de la cookie del panel developer (mín. 16 chars). | `secreto-aleatorio-largo` |
 | `UPSTASH_REDIS_REST_URL` | servidor | ○ | ● | ● | no | Redis para rate limiting distribuido. Sin él, en producción el límite falla cerrado. | `https://tu-instancia.upstash.io` |
 | `UPSTASH_REDIS_REST_TOKEN` | servidor | ○ | ● | ● | **sí** | Token de Upstash. | `AXxxASQg...` |
-| `TRUSTED_PROXY_HOPS` | servidor | ○ | ◐ | ◐ | no | Saltos de proxy propios que escriben `X-Forwarded-For`; el rate limit toma la IP contando desde la derecha. Sin valor, o inválido, no se confía en el header y todos comparten un bucket (fail-closed). **D-008.** En Vercel: `1`. | `1` |
+| `TRUSTED_PROXY_HOPS` | servidor | ○ | ○ | ◐ | no | Saltos de proxy propios que escriben `X-Forwarded-For`; el rate limit toma la IP contando desde la derecha. Sin valor, o inválido, no se confía en el header y todos comparten un bucket (fail-closed). **D-008.** En Vercel: `1`. | `1` |
 | `BLUMI_SANDBOX_URL` | servidor | ○ | ● | ● | no | Base URL del cliente Blumi (DTE); fail-closed en producción. | `https://dte.blumi.cl/api/v1/sandbox` |
 | `OPENAI_API_KEY` | servidor | ○ | ○ | ○ | **sí** | IA (descripciones). Sin key, esa función se deshabilita. | `sk-...` |
 | `GEMINI_API_KEY` | servidor | ○ | ○ | ○ | **sí** | OCR de facturas de proveedor. | `AIza...` |
@@ -197,7 +203,9 @@ debe escribir secretos; solo consumirlos.
   `x-forwarded-for` por su cuenta. **Pendiente de deploy:** setear
   `TRUSTED_PROXY_HOPS=1` en Vercel Production y Preview, y verificar el límite
   en producción. Sin la variable, el rate limit de auth usa un bucket global
-  (fail-closed): al 6.º intento nadie puede autenticarse.
+  (fail-closed): al 6.º intento nadie puede autenticarse. `npm run env:check --
+  --target production` ya la conoce (aviso si falta, error si no es entero
+  `>= 1`), así que el olvido se ve antes de publicar.
 - `vercel.json` fija `NODE_ENV=production`; revisar al definir entornos.
 
 ---
