@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 import { rateLimit } from '@/lib/ratelimit'
+import { resolveClientIp } from '@/lib/request-ip'
 import {
   getRequestProtocol,
   getRootRedirectUrl,
@@ -178,8 +179,10 @@ export async function proxy(request: NextRequest) {
   // 4. Rate Limiting
   // Los limitadores resuelven su propio backend. Si Redis no está disponible en
   // producción devuelven success:false (fail-closed) en vez de dejar todo abierto.
-  const forwardedFor = request.headers.get('x-forwarded-for') || ''
-  const ip = (forwardedFor.split(',')[0] || '').trim() || '127.0.0.1'
+  // La IP sale de un único helper: con TRUSTED_PROXY_HOPS configurado se confía
+  // en x-forwarded-for contando desde la derecha; sin config se ignora el header
+  // y todos los pedidos comparten un bucket (D-008).
+  const ip = resolveClientIp(request.headers).ip
 
   const isAuthAttempt =
     path.startsWith('/login') ||
