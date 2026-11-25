@@ -32,6 +32,8 @@ export interface EnvVarSpec {
   requirement: EnvRequirement
   /** Se avisa (no se aborta) si falta en los entornos indicados. */
   recommended?: EnvRequirement
+  /** Mensaje propio del aviso cuando falta; si no, se usa el genérico de D-001. */
+  recommendedNote?: string
   description: string
   example: string
   /** Devuelve un mensaje de error, o `null` si el valor es válido. */
@@ -329,6 +331,9 @@ export const ENV_SPEC: readonly EnvVarSpec[] = [
     secret: false,
     requirement: optional,
     recommended: recommendedInProduction,
+    recommendedNote:
+      'recomendada en production; sin valor el rate limit de auth usa un bucket global (fail-closed) ' +
+      'y el 6.º intento bloquea a todos los usuarios: setear TRUSTED_PROXY_HOPS=1 en Vercel (D-008)',
     description:
       'Cantidad de proxies propios entre el cliente y la app que escriben x-forwarded-for (D-008). ' +
       'Sin valor, el rate limit NO confía en el header y usa un bucket global (fail-closed). ' +
@@ -484,7 +489,9 @@ export function validateEnv(options: {
       } else if (phase === 'runtime' && target === 'production' && spec.recommended?.production) {
         warnings.push({
           name: spec.name,
-          message: 'recomendada en production; sin valor se usa el fallback del código (D-001: pedir valor real al dueño)',
+          message:
+            spec.recommendedNote ??
+            'recomendada en production; sin valor se usa el fallback del código (D-001: pedir valor real al dueño)',
         })
       }
       continue

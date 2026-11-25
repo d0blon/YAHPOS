@@ -192,10 +192,12 @@ debe escribir secretos; solo consumirlos.
   con `grep`). No configurarlas.
 - `MASTER_KEY_ENCRYPTED`: en producción es recomendada; sin ella el panel
   developer no permite login, pero la app opera.
-- **D-008**: el helper `src/lib/request-ip.ts` resuelve la IP de forma segura y
-  está cubierto por tests, pero `src/proxy.ts` (zona roja, requiere autorización
-  del dueño) todavía lee `x-forwarded-for` por su cuenta. Hasta que se aplique el
-  parche de una línea, el comportamiento real del rate limit no cambia.
+- **D-008**: cerrado en código en el commit `2ee9c84`: el helper
+  `src/lib/request-ip.ts` resuelve la IP y `src/proxy.ts` ya no lee
+  `x-forwarded-for` por su cuenta. **Pendiente de deploy:** setear
+  `TRUSTED_PROXY_HOPS=1` en Vercel Production y Preview, y verificar el límite
+  en producción. Sin la variable, el rate limit de auth usa un bucket global
+  (fail-closed): al 6.º intento nadie puede autenticarse.
 - `vercel.json` fija `NODE_ENV=production`; revisar al definir entornos.
 
 ---

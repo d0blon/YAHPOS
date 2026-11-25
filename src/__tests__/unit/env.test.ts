@@ -53,6 +53,15 @@ describe('validateEnv', () => {
     )
   })
 
+  it('avisa de forma específica cuando falta TRUSTED_PROXY_HOPS (D-008)', () => {
+    const result = validate(PRODUCTION_SOURCE)
+
+    const issue = result.warnings.find((item) => item.name === 'TRUSTED_PROXY_HOPS')
+    expect(issue?.message).toContain('bucket global')
+    expect(issue?.message).toContain('TRUSTED_PROXY_HOPS=1')
+    expect(issue?.message).not.toContain('fallback del código')
+  })
+
   it('exige que SII_ENCRYPTION_KEY tenga exactamente 32 caracteres sin filtrar el valor', () => {
     const result = validate({ ...PRODUCTION_SOURCE, SII_ENCRYPTION_KEY: 'corta' })
 
