@@ -43,14 +43,14 @@
 | 13 | Monitoriza consultas de DB | ✅ | `environment` auditado (vía 036); `[REDACTED]` verificado; 0 filas; ⚠️ depende de que 036 esté aplicada |
 | 14 | Valida todas las entradas | ✅ | Zod central; 0 `await req.json()`; `customers` DELETE migrado a `parseQuery` (fix v1.5); Jest 10/10 |
 | 15 | Escapa contenido del usuario | ✅ | Sin `<script>` inline en impresión; `session-sync` escapa `<`/`>`/`&` y usa nonce (fix v1.5) |
-| 16 | Restringe subida de archivos | ⚠️ | PNG/WebP + magic bytes; `.pfx` DER `0x30`; CAF `<CAF`+RUT fail-closed (fix v1.5). Storage policies/buckets no versionados en repo y el código usa `store-logos` (doc viejo decía `site-assets`/`sii_files`) — requiere verificación en vivo |
+| 16 | Restringe subida de archivos | ✅ | PNG/WebP + magic bytes; `.pfx` DER `0x30`; CAF `<CAF`+RUT fail-closed (fix v1.5). **Storage versionado 2026-11-26:** migración `044_storage_buckets_and_policies.sql` crea los 5 buckets usados por el código (`store-logos`, `site-assets`, `sii-xml-archive`, `invoice-files`, `sii_files`) con las policies por `store_id` en el path y retira `public_read_store_logos`; ensayo local 44/44 PASS. ⚠️ Residual: 044 **no aplicada en producción** (sin acceso SQL en esa sesión) ⇒ hasta aplicarla, `public_read_store_logos` podría seguir viva |
 | 17 | Limita respuestas de API | ✅ | Sin XML en JSON; 0 `select('*')` y 0 `.select()` en `src` (10 + 8 + 1 residuales cerrados en v1.5); `.limit()` en listados; ⚠️ paginación cursor pendiente |
 | 18 | Cabeceras de seguridad | ✅ | CSP nonce real por request, `.join('; ')`, sin `unsafe-inline` en `script-src`; 4/4 checks; `SAME_REQUEST_MATCH=True` (un solo request) |
 | 19 | Fuerza HTTPS | ⚠️ | `upgrade-insecure-requests` + HSTS + cookies `secure` confirmados. No hay redirect HTTP→HTTPS en el repo (Vercel puede forzarlo en edge, sin evidencia aquí) — corregir en infra o agregar en `proxy.ts` |
 | 20 | Escanea dependencias | ✅ | 5 totales: 0 critical / 1 high / 4 moderate; `next-pwa@^10.2.9` sin downgrade; golden byte-idéntico; ⚠️ `serialize-javascript` vía `@rollup/plugin-terser` (cadena Workbox→next-pwa) |
 
-**Resultado:** 15 ✅ + 5 ⚠️ (residuales documentados con evidencia real; ningún control es un ❌ abierto).
-**No verificable en repo (handoff):** buckets/policies de Storage, redirect HTTPS en edge, service key en zonas rojas, certificado real (ya comprado, pendiente de cargar), revocación del token.
+**Resultado:** 16 ✅ + 4 ⚠️ (residuales documentados con evidencia real; ningún control es un ❌ abierto). El control 16 pasó de ⚠️ a ✅ el 2026-11-26 con la migración 044 (versionado de Storage); su residual es de **aplicación**, no de repo: 044 no está aplicada en producción.
+**No verificable en repo (handoff):** redirect HTTPS en edge, service key en zonas rojas, certificado real (ya comprado, pendiente de cargar), revocación del token. (Buckets/policies de Storage: **cerrado** — versionados en `044_storage_buckets_and_policies.sql`, ver §16.)
 **Fuera de este resumen:** build type-check de `scripts/**` y lint global 516 problemas — preexistentes, fuera de scope (§2.4).
 ---
 
@@ -74,8 +74,9 @@ NO dar por terminada una tarea sin el Evidence Gate (build + lint + prueba de se
 > **Estado superado — ver §0 y §2.5 (v1.5).** El resumen histórico de abajo corresponde a la
 > revalidación intermedia (12 ✅ / 6 ⚠️ / 2 ❌) que luego se cerró con R1-R9 y,Finalmente,
 > finalmente se re-auditó en v1.5: **15 ✅ + 5 ⚠️ / 0 ❌ abiertos**. Los ítems 5 y 7 (CAF plana y staff
-> cross-tenant) se cerraron con evidencia real; los ⚠️ actuales son 3/9/16/19 (handoff:
-> service key, cookies SSR, buckets/HTTPS) y se detallan en §0 y §2.5.
+> cross-tenant) se cerraron con evidencia real; los ⚠️ de v1.5 eran 3/9/19 (el 16 se cerró el
+> 2026-11-26 con la migración 044, ver §0 y §16; handoff pendiente: service key, cookies SSR, HTTPS)
+> y se detallan en §0 y §2.5.
 
 | Estado (histórico, superado) | Cantidad | Ítems |
 |---|---|---|
@@ -416,10 +417,11 @@ controles ya listados:
 - **Fix aplicado:** `MovementReceiptModal.tsx` ya no interpola `printContent.innerHTML` en el HTML de impresión; clona los nodos con `cloneNode(true)` e inserta el clon, e imprime desde el padre sin `<script>` inline (bloqueado por CSP con nonce). `PosReceiptModal` mantiene `dangerouslySetInnerHTML` solo para un `<style>` estático (sin datos de usuario). `eval('require')` en `caf.ts`/`ted.ts` corre solo en Node; la CSP de producción ya no incluye `unsafe-eval`.
 - **Revisar cuando:** renderices HTML, PDFs, comprobantes, emails o cambies CSP.
 
-### 16. Restringe subida de archivos — ⚠️ Parcial
+### 16. Restringe subida de archivos — ✅ Cumple (storage versionado 2026-11-26; 044 pendiente de aplicar en prod)
 
 - **Fix aplicado:** `upload-logo/route.ts` usa `logoUploadSchema` (solo PNG/WebP, 2MB) + verificación de magic bytes (firma PNG `89 50 4E 47...`, WebP `RIFF....WEBP`). SVG rechazado en servidor y en `admin/branding`. `wizard/certificado` valida extensión `.pfx/.p12`, tamaño ≤10MB y magic byte `0x30` (DER SEQUENCE). `wizard/caf` valida `<CAF`/`<DA`, tamaño y, desde v1.5, **falla cerrado** si falta RUT en el CAF o `rut_emisor` configurado — antes aceptaba CAF ajeno cuando la config no tenía RUT.
-- **Handoff (no verificable en repo):** las storage policies/buckets no están versionados en ninguna migración (`grep storage|bucket` en `supabase/**/*.sql` → 0). El código usa bucket `store-logos` con `getPublicUrl` (público); la doc antigua nombraba `site-assets`/`sii_files`. Requiere verificación en vivo y una migración con nombres alineados.
+- **Cierre 2026-11-26 (t_aadbf4ee):** Storage quedó versionado en `supabase/migrations/044_storage_buckets_and_policies.sql` (+ rollback y arnés `supabase/verify/044/run_local.mjs`, 44/44 PASS en PostgreSQL real). Inventario bucket → uso → carpeta de `store_id`: `store-logos` (`upload-logo/route.ts:45`, folder[1]), `invoice-files` (`admin/inventory/adjustments/upload/route.ts:34`, **folder[2]** porque el path es `stores/{store_id}/invoices/…`), `sii-xml-archive` (`lib/sii/engine.ts:523`, folder[1]), `site-assets` (`providers/EditorProvider.tsx:466`, sin store_id ⇒ sólo `is_platform_role()`), `sii_files` (legacy sin consumidor). La migración retira `public_read_store_logos` (lo que 040 §4 debía hacer y nunca se aplicó) y crea una policy SELECT acotada por tienda — necesaria porque PostgreSQL aplica las policies SELECT al ejecutar DELETE (sin ella, `tenant_delete_store_logos` afectaría 0 filas; 038 tenía ese defecto, tapado por la policy pública).
+- **Residual (aplicación, no repo):** 044 no está aplicada en producción (la sesión no tuvo PAT ni password de base). Hasta aplicarla, `public_read_store_logos` podría seguir viva en `storage.objects` y `invoice-files` conserva en vivo `file_size_limit=5242880` + allowlist MIME ya versionados. Estado en vivo re-verificado por API el 2026-11-26: 5 buckets (`store-logos` y `site-assets` públicos, los otros 3 privados), `anon` lista 0 objetos en los 5. Verificación de aislamiento: **lab local, no en vivo** (sin acceso SQL a `pg_policies`).
 - **Revisar cuando:** agregues upload, bucket, storage policy o aceptes certificados.
 
 ### 17. Limita respuestas de API — ✅ Cumple (cerrado 2026-11-19; ⚠️ paginación cursor pendiente)
@@ -539,7 +541,7 @@ SELECT id, name, public FROM storage.buckets;
 | RLS sin policies | `admin_finances`, `master_catalog_submissions`, `users` |
 | Usuarios | 61 total; 5 con role privilegiado en metadata |
 | Datos | 2 tiendas, 61 profiles, 1 `sii_config`, 2 API keys |
-| Storage | 4 buckets (3 privados, 1 público), 5 policies bucket-scoped |
+| Storage | 4 buckets (3 privados, 1 público), 5 policies bucket-scoped — **re-verificado 2026-11-26: 5 buckets (3 privados / 2 públicos: `store-logos`, `site-assets`), versionados en 044; ver §16** |
 | Funciones | `get_store_id`, `get_merchant_id`, `protect_profile_role_and_store_id` |
 | Triggers | `tr_protect_profile_role_store_id`, `tr_protect_store_id` |
 
