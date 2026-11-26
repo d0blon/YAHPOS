@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { withAuth, apiError } from '@/lib/api-utils'
+import { withAuth, apiError, internalError, MANAGEMENT_ROLES } from '@/lib/api-utils'
 import { createAdminClient } from '@/lib/supabase'
 import { parseFormData } from '@/lib/validations/http'
 import { logoUploadSchema } from '@/lib/validations/api'
@@ -18,7 +18,8 @@ function hasAllowedImageSignature(bytes: Uint8Array, mime: string): boolean {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await withAuth()
+  // A-01/A-07: reemplazar el logo de la tienda es gestión.
+  const auth = await withAuth({ roles: MANAGEMENT_ROLES })
   if ('error' in auth) return auth.error
 
   const { storeId } = auth
@@ -58,7 +59,6 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ url: publicUrlData.publicUrl })
   } catch (error) {
-    console.error('[upload-logo] Error:', error)
-    return apiError(error instanceof Error ? error.message : 'Error interno del servidor', 500)
+    return internalError('POST /api/settings/upload-logo', error)
   }
 }

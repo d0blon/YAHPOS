@@ -1,16 +1,21 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase'
+import { createClient, createAdminClient } from '@/lib/supabase'
 import { cleanRut } from '@/lib/utils'
-import { createAdminClient } from '@/lib/supabase'
+import { internalError } from '@/lib/api-utils'
 import { parseBody } from '@/lib/validations/http'
 import { registerSchema } from '@/lib/validations/api'
 
-function errorMessage(error: unknown): string | undefined {
-  return typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string'
-    ? error.message
-    : undefined
-}
-
+/**
+ * A-06: registro público.
+ *
+ * Lo que NO se hace acá (y antes sí):
+ *  - buscar un perfil existente por RUT (el RUT no es secreto: va en cada boleta);
+ *  - borrar el perfil de otro `auth.uid` que tenga ese RUT;
+ *  - transferir `loyalty_points` de ese perfil al usuario nuevo.
+ *
+ * Un cliente nacido en el POS conserva su perfil y sus puntos. La consolidación
+ * de cuentas, si alguna vez se necesita, exige verificación de email/OTP.
+ */
 export async function POST(req: Request) {
   try {
     const supabase = await createClient()
@@ -32,21 +37,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'No se pudo resolver la tienda desde el dominio' }, { status: 400 })
     }
 
-    // Check if a profile with this RUT already exists (e.g. created by POS)
-    const existingQuery = supabase
-      .from('profiles')
-      .select('id, loyalty_points, first_name, last_name, email, store_id')
-      .eq('rut', cleanedRut)
-      .eq('store_id', storeId)
-      .limit(1)
-
-    const { data: existingProfiles } = await existingQuery
-
-    const existingProfile = existingProfiles?.[0]
-    const existingPoints = existingProfile?.loyalty_points || 0
-    const existingProfileId = existingProfile?.id
-
-    // 1. Sign up the user in Supabase Auth first
+    // 1. Crear el usuario en Supabase Auth.
     const { data: authData, error: authError } = await supabase.auth.signUp({
       email,
       password,
@@ -60,23 +51,29 @@ export async function POST(req: Request) {
       }
     })
 
-    if (authError) throw authError
-    if (!authData.user) throw new Error('No se pudo crear el usuario de autenticación')
+    if (authError) {
+      // No se reenvía el mensaje de GoTrue: permite enumerar emails/RUT.
+      console.error('[Register] signUp error:', authError.message)
+      return NextResponse.json({ error: 'No se pudo completar el registro' }, { status: 400 })
+    }
+    if (!authData.user) {
+      return NextResponse.json({ error: 'No se pudo completar el registro' }, { status: 400 })
+    }
 
-    // 2. Update/Create profile linked to auth user
-    // The handle_new_user trigger already creates a basic profile, we enhance it
+    // 2. Completar el perfil que ya creó `handle_new_user`. Los puntos arrancan
+    //    en 0: no se importan de un perfil ajeno sin prueba de propiedad.
     const adminSupabase = createAdminClient()
     const { data: profile, error: profileError } = await adminSupabase
       .from('profiles')
       .upsert({
         id: authData.user.id,
         email: email?.toLowerCase().trim(),
-        first_name: firstName?.trim() || existingProfile?.first_name,
-        last_name: lastName?.trim() || existingProfile?.last_name,
-        phone,
+        first_name: firstName?.trim() || null,
+        last_name: lastName?.trim() || null,
+        phone: phone ?? null,
         rut: cleanedRut,
         role: 'customer',
-        loyalty_points: existingPoints,
+        loyalty_points: 0,
         is_full_account: true,
         store_id: storeId,
         accepts_marketing: acceptMarketing ?? true,
@@ -86,19 +83,11 @@ export async function POST(req: Request) {
       .single()
 
     if (profileError) {
-      console.error('Error syncing profile:', profileError.message)
+      console.error('[Register] profile sync error:', profileError.message)
+      return internalError('POST /api/auth/register (profile)', profileError, 'No se pudo completar el registro')
     }
 
-    // 3. If the existing profile has a different ID (POS-created), delete it
-    // to avoid duplicate profiles with the same RUT
-    if (existingProfileId && existingProfileId !== authData.user.id) {
-      const admin = createAdminClient()
-      await admin.from('profiles').delete().eq('id', existingProfileId).eq('store_id', storeId)
-      console.log(`[Register] Perfil POS antiguo eliminado: ${existingProfileId}`)
-    }
-
-    // 4. Associate with the store resolved from the domain
-    console.log(`[Register] Asociando usuario ${authData.user.id} con tienda ${storeId}`)
+    // 3. Asociar con la tienda resuelta desde el dominio.
     const { error: membershipError } = await supabase
       .from('user_stores')
       .upsert({
@@ -109,11 +98,11 @@ export async function POST(req: Request) {
       }, { onConflict: 'user_id,store_id' })
 
     if (membershipError) {
-      console.error('Error creating membership:', membershipError.message)
+      console.error('[Register] membership error:', membershipError.message)
     }
 
-    return NextResponse.json({ 
-      success: true, 
+    return NextResponse.json({
+      success: true,
       user: {
         id: authData.user.id,
         email: authData.user.email,
@@ -122,15 +111,13 @@ export async function POST(req: Request) {
         phone: profile?.phone || phone,
         rut: profile?.rut || cleanedRut,
         role: 'customer',
-        loyaltyPoints: profile?.loyalty_points || existingPoints,
+        loyaltyPoints: 0,
         isFullAccount: true,
         createdAt: profile?.created_at || new Date().toISOString(),
         updatedAt: profile?.updated_at || new Date().toISOString()
-      } 
+      }
     })
   } catch (err: unknown) {
-    const message = errorMessage(err)
-    console.error('Registration error:', message)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return internalError('POST /api/auth/register', err, 'No se pudo completar el registro')
   }
 }

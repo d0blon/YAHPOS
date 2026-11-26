@@ -1,14 +1,17 @@
 import { NextResponse } from 'next/server'
-import { withAuth } from '@/lib/api-utils'
+import { withAuth, internalError, MANAGEMENT_ROLES } from '@/lib/api-utils'
 import { parseBody } from '@/lib/validations/http'
 import { terminalUpdateSchema } from '@/lib/validations/api'
 
 type Params = Promise<{ id: string }>
 
+const TERMINAL_SELECT = 'id, store_id, name, description, is_active, status, current_user_id, last_ip, created_at'
+
 export async function PATCH(req: Request, { params }: { params: Params }) {
   try {
-    const auth = await withAuth()
-    if (auth.error) return auth.error
+    // A-07: alta/edición/baja de terminales es gestión de la tienda.
+    const auth = await withAuth({ roles: MANAGEMENT_ROLES })
+    if ('error' in auth) return auth.error
 
     const { id } = await params
     const parsed = await parseBody(req, terminalUpdateSchema)
@@ -20,21 +23,20 @@ export async function PATCH(req: Request, { params }: { params: Params }) {
       .update({ name: body.name, description: body.description, is_active: body.is_active })
       .eq('id', id)
       .eq('store_id', auth.storeId)
-      .select('id, store_id, name, description, is_active, status, current_user_id')
+      .select(TERMINAL_SELECT)
       .single()
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    if (error) return internalError('PATCH /api/terminals/[id]', error)
     return NextResponse.json(data)
   } catch (error) {
-    console.error('[PATCH /api/terminals/[id]] Error:', error)
-    return NextResponse.json({ error: (error as { message?: string } | null)?.message || 'Error interno del servidor' }, { status: 500 })
+    return internalError('PATCH /api/terminals/[id] (unhandled)', error)
   }
 }
 
 export async function DELETE(req: Request, { params }: { params: Params }) {
   try {
-    const auth = await withAuth()
-    if (auth.error) return auth.error
+    const auth = await withAuth({ roles: MANAGEMENT_ROLES })
+    if ('error' in auth) return auth.error
 
     const { id } = await params
 
@@ -44,10 +46,9 @@ export async function DELETE(req: Request, { params }: { params: Params }) {
       .eq('id', id)
       .eq('store_id', auth.storeId)
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    if (error) return internalError('DELETE /api/terminals/[id]', error)
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error('[DELETE /api/terminals/[id]] Error:', error)
-    return NextResponse.json({ error: (error as { message?: string } | null)?.message || 'Error interno del servidor' }, { status: 500 })
+    return internalError('DELETE /api/terminals/[id] (unhandled)', error)
   }
 }

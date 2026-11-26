@@ -115,6 +115,15 @@ export const rateLimit = {
       ? new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(5, '1 m'), prefix: 'rl:critical:' })
       : null
   ),
+  // A-08: consola developer — 5 intentos / 15 min con lockout por usuario+IP.
+  developer: resolveLimiter(
+    5,
+    15 * 60_000,
+    'rl:dev:',
+    redis
+      ? new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(5, '15 m'), prefix: 'rl:dev:' })
+      : null
+  ),
   operational: resolveLimiter(
     100,
     15 * 60_000,

@@ -1,18 +1,12 @@
 import { NextResponse } from 'next/server'
-import { withAuth } from '@/lib/api-utils'
+import { withAuth, internalError, STAFF_ROLES } from '@/lib/api-utils'
 import { parseBody, parseQuery } from '@/lib/validations/http'
 import { cashSessionOpenSchema, cashSessionQuerySchema } from '@/lib/validations/api'
-
-function errorMessage(error: unknown): string | undefined {
-  return typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string'
-    ? error.message
-    : undefined
-}
 
 // GET - Find active session by user ID or terminal
 export async function GET(req: Request) {
   try {
-    const auth = await withAuth()
+    const auth = await withAuth({ roles: STAFF_ROLES })
     if (auth.error) return auth.error
 
     const parsedQuery = parseQuery(req, cashSessionQuerySchema)
@@ -38,15 +32,14 @@ export async function GET(req: Request) {
 
     return NextResponse.json({ session: data?.[0] ?? null, tableExists: true })
   } catch (error: unknown) {
-    console.error('[GET /api/cash-sessions] Error:', error)
-    return NextResponse.json({ error: errorMessage(error) || 'Error interno del servidor' }, { status: 500 })
+    return internalError('GET /api/cash-sessions', error)
   }
 }
 
 // POST - Open a new cash session
 export async function POST(req: Request) {
   try {
-    const auth = await withAuth()
+    const auth = await withAuth({ roles: STAFF_ROLES })
     if (auth.error) return auth.error
 
     const parsed = await parseBody(req, cashSessionOpenSchema)
@@ -105,7 +98,7 @@ export async function POST(req: Request) {
       .select('id, store_id, terminal_id, user_id, cashier_name, opening_amount, status, opened_at')
       .single()
 
-    if (sessionError) return NextResponse.json({ error: sessionError.message }, { status: 500 })
+    if (sessionError) return internalError('POST /api/cash-sessions (insert)', sessionError)
 
     // 4. BLOQUEAR TERMINAL
     await auth.supabase
@@ -126,7 +119,6 @@ export async function POST(req: Request) {
 
     return NextResponse.json(session, { status: 201 })
   } catch (error: unknown) {
-    console.error('[POST /api/cash-sessions] Error:', error)
-    return NextResponse.json({ error: errorMessage(error) || 'Error interno del servidor' }, { status: 500 })
+    return internalError('POST /api/cash-sessions', error)
   }
 }

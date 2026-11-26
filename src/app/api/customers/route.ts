@@ -1,20 +1,15 @@
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase'
-import { withAuth } from '@/lib/api-utils'
+import { withAuth, internalError, MANAGEMENT_ROLES, STAFF_ROLES } from '@/lib/api-utils'
 import { customerSchema } from '@/lib/validations/customers'
 import { parseBody, parseQuery } from '@/lib/validations/http'
 import { customerDeleteSchema, customerSearchQuerySchema } from '@/lib/validations/api'
 
-function errorMessage(error: unknown): string | undefined {
-  return typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string'
-    ? error.message
-    : undefined
-}
-
 export async function GET(req: Request) {
   try {
-    const auth = await withAuth()
-    if (auth.error) return auth.error
+    // M-07: buscar clientes por RUT es una operación de caja (staff).
+    const auth = await withAuth({ roles: STAFF_ROLES })
+    if ('error' in auth) return auth.error
 
     const parsedQuery = parseQuery(req, customerSearchQuerySchema)
     if ('error' in parsedQuery) return parsedQuery.error
@@ -46,8 +41,7 @@ export async function GET(req: Request) {
     }
 
     if (error) {
-      console.error('[API Search Error]', error)
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      return internalError('GET /api/customers', error)
     }
 
     if (!data || data.length === 0) {
@@ -66,14 +60,14 @@ export async function GET(req: Request) {
       identity_verified: user.identity_verified ?? false,
     })
   } catch (err: unknown) {
-    return NextResponse.json({ error: errorMessage(err) }, { status: 500 })
+    return internalError('api/customers (unhandled)', err)
   }
 }
 
 export async function POST(req: Request) {
   try {
-    const auth = await withAuth()
-    if (auth.error) return auth.error
+    const auth = await withAuth({ roles: STAFF_ROLES })
+    if ('error' in auth) return auth.error
 
     const parsed = await parseBody(req, customerSchema)
     if ('error' in parsed) return parsed.error
@@ -149,8 +143,7 @@ export async function POST(req: Request) {
     }
 
     if (result.error) {
-      console.error('[API POST Error]', result.error)
-      return NextResponse.json({ error: result.error.message }, { status: 500 })
+      return internalError('POST /api/customers', result.error)
     }
 
     const data = result.data
@@ -164,22 +157,17 @@ export async function POST(req: Request) {
       identity_verified: data.identity_verified ?? false,
     })
   } catch (err: unknown) {
-    return NextResponse.json({ error: errorMessage(err) }, { status: 500 })
+    return internalError('api/customers (unhandled)', err)
   }
 }
 
 
 
-const PRIVILEGED_CUSTOMER_MGMT_ROLES = ['owner', 'admin', 'manager', 'developer']
-
 export async function DELETE(req: Request) {
   try {
-    const auth = await withAuth()
-    if (auth.error) return auth.error
-
-    if (!auth.profile?.role || !PRIVILEGED_CUSTOMER_MGMT_ROLES.includes(auth.profile.role)) {
-      return NextResponse.json({ error: 'No tienes permiso para eliminar clientes' }, { status: 403 })
-    }
+    // Borrar un perfil de cliente es una operación de gestión.
+    const auth = await withAuth({ roles: MANAGEMENT_ROLES })
+    if ('error' in auth) return auth.error
 
     const parsed = parseQuery(req, customerDeleteSchema)
     if ('error' in parsed) return parsed.error
@@ -196,7 +184,7 @@ export async function DELETE(req: Request) {
 
     return NextResponse.json({ success: true })
   } catch (err: unknown) {
-    return NextResponse.json({ error: errorMessage(err) }, { status: 500 })
+    return internalError('api/customers (unhandled)', err)
   }
 }
 

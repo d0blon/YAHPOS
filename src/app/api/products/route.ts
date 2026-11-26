@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { parseBody, parseQuery } from '@/lib/validations/http'
 import { productsQuerySchema } from '@/lib/validations/api'
 import { createClient, createAdminClient } from '@/lib/supabase'
-import { withAuth } from '@/lib/api-utils'
+import { withAuth, internalError, MANAGEMENT_ROLES } from '@/lib/api-utils'
 import { generateSlug } from '@/lib/utils'
 import { productSchema } from '@/lib/validations/products'
 import fs from 'fs'
@@ -56,6 +56,7 @@ interface NormalizedProduct {
 interface InventoryRow {
   branch_id: string | number
   stock: number
+  min_stock: number | null
 }
 
 interface ProductRow {
@@ -67,7 +68,6 @@ interface ProductRow {
   image: string | null
   category: string | null
   stock: number | null
-  low_stock_threshold: number | null
   sku: string | null
   barcode: string | null
   brand: string | null
@@ -79,21 +79,256 @@ interface ProductRow {
   nutritional_seals: number | null
   is_realtime_tracked: boolean | null
   created_at: string
-  updated_at: string
   inventory: InventoryRow[] | null
 }
 
 interface CategoryLookupRow {
-  id: number
   category: string | null
 }
 
-interface SearchLookupRow {
-  id: number
-  name: string | null
-  sku: string | null
-  barcode: string | null
+// Columnas reales de `products` (verificadas contra el esquema de Supabase el
+// 2026-11-23: no existen low_stock_threshold, is_active ni updated_at).
+const PRODUCT_COLUMNS =
+  'id, name, slug, description, price, image, category, stock, sku, barcode, brand, volume, supplier_name, supplier_metadata, unit, is_exempt, nutritional_seals, is_realtime_tracked, created_at, inventory(branch_id, stock, min_stock)'
+
+// PostgREST recorta CADA request a `max-rows` (1000 en este proyecto) sin importar
+// el `.limit()` que se pida: `?limit=5000` devuelve 1000. Por eso el catálogo
+// completo se arma paginando con `.range()` (mismo tamaño de página que max-rows).
+const POSTGREST_PAGE_SIZE = 1000
+// Techo duro del loop de paginación (100 × 1000 = 100k productos por tienda).
+const MAX_PAGES = 100
+// La lista de categorías reales de una tienda se cachea para no escanearla en
+// cada request de /categoria/[slug].
+const CATEGORY_CACHE_TTL_MS = 60_000
+
+type AdminClient = ReturnType<typeof createAdminClient>
+
+interface CategoryCacheEntry {
+  valuesBySlug: Map<string, string[]>
+  expiresAt: number
 }
+
+const categoryCache = new Map<string, CategoryCacheEntry>()
+
+// ─── Búsqueda ?search= (filtro en SQL, no en JS) ──────────────────────────────
+
+const ACCENTED_BY_BASE: Record<string, string> = {
+  a: 'á',
+  e: 'é',
+  i: 'í',
+  o: 'ó',
+  u: 'ú',
+  n: 'ñ',
+}
+
+// El término se limpia con la misma lógica que usaba `generateSlug` para comparar
+// en JS (sin `%`, `*`, comas ni paréntesis), pero conservando los acentos: el
+// filtro va a la DB y necesita distinguir "azucar" de "azúcar".
+function sanitizeSearchTerm(term: string): string {
+  return term
+    .replace(/[^\p{L}\p{N}\s-]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 200)
+}
+
+/**
+ * Variantes de acentuación del término: la columna `name` guarda acentos
+ * ("Azúcar", "Café") y `ilike` es sensible a ellos. La búsqueda histórica en JS
+ * comparaba `generateSlug(name)`, o sea era insensible a acentos; para no
+ * degradarla se agrega la forma sin acentos y una variante por cada vocal que
+ * puede llevarlo (cubre todo el español: la mayoría de las palabras lleva un
+ * solo acento).
+ */
+function accentVariants(term: string): string[] {
+  const unaccented = term
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+  const variants = new Set<string>([term, unaccented])
+  let generated = 0
+  for (let i = 0; i < unaccented.length && generated < 10; i++) {
+    const accented = ACCENTED_BY_BASE[unaccented[i]]
+    if (!accented) continue
+    variants.add(unaccented.slice(0, i) + accented + unaccented.slice(i + 1))
+    generated++
+  }
+  return [...variants].filter((variant) => variant.length > 0)
+}
+
+/**
+ * Construye el filtro `or` de PostgREST para `?search=`: reemplaza el lookup que
+ * bajaba 1000 filas (recorte arbitrario de PostgREST) y filtraba en JS.
+ * Los valores van entre comillas dobles para que espacios y guiones no rompan la
+ * gramática de `or`, y `*` es el comodín de `ilike` en PostgREST.
+ */
+function buildSearchFilter(term: string): string | null {
+  const cleaned = sanitizeSearchTerm(term)
+  if (cleaned.length === 0) return null
+
+  const bases = new Set<string>(accentVariants(cleaned))
+  if (cleaned.includes(' ')) {
+    // Paridad con la búsqueda anterior: `generateSlug` convertía espacios en
+    // guiones, así que "leche entera" también encontraba "Leche-Entera".
+    for (const variant of accentVariants(cleaned.split(' ').join('-'))) bases.add(variant)
+  }
+
+  const quote = (value: string) => `"*${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}*"`
+  const clauses = [...bases].map((variant) => `name.ilike.${quote(variant)}`)
+  // SKU y código de barras son alfanuméricos: se buscan con el término tal cual.
+  clauses.push(`sku.ilike.${quote(cleaned)}`, `barcode.ilike.${quote(cleaned)}`)
+  return clauses.join(',')
+}
+
+// ─── Categoría ?category= ─────────────────────────────────────────────────────
+
+/**
+ * `products.category` guarda valores como "Lácteos", "Bebidas Alcohólicas" o
+ * "Arroz, Legumbres y Semillas", y la URL llega con el slug ("lacteos",
+ * "bebidas-alcoholicas"). Reconstruir el valor desde el slug es ambiguo (espacios,
+ * comas, acentos), así que se leen las categorías reales de la tienda (columna
+ * `category` paginada, para no caer en el techo de 1000) y se comparan por slug.
+ * El resultado se cachea por tienda: son ~70 valores y cambian poco.
+ *
+ * Con `ilike` comodín habría colisiones reales ("quesos" también matchea
+ * "Fiambrería Embutidos y Quesos"), por eso el producto se filtra después con
+ * `.in('category', valoresReales)` (igualdad exacta en SQL).
+ */
+async function resolveCategoryValues(
+  admin: AdminClient,
+  storeId: string,
+  categorySlug: string
+): Promise<{ values: string[] | null; error: string | null }> {
+  const targetSlug = generateSlug(categorySlug)
+  const cached = categoryCache.get(storeId)
+  if (cached && cached.expiresAt > Date.now()) {
+    return { values: cached.valuesBySlug.get(targetSlug) ?? [], error: null }
+  }
+
+  const valuesBySlug = new Map<string, string[]>()
+  let offset = 0
+  let exhausted = false
+
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const { data, error } = await admin
+      .from('products')
+      .select('category')
+      .eq('store_id', storeId)
+      .order('id', { ascending: true })
+      .range(offset, offset + POSTGREST_PAGE_SIZE - 1)
+
+    if (error) {
+      console.error('[API /products] Category Lookup Error:', error.message)
+      return { values: null, error: error.message }
+    }
+
+    const rows = (data ?? []) as CategoryLookupRow[]
+    for (const row of rows) {
+      const raw = (row.category ?? '').trim()
+      if (!raw) continue
+      const slug = generateSlug(raw)
+      const list = valuesBySlug.get(slug) ?? []
+      if (!list.includes(raw)) list.push(raw)
+      valuesBySlug.set(slug, list)
+    }
+
+    offset += rows.length
+    if (rows.length < POSTGREST_PAGE_SIZE) {
+      exhausted = true
+      break
+    }
+  }
+
+  if (!exhausted) {
+    // No se pudo leer el catálogo completo: fail-closed, no filtrar a medias.
+    const message = `Catálogo de categorías excede ${MAX_PAGES} páginas`
+    console.error('[API /products] Category Lookup Error:', message)
+    return { values: null, error: message }
+  }
+
+  categoryCache.set(storeId, { valuesBySlug, expiresAt: Date.now() + CATEGORY_CACHE_TTL_MS })
+  return { values: valuesBySlug.get(targetSlug) ?? [], error: null }
+}
+
+// ─── Listado con paginación real (sin techo de 1000) ──────────────────────────
+
+interface ListFilters {
+  categoryValues: string[] | null
+  searchFilter: string | null
+}
+
+interface ListResult {
+  rows: ProductRow[]
+  total: number | null
+  error: string | null
+}
+
+async function fetchProductRows(
+  admin: AdminClient,
+  storeId: string,
+  filters: ListFilters,
+  limit: number | null,
+  offset: number
+): Promise<ListResult> {
+  const rows: ProductRow[] = []
+  let total: number | null = null
+  let cursor = offset
+  let exhausted = false
+
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const size = limit === null
+      ? POSTGREST_PAGE_SIZE
+      : Math.min(POSTGREST_PAGE_SIZE, limit - rows.length)
+    if (size <= 0) break
+
+    let query = admin
+      .from('products')
+      .select(PRODUCT_COLUMNS, limit === null ? undefined : { count: 'exact' })
+      .eq('store_id', storeId)
+
+    if (filters.categoryValues !== null) {
+      query = query.in('category', filters.categoryValues)
+    }
+    if (filters.searchFilter !== null) {
+      query = query.or(filters.searchFilter)
+    }
+
+    const { data, error, count } = await query
+      // Orden estable (name + id): sin el desempate por id, dos requests de
+      // `.range()` pueden repetir o saltear filas con el mismo nombre.
+      .order('name', { ascending: true })
+      .order('id', { ascending: true })
+      .range(cursor, cursor + size - 1)
+
+    if (error) {
+      console.error('[API /products] List Error:', error.message)
+      return { rows: [], total, error: error.message }
+    }
+    if (total === null && typeof count === 'number') total = count
+
+    const pageRows = (data ?? []) as ProductRow[]
+    rows.push(...pageRows)
+    cursor += pageRows.length
+
+    if (pageRows.length < size) {
+      exhausted = true
+      break
+    }
+    if (limit !== null && rows.length >= limit) break
+    if (total !== null && rows.length >= total) break
+  }
+
+  if (!exhausted && (limit === null || rows.length < limit) && (total === null || rows.length < total)) {
+    // Mismo criterio fail-closed que la resolución de categoría: mejor un 500
+    // explícito que un catálogo truncado en silencio.
+    const message = `Catálogo excede ${MAX_PAGES} páginas (${rows.length} filas leídas)`
+    console.error('[API /products] List Error:', message)
+    return { rows: [], total, error: message }
+  }
+
+  return { rows, total, error: null }
+}
+
 
 let catalogCache: CatalogItem[] | null = null
 
@@ -181,6 +416,22 @@ function transformCatalogItem(item: CatalogItem, index: number): NormalizedProdu
   }
 }
 
+// La tabla `products` NO tiene columna de umbral de stock (verificado contra el
+// esquema real de Supabase el 2026-11-23: no existen low_stock_threshold, is_active
+// ni updated_at). El mínimo por sucursal vive en `inventory.min_stock`, que se
+// embebe en la misma consulta; si no hay fila de inventario se usa el default
+// histórico de 5 (antes `p.low_stock_threshold || 5`).
+const DEFAULT_LOW_STOCK_THRESHOLD = 5
+
+function resolveLowStockThreshold(p: ProductRow, branchId: string | undefined): number {
+  const rows = p.inventory ?? []
+  const branchRow = branchId
+    ? rows.find((inv: InventoryRow) => String(inv.branch_id) === String(branchId))
+    : undefined
+  const threshold = branchRow ? branchRow.min_stock : (rows.length === 1 ? rows[0].min_stock : null)
+  return typeof threshold === 'number' && threshold >= 0 ? threshold : DEFAULT_LOW_STOCK_THRESHOLD
+}
+
 function normalizeDbProduct(p: ProductRow, branchId: string | undefined): NormalizedProduct {
   let currentStock = p.stock ?? 0
   if (branchId) {
@@ -190,9 +441,14 @@ function normalizeDbProduct(p: ProductRow, branchId: string | undefined): Normal
     currentStock = branchInv ? branchInv.stock : (p.stock ?? 0)
   }
 
-  const categorySlug = (p.category ?? '').toLowerCase()
-  const categoryName = categorySlug
-    ? categorySlug.charAt(0).toUpperCase() + categorySlug.slice(1)
+  // `category` en la DB puede venir como slug ("lacteos") o con mayúsculas y
+  // acentos ("Lácteos", catálogo 2026-05). El slug SIEMPRE se normaliza con
+  // generateSlug para que /categoria/[slug] y ?category= comparen igual, mientras
+  // el nombre visible conserva los acentos originales.
+  const rawCategory = (p.category ?? '').trim()
+  const categorySlug = generateSlug(rawCategory)
+  const categoryName = rawCategory
+    ? rawCategory.charAt(0).toUpperCase() + rawCategory.slice(1)
     : 'Sin categoría'
 
   return {
@@ -206,7 +462,7 @@ function normalizeDbProduct(p: ProductRow, branchId: string | undefined): Normal
     categorySlug: categorySlug,
     categoryId: categorySlug,
     stock: currentStock,
-    lowStockThreshold: p.low_stock_threshold || 5,
+    lowStockThreshold: resolveLowStockThreshold(p, branchId),
     sku: p.sku || p.barcode || '',
     barcode: p.barcode || p.sku || '',
     brand: p.brand ?? '',
@@ -214,6 +470,8 @@ function normalizeDbProduct(p: ProductRow, branchId: string | undefined): Normal
     supplierName: p.supplier_name ?? '',
     supplierMetadata: p.supplier_metadata ?? {},
     unit: p.unit ?? 'un',
+    // `products` no tiene soft-delete ni columna is_active: una fila existente
+    // es un producto activo (el borrado del admin es DELETE real).
     isActive: true,
     isFeatured: false,
     discount: 0,
@@ -221,7 +479,9 @@ function normalizeDbProduct(p: ProductRow, branchId: string | undefined): Normal
     nutritionalSeals: p.nutritional_seals || 0,
     isRealtimeTracked: p.is_realtime_tracked ?? false,
     createdAt: p.created_at,
-    updatedAt: p.updated_at,
+    // Sin `updated_at` en la tabla real: se expone created_at para no romper el
+    // contrato de NormalizedProduct (nadie hace diff contra este campo).
+    updatedAt: p.created_at,
   }
 }
 
@@ -229,15 +489,6 @@ function resolveStoreId(value: unknown): string | null {
   if (!isRecord(value)) return null
   const id = value.id
   return typeof id === 'string' && id.length > 0 ? id : null
-}
-
-function errorMessage(error: unknown): string {
-  const fallback = 'Error interno del servidor'
-  if (error instanceof Error) return error.message || fallback
-  if (isRecord(error) && typeof error.message === 'string' && error.message.length > 0) {
-    return error.message
-  }
-  return fallback
 }
 
 function serveDemoCatalog(req?: Request) {
@@ -319,14 +570,16 @@ export async function GET(req: Request) {
     if (slug) {
       const { data: product, error: productError } = await adminSupabase
         .from('products')
-        .select('id, name, slug, description, price, image, category, stock, low_stock_threshold, sku, barcode, brand, volume, supplier_name, supplier_metadata, unit, is_exempt, nutritional_seals, is_realtime_tracked, created_at, updated_at, inventory(branch_id, stock)')
+        // Columnas verificadas contra el esquema real: products no tiene
+        // low_stock_threshold, is_active ni updated_at. El umbral por sucursal
+        // se deriva de inventory.min_stock.
+        .select(PRODUCT_COLUMNS)
         .eq('store_id', storeId)
         .eq('slug', slug)
         .maybeSingle()
 
       if (productError) {
-        console.error('[API /products] Error:', productError.message)
-        return NextResponse.json({ error: productError.message }, { status: 500 })
+        return internalError('GET /api/products (slug)', productError)
       }
 
       if (!product) {
@@ -336,59 +589,38 @@ export async function GET(req: Request) {
       return NextResponse.json(normalizeDbProduct(product as ProductRow, branchId))
     }
 
-    let matchingIds: number[] | null = null
+    // Filtros: se aplican en SQL (no se baja el catálogo a JS). `?category=`
+    // resuelve los valores reales de la columna y filtra con igualdad exacta;
+    // `?search=` va como `or(ilike)` sobre name/sku/barcode con variantes de acento.
+    let categoryValues: string[] | null = null
     if (categorySlug) {
-      const { data: allCategories, error: catError } = await adminSupabase
-        .from('products')
-        .select('id, category')
-        .eq('store_id', storeId)
-
-      if (catError) {
-        console.error('[API /products] Category Lookup Error:', catError.message)
-        return NextResponse.json({ error: catError.message }, { status: 500 })
-      }
-
-      const rows = (allCategories ?? []) as CategoryLookupRow[]
-      matchingIds = rows
-        .filter((p: CategoryLookupRow) => generateSlug(p.category ?? '') === categorySlug.toLowerCase())
-        .map((p: CategoryLookupRow) => p.id)
-    } else if (searchTerm) {
-      const { data: allSearchable, error: searchLookupError } = await adminSupabase
-        .from('products')
-        .select('id, name, sku, barcode')
-        .eq('store_id', storeId)
-
-      if (searchLookupError) {
-        console.error('[API /products] Search Lookup Error:', searchLookupError.message)
-        return NextResponse.json({ error: searchLookupError.message }, { status: 500 })
-      }
-
-      const normalizedTerm = generateSlug(searchTerm)
-      const rows = (allSearchable ?? []) as SearchLookupRow[]
-      matchingIds = rows
-        .filter((p: SearchLookupRow) =>
-          generateSlug(p.name ?? '').includes(normalizedTerm) ||
-          (p.sku && p.sku.toLowerCase().includes(searchTerm.toLowerCase())) ||
-          (p.barcode && p.barcode.toLowerCase().includes(searchTerm.toLowerCase()))
+      const resolved = await resolveCategoryValues(adminSupabase, storeId, categorySlug)
+      if (resolved.error !== null || resolved.values === null) {
+        return NextResponse.json(
+          { error: resolved.error ?? 'Error resolviendo categoría' },
+          { status: 500 }
         )
-        .map((p: SearchLookupRow) => p.id)
+      }
+      categoryValues = resolved.values
+    }
+    const searchFilter = searchTerm ? buildSearchFilter(searchTerm) : null
+
+    const parsedLimit = parsedQuery.data.limit ?? null
+    const parsedOffset = parsedQuery.data.offset ?? 0
+
+    const listed = await fetchProductRows(
+      adminSupabase,
+      storeId,
+      { categoryValues, searchFilter },
+      parsedLimit,
+      parsedOffset
+    )
+
+    if (listed.error !== null) {
+      return internalError('GET /api/products (list)', new Error(listed.error))
     }
 
-    let listQuery = adminSupabase
-      .from('products')
-      .select('id, name, slug, description, price, image, category, stock, low_stock_threshold, sku, barcode, brand, volume, supplier_name, supplier_metadata, unit, is_exempt, nutritional_seals, is_realtime_tracked, created_at, updated_at, inventory(branch_id, stock)')
-      .eq('store_id', storeId)
-    if (matchingIds !== null) {
-      listQuery = listQuery.in('id', matchingIds.length > 0 ? matchingIds : [-1])
-    }
-    const { data: products, error: listError } = await listQuery.order('name').limit(1000)
-
-    if (listError) {
-      console.error('[API /products] List Error:', listError.message)
-      return NextResponse.json({ error: listError.message }, { status: 500 })
-    }
-
-    const dataList = (products ?? []) as ProductRow[]
+    const dataList = listed.rows
 
     // Catálogo demo SOLO en la tienda demo (master.*). Una tienda real con
     // catálogo vacío debe verse vacía: nunca se le inyectan datos de otro origen.
@@ -402,7 +634,14 @@ export async function GET(req: Request) {
       normalizeDbProduct(p, branchId)
     )
 
-    return NextResponse.json(normalized)
+    // `X-Total-Count` solo cuando el cliente pidió una página explícita: el resto
+    // de los consumidores (getProducts) sigue recibiendo el catálogo completo.
+    const headers: Record<string, string> = {}
+    if (parsedLimit !== null && listed.total !== null) {
+      headers['X-Total-Count'] = String(listed.total)
+    }
+
+    return NextResponse.json(normalized, { headers })
   } catch (err) {
     console.error('[GET /api/products] Error:', err)
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
@@ -411,8 +650,9 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const auth = await withAuth()
-    if (auth.error) return auth.error
+    // A-07: crear producto es una operación de gestión del catálogo.
+    const auth = await withAuth({ roles: MANAGEMENT_ROLES })
+    if ('error' in auth) return auth.error
 
     const parsed = await parseBody(req, productSchema)
     if ('error' in parsed) return parsed.error
@@ -438,7 +678,8 @@ export async function POST(req: Request) {
       .insert([{
         name: validatedData.name,
         slug: finalSlug,
-        description: validatedData.description,
+        // `description` es NOT NULL en la tabla real: un POST sin descripción fallaba con 23502.
+        description: validatedData.description ?? '',
         price: validatedData.price,
         image: validatedData.image ?? '',
         category: validatedData.category,
@@ -455,12 +696,12 @@ export async function POST(req: Request) {
         is_realtime_tracked: validatedData.isRealtimeTracked,
         store_id: auth.storeId,
       }])
-      .select('id, store_id, name, slug, description, price, image, category, stock, unit, is_exempt, sku, barcode, brand, volume, supplier_name, supplier_metadata, nutritional_seals, is_realtime_tracked, created_at, updated_at')
+      .select('id, store_id, name, slug, description, price, image, category, stock, unit, is_exempt, sku, barcode, brand, volume, supplier_name, supplier_metadata, nutritional_seals, is_realtime_tracked, created_at')
       .single()
 
     if (productError) {
       console.error('[POST /api/products] Supabase error:', productError.message, productError.details, productError.hint)
-      return NextResponse.json({ error: productError.message }, { status: 500 })
+      return internalError('POST /api/products', productError)
     }
 
     // Si hay stock por sucursal (Plan Élite), insertar en tabla inventory
@@ -484,7 +725,6 @@ export async function POST(req: Request) {
 
     return NextResponse.json(product, { status: 201 })
   } catch (error: unknown) {
-    console.error('[POST /api/products] Error:', error)
-    return NextResponse.json({ error: errorMessage(error) }, { status: 500 })
+    return internalError('POST /api/products (unhandled)', error)
   }
 }

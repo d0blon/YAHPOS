@@ -136,14 +136,20 @@ describe('/api/products/[id] — contrato sin cambios', () => {
     expect(await bodyOf(res)).toEqual(product)
   })
 
-  it('500 con el mensaje de Supabase cuando la fila no existe', async () => {
+  it('500 genérico con errorId cuando la fila no existe (M-06)', async () => {
     const products = buildQuery({ data: null, error: { message: 'No encontrado' } })
     jest.mocked(withAuth).mockResolvedValue(authorized(supabaseWith({ products })))
 
     const res = await getProduct(new Request('http://localhost/api/products/prod-1'), productParams())
 
     expect(res.status).toBe(500)
-    expect(await bodyOf(res)).toEqual({ error: 'No encontrado' })
+    const body = await bodyOf(res)
+    expect(body).toMatchObject({
+      error: 'Error interno del servidor',
+      errorId: expect.stringMatching(/^err_[a-z0-9]+$/),
+    })
+    // El detalle de PostgREST queda solo en el log del servidor.
+    expect(JSON.stringify(body)).not.toContain('No encontrado')
   })
 
   it('400 en PATCH con un body inválido', async () => {

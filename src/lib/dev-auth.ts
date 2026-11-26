@@ -13,14 +13,21 @@ const CLOCK_SKEW_MS = 60 * 1000
  * (o, en su defecto, otro secreto servidor ya presente).
  */
 function getSigningSecret(): string | null {
-  const configured =
-    process.env.DEV_TOKEN_SECRET ||
-    process.env.MASTER_KEY_ENCRYPTED ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY
+  // A-08: SOLO DEV_TOKEN_SECRET (>= 32 chars). Los fallbacks a
+  // MASTER_KEY_ENCRYPTED y —sobre todo— a SUPABASE_SERVICE_ROLE_KEY permitían
+  // forjar tokens con un secreto que estuvo publicado en el historial del repo.
+  const configured = process.env.DEV_TOKEN_SECRET
 
-  if (configured && configured.length >= 16) return configured
+  if (configured) {
+    if (configured.length >= 32) return configured
+    console.warn('[dev-auth] DEV_TOKEN_SECRET ignorado: debe tener al menos 32 caracteres')
+  }
+
+  // En producción, sin secreto configurado se falla cerrado: no se emite token.
   if (process.env.NODE_ENV === 'production') return null
-  return 'local-dev-only-token-secret-not-for-production'
+
+  // Solo desarrollo local: valor efímero, nunca válido en producción.
+  return 'local-dev-only-token-secret-not-for-production-32b'
 }
 
 /**

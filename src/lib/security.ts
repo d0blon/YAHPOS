@@ -60,7 +60,8 @@ export function decrypt(encryptedText: string, password: string): string {
 export async function verifyMasterTOTP(code: string, encryptedSecret: string, password: string): Promise<boolean> {
   try {
     const secret = decrypt(encryptedSecret, password)
-    const result = verifySync({ token: code, secret: secret })
+    // Ventana explícita de ±1 paso (30 s) para tolerar desfase de reloj.
+    const result = verifySync({ token: code, secret: secret, epochTolerance: 30 })
     return result.valid
   } catch {
     return false

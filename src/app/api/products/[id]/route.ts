@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { withAuth } from '@/lib/api-utils'
+import { withAuth, internalError, MANAGEMENT_ROLES } from '@/lib/api-utils'
 import { parseBody } from '@/lib/validations/http'
 import { productPatchSchema } from '@/lib/validations/api'
 
@@ -22,16 +22,6 @@ type ProductUpdate = {
   supplier_metadata?: unknown
 }
 
-function errorMessage(error: unknown, fallback: string): string {
-  if (
-    typeof error === 'object' && error !== null && 'message' in error &&
-    typeof error.message === 'string' && error.message.length > 0
-  ) {
-    return error.message
-  }
-  return fallback
-}
-
 export async function GET(
   req: Request,
   { params }: { params: Params }
@@ -44,19 +34,21 @@ export async function GET(
 
     const { data, error } = await auth.supabase
       .from('products')
-      .select('id, store_id, name, slug, description, price, image, category, stock, low_stock_threshold, sku, barcode, brand, volume, supplier_name, supplier_metadata, unit, is_exempt, nutritional_seals, is_realtime_tracked, created_at, updated_at, inventory(branch_id, stock)')
+      // `products` no tiene low_stock_threshold, is_active ni updated_at en la
+      // base real (verificado 2026-11-23). El umbral por sucursal viene de
+      // inventory.min_stock.
+      .select('id, store_id, name, slug, description, price, image, category, stock, sku, barcode, brand, volume, supplier_name, supplier_metadata, unit, is_exempt, nutritional_seals, is_realtime_tracked, created_at, inventory(branch_id, stock, min_stock)')
       .eq('id', id)
       .eq('store_id', auth.storeId)
       .single()
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      return internalError('GET /api/products/[id]', error)
     }
 
     return NextResponse.json(data)
   } catch (error: unknown) {
-    console.error('[GET /api/products/[id]] Error:', error)
-    return NextResponse.json({ error: errorMessage(error, 'Error interno del servidor') }, { status: 500 })
+    return internalError('GET /api/products/[id] (unhandled)', error)
   }
 }
 
@@ -65,8 +57,9 @@ export async function PATCH(
   { params }: { params: Params }
 ) {
   try {
-    const auth = await withAuth()
-    if (auth.error) return auth.error
+    // A-07: precio/stock/SKU son datos maestros: solo gestión.
+    const auth = await withAuth({ roles: MANAGEMENT_ROLES })
+    if ('error' in auth) return auth.error
 
     const { id } = await params
     const parsed = await parseBody(req, productPatchSchema)
@@ -99,12 +92,12 @@ export async function PATCH(
       .update(updateData)
       .eq('id', id)
       .eq('store_id', auth.storeId)
-      .select('id, store_id, name, slug, description, price, image, category, stock, unit, is_exempt, sku, barcode, brand, volume, supplier_name, supplier_metadata, nutritional_seals, is_realtime_tracked, created_at, updated_at')
+      .select('id, store_id, name, slug, description, price, image, category, stock, unit, is_exempt, sku, barcode, brand, volume, supplier_name, supplier_metadata, nutritional_seals, is_realtime_tracked, created_at')
       .single()
 
     if (productError) {
       console.error('[PATCH /api/products] Supabase error:', productError.message)
-      return NextResponse.json({ error: productError.message }, { status: 500 })
+      return internalError('PATCH /api/products/[id]', productError)
     }
 
     if (body.branchStocks && Array.isArray(body.branchStocks)) {
@@ -128,8 +121,7 @@ export async function PATCH(
 
     return NextResponse.json(product)
   } catch (error: unknown) {
-    console.error('[PATCH /api/products/[id]] Error:', error)
-    return NextResponse.json({ error: errorMessage(error, 'Error interno del servidor') }, { status: 500 })
+    return internalError('PATCH /api/products/[id] (unhandled)', error)
   }
 }
 
@@ -138,8 +130,8 @@ export async function DELETE(
   { params }: { params: Params }
 ) {
   try {
-    const auth = await withAuth()
-    if (auth.error) return auth.error
+    const auth = await withAuth({ roles: MANAGEMENT_ROLES })
+    if ('error' in auth) return auth.error
 
     const { id } = await params
 
@@ -150,12 +142,11 @@ export async function DELETE(
       .eq('store_id', auth.storeId)
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      return internalError('DELETE /api/products/[id]', error)
     }
 
     return NextResponse.json({ message: 'Producto eliminado correctamente' })
   } catch (error: unknown) {
-    console.error('[DELETE /api/products/[id]] Error:', error)
-    return NextResponse.json({ error: errorMessage(error, 'Error interno del servidor') }, { status: 500 })
+    return internalError('DELETE /api/products/[id] (unhandled)', error)
   }
 }

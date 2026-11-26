@@ -1,34 +1,23 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase'
+import { withAuth, internalError, MANAGEMENT_ROLES } from '@/lib/api-utils'
 
 export async function GET() {
-  const supabase = await createClient()
-  
   try {
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+    // M-07: el listado de sucursales solo lo consume el panel de gestión.
+    const auth = await withAuth({ roles: MANAGEMENT_ROLES })
+    if ('error' in auth) return auth.error
 
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('store_id')
-      .eq('id', user.id)
-      .single()
-
-    if (!profile?.store_id) return NextResponse.json({ error: 'Sin tienda' }, { status: 403 })
-
-    const { data, error } = await supabase
+    const { data, error } = await auth.supabase
       .from('branches')
       .select('id, store_id, name, address, phone, is_active, created_at')
-      .eq('store_id', profile.store_id)
+      .eq('store_id', auth.storeId)
       .order('name')
       .limit(100)
 
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 })
-    }
+    if (error) return internalError('GET /api/branches', error)
 
     return NextResponse.json(data)
-  } catch {
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
+  } catch (error) {
+    return internalError('GET /api/branches (unhandled)', error)
   }
 }

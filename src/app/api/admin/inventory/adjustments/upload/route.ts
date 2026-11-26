@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { withAuth, apiError } from '@/lib/api-utils'
+import { withAuth, apiError, internalError, MANAGEMENT_ROLES } from '@/lib/api-utils'
 import { createAdminClient } from '@/lib/supabase'
 import { parseFormData } from '@/lib/validations/http'
 import { invoiceUploadSchema } from '@/lib/validations/api'
@@ -11,18 +11,9 @@ type ExtractedInvoice = {
   items?: unknown[] | null
 }
 
-function errorMessage(error: unknown, fallback: string): string {
-  if (
-    typeof error === 'object' && error !== null && 'message' in error &&
-    typeof error.message === 'string' && error.message.length > 0
-  ) {
-    return error.message
-  }
-  return fallback
-}
-
 export async function POST(req: NextRequest) {
-  const auth = await withAuth()
+  // A-07: subir facturas de proveedor y crear ajustes es gestión de la tienda.
+  const auth = await withAuth({ roles: MANAGEMENT_ROLES })
   if ('error' in auth) return auth.error
 
   const { storeId } = auth
@@ -178,7 +169,6 @@ Asegúrate de retornar únicamente el objeto JSON válido. No envuelvas la respu
     }, { status: 201 })
 
   } catch (error: unknown) {
-    console.error('[invoice-upload] Unhandled error:', error)
-    return apiError(errorMessage(error, 'Error interno del servidor'), 500)
+    return internalError('POST /api/admin/inventory/adjustments/upload', error)
   }
 }

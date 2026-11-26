@@ -1,31 +1,21 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase';
+import { withAuth, internalError, MANAGEMENT_ROLES } from '@/lib/api-utils';
 
 export async function POST() {
   try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    // A-01: inicializar la configuración es una operación de gestión.
+    const auth = await withAuth({ roles: MANAGEMENT_ROLES });
+    if ('error' in auth) return auth.error;
 
-    if (!user) {
-      return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
-    }
-
-    // Obtener el store_id del usuario
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('store_id')
-      .eq('id', user.id)
-      .single();
-
-    if (!profile?.store_id) {
-      return NextResponse.json({ error: 'Usuario no tiene tienda asociada' }, { status: 403 });
-    }
+    const { supabase, storeId } = auth;
 
     // Verificar si ya existen configuraciones para esta tienda
-    const { count } = await supabase
+    const { count, error: countError } = await supabase
       .from('settings')
-      .select('id', { count: 'exact', head: true })
-      .eq('store_id', profile.store_id);
+      .select('key', { count: 'exact', head: true })
+      .eq('store_id', storeId);
+
+    if (countError) return internalError('POST /api/settings/init (count)', countError);
 
     if (count && count > 0) {
       return NextResponse.json({ 
@@ -54,20 +44,17 @@ export async function POST() {
       .insert(
         defaultSettings.map(s => ({
           ...s,
-          store_id: profile.store_id
+          store_id: storeId
         }))
       );
 
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
-    }
+    if (error) return internalError('POST /api/settings/init (insert)', error);
 
     return NextResponse.json({ 
       success: true, 
       message: 'Configuración inicializada correctamente.' 
     });
   } catch (error) {
-    console.error('[POST /api/settings/init] Error:', error)
-    return NextResponse.json({ error: (error as { message?: string } | null)?.message || 'Error interno del servidor' }, { status: 500 })
+    return internalError('POST /api/settings/init', error)
   }
 }

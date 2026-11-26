@@ -6,7 +6,9 @@ import { parseBody } from '@/lib/validations/http'
 import { orderPatchSchema } from '@/lib/validations/api'
 import { createAdminClient } from '@/lib/supabase'
 
-const ORDER_SELECT = 'id, store_id, user_id, branch_id, total, subtotal, discount, shipping_cost, service_fee, status, payment_method, payment_status, shipping_type, shipping_address_json, address, fulfillment_status, metadata, sii_document_id, sii_status, folio, created_at, updated_at'
+// `subtotal` no existe en la tabla real (42703 verificado 2026-11-25); el resto
+// de columnas sí. Se mantiene el orden explícito, nunca `select('*')`.
+const ORDER_SELECT = 'id, store_id, user_id, branch_id, total, discount, shipping_cost, service_fee, status, payment_method, payment_status, shipping_type, shipping_address_json, address, fulfillment_status, metadata, sii_document_id, sii_status, folio, created_at'
 
 /** Violación del índice parcial `orders_store_offline_id_unique` (migración 037). */
 function isDuplicateOfflineIdError(error: { code?: string; message?: string } | null): boolean {
@@ -220,7 +222,7 @@ export async function POST(req: Request) {
         }
       }
       console.error('[API /orders] Error al crear orden:', orderError)
-      return NextResponse.json({ error: orderError.message }, { status: 500 })
+      return internalError('POST /api/orders (order insert)', orderError)
     }
 
     // La venta pudo emitir su DTE antes de que existiera esta fila (POS offline que
@@ -275,7 +277,7 @@ export async function POST(req: Request) {
 
       const { error: itemsError } = await adminSupabase.from('order_items').insert(orderItems)
       if (itemsError) {
-        return NextResponse.json({ error: itemsError.message }, { status: 500 })
+        return internalError('POST /api/orders (items insert)', itemsError)
       }
 
       for (const item of items) {
@@ -359,8 +361,8 @@ export async function PATCH(req: Request) {
       .update({
         status,
         payment_status,
-        fulfillment_status,
-        updated_at: new Date().toISOString()
+        fulfillment_status
+        // `orders` no tiene updated_at en la base real (verificado 2026-11-25).
       })
       .eq('id', id)
       .eq('store_id', auth.storeId)

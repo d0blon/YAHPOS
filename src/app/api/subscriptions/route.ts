@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { withAuth, internalError } from '@/lib/api-utils'
+import { withAuth, internalError, MANAGEMENT_ROLES } from '@/lib/api-utils'
 import { parseBody } from '@/lib/validations/http'
 import { subscriptionSchema } from '@/lib/validations/api'
 
@@ -52,7 +52,9 @@ export async function GET() {
  * from authenticated` (migración 042).
  */
 export async function PATCH(req: Request) {
-  const auth = await withAuth()
+  // A-04: aunque la ruta ya rechaza todo cambio sin pago confirmado, el gate
+  // declara explícitamente que solo gestión puede intentar la operación.
+  const auth = await withAuth({ roles: MANAGEMENT_ROLES })
   if ('error' in auth) return auth.error
 
   // Se mantiene la validación de entrada para no filtrar si el tier existe.

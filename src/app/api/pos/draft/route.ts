@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server'
-import { withAuth } from '@/lib/api-utils'
+import { withAuth, internalError, STAFF_ROLES } from '@/lib/api-utils'
 import { parseBody, parseQuery } from '@/lib/validations/http'
 import { posDraftQuerySchema, posDraftSchema } from '@/lib/validations/api'
 
 export async function GET(req: Request) {
   try {
-    const auth = await withAuth()
-    if (auth.error) return auth.error
+    // El borrador del POS es una operación de caja.
+    const auth = await withAuth({ roles: STAFF_ROLES })
+    if ('error' in auth) return auth.error
 
     const parsedQuery = parseQuery(req, posDraftQuerySchema)
     if ('error' in parsedQuery) return parsedQuery.error
@@ -21,20 +22,19 @@ export async function GET(req: Request) {
       .single()
 
     if (error && error.code !== 'PGRST116') {
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      return internalError('GET /api/pos/draft', error)
     }
 
     return NextResponse.json({ draft: data || null })
   } catch (error) {
-    console.error('[GET /api/pos/draft] Error:', error)
-    return NextResponse.json({ error: (error as { message?: string } | null)?.message || 'Error interno del servidor' }, { status: 500 })
+    return internalError('GET /api/pos/draft (unhandled)', error)
   }
 }
 
 export async function POST(req: Request) {
   try {
-    const auth = await withAuth()
-    if (auth.error) return auth.error
+    const auth = await withAuth({ roles: STAFF_ROLES })
+    if ('error' in auth) return auth.error
 
     const parsed = await parseBody(req, posDraftSchema)
     if ('error' in parsed) return parsed.error
@@ -56,12 +56,11 @@ export async function POST(req: Request) {
 
     if (error) {
       console.error('[POS DRAFT] Error upserting:', error)
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      return internalError('POST /api/pos/draft', error)
     }
 
     return NextResponse.json({ success: true, data })
   } catch (error) {
-    console.error('[POST /api/pos/draft] Error:', error)
-    return NextResponse.json({ error: (error as { message?: string } | null)?.message || 'Error interno del servidor' }, { status: 500 })
+    return internalError('POST /api/pos/draft (unhandled)', error)
   }
 }

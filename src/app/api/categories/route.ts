@@ -1,23 +1,20 @@
 import { NextResponse } from 'next/server'
-import { withAuth } from '@/lib/api-utils'
-
-function errorMessage(error: unknown): string | undefined {
-  return typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string'
-    ? error.message
-    : undefined
-}
+import { withAuth, internalError, STAFF_ROLES } from '@/lib/api-utils'
 
 export async function GET() {
   try {
-    const auth = await withAuth()
-    if (auth.error) return auth.error
+    // El catálogo de categorías lo consume el POS/panel como staff;
+    // un `customer` no tiene por qué enumerarlo.
+    const auth = await withAuth({ roles: STAFF_ROLES })
+    if ('error' in auth) return auth.error
 
     const { data: products, error: pError } = await auth.supabase
       .from('products')
       .select('category')
       .eq('store_id', auth.storeId)
+      .limit(2000)
 
-    if (pError) throw pError
+    if (pError) return internalError('GET /api/categories', pError)
 
     const uniqueNames = Array.from(new Set((products || []).map(p => p.category).filter(Boolean)))
     const mockCategories = uniqueNames.map(name => ({
@@ -27,8 +24,7 @@ export async function GET() {
     }))
 
     return NextResponse.json(mockCategories)
-
   } catch (error: unknown) {
-    return NextResponse.json({ error: errorMessage(error) }, { status: 500 })
+    return internalError('GET /api/categories (unhandled)', error)
   }
 }

@@ -1,56 +1,27 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase'
-
-function errorMessage(error: unknown): string | undefined {
-  return typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string'
-    ? error.message
-    : undefined
-}
+import { withAuth, internalError, MANAGEMENT_ROLES } from '@/lib/api-utils'
 
 type Params = Promise<{ id: string }>
 
 export async function GET(req: Request, { params }: { params: Params }) {
   try {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+    // A-07/M-07: las ventas y movimientos de una caja solo los ve la gestión.
+    const auth = await withAuth({ roles: MANAGEMENT_ROLES })
+    if ('error' in auth) return auth.error
 
+    const { supabase, storeId } = auth
     const { id } = await params
 
-    // Scoping multi-tenant: obtener store_id del perfil
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('store_id')
-      .eq('id', user.id)
-      .single()
-
-    // 1. Obtener la sesión (scoping por store_id)
-    let sessionQuery = supabase
+    // 1. Obtener la sesión (scoping por store_id de la sesión)
+    const { data: session, error: sessionError } = await supabase
       .from('cash_sessions')
       .select('id, store_id, opening_amount, cashier_name, opened_at, terminals(name)')
       .eq('id', id)
-    
-    if (profile?.store_id) {
-      sessionQuery = sessionQuery.eq('store_id', profile.store_id)
-    }
-    const { data: session, error: sessionError } = await sessionQuery.single()
+      .eq('store_id', storeId)
+      .single()
 
     if (sessionError || !session) {
       return NextResponse.json({ error: 'Sesión no encontrada' }, { status: 404 })
-    }
-
-    // 2. Verificar permisos (owner, admin, manager, developer)
-    const { data: userStore } = await supabase
-      .from('user_stores')
-      .select('role')
-      .eq('user_id', user.id)
-      .eq('store_id', session.store_id)
-      .in('role', ['owner', 'admin', 'manager', 'developer'])
-      .eq('is_active', true)
-      .single()
-
-    if (!userStore) {
-      return NextResponse.json({ error: 'No tiene permisos para ver estos datos' }, { status: 403 })
     }
 
     // 3. Obtener totales de ventas desde orders (scoping por store_id)
@@ -127,7 +98,6 @@ export async function GET(req: Request, { params }: { params: Params }) {
       expected_cash: expectedCash
     })
   } catch (error: unknown) {
-    console.error('[GET /api/admin/cash-sessions/[id]/sales] Error:', error)
-    return NextResponse.json({ error: errorMessage(error) || 'Error interno del servidor' }, { status: 500 })
+    return internalError('GET /api/admin/cash-sessions/[id]/sales', error)
   }
 }
