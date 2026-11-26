@@ -32,9 +32,12 @@
 --   sii-xml-archive public=false  file_size_limit=null     mime=null
 --   invoice-files   public=false  file_size_limit=5242880  mime={application/pdf,image/png,image/jpeg,image/webp}
 --   store-logos     public=true   file_size_limit=null     mime=null
---   anon listando (POST /storage/v1/object/list/<bucket>) ⇒ 200 [] en los 5
---   (filtrado por RLS; store-logos tenía 0 objetos, así que no distingue si
---   `public_read_store_logos` seguía viva — ver residual en el encabezado).
+--   anon listando (POST /storage/v1/object/list/<bucket>) ⇒ 200 [] en los 5.
+--   SONDA DE POLICY (2026-11-26): se subió UN objeto temporal a store-logos con
+--   service_role y se borró tras la prueba (conteo final 0 verificado). Con la
+--   anon key, GET /storage/v1/object/authenticated/store-logos/<probe> ⇒ 200 y
+--   el listado devolvió el objeto ⇒ `public_read_store_logos` SIGUE VIVA en
+--   producción. Es exactamente el agujero que esta migración cierra.
 --   La migración converge a ese estado: `on conflict (id) do update` corrige
 --   drift sin duplicar nada.
 --
@@ -73,11 +76,12 @@
 --     Queda como recomendación, no como cambio silencioso.
 --
 -- QUÉ NO SE PUDO VERIFICAR (residual explícito)
---   * Si `public_read_store_logos` sigue viva en producción: sin PAT ni
---     password de base no hay acceso a `pg_policies`, y el bucket tenía 0
---     objetos, así que la API no lo distingue. El `drop policy if exists` es
---     seguro en ambos casos y una post-condición falla si sigue existiendo.
---   * El texto exacto de pg_policies en vivo (se deriva de las migraciones).
+--   * `public_read_store_logos` en vivo: VERIFICADO con sonda real el
+--     2026-11-26 ⇒ sigue viva (anon lee y lista por /object/authenticated).
+--     Cerrarla depende de aplicar esta migración en producción.
+--   * El texto exacto del resto de `pg_policies` en vivo: sin PAT ni password de
+--     base no hay acceso a `pg_policies`; se deriva de las migraciones. Las
+--     post-condiciones §4 abortan si el catálogo no queda como se define.
 --   * Que no existan policies de escritura amplias con nombres desconocidos en
 --     otros buckets: el barrido (§2) sólo actúa sobre los 5 buckets de este
 --     inventario y la post-condición (§4) falla si alguna policy de escritura
