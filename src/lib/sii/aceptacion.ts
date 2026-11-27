@@ -47,7 +47,13 @@ export function veredictoDesde(cuerpo: string): Veredicto {
 }
 
 export function parsearEstadoSii(respuestaSoap: string): EstadoSii {
-  const { estado, glosa } = estadoYGlosa(respuestaSoap);
+  const { estado } = estadoYGlosa(respuestaSoap);
+  // Las consultas usan GLOSA_ESTADO / GLOSA_ERR, no GLOSA: sin este fallback el
+  // diagnóstico queda en "sin glosa" justo cuando el SII explicó el problema.
+  const glosa =
+    estadoYGlosa(respuestaSoap).glosa ??
+    extraerBloque(respuestaSoap, 'GLOSA_ESTADO') ??
+    extraerBloque(respuestaSoap, 'GLOSA_ERR');
   const cuerpo = extraerBloque(respuestaSoap, 'RESP_BODY') ?? '';
   return {
     consultaOk: estado === ESTADO_CONSULTA_OK,

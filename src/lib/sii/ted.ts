@@ -90,7 +90,12 @@ ${dd}
     }
     it1 = xmlText(it1);
 
-    const rutEmisor = dteData.Encabezado.RUTEmisor;
+    const rutEmisor = dteData.Encabezado.RUTEmisor || cafData.rut;
+    if (!rutEmisor || !/^\d+-[\dK]$/.test(String(rutEmisor))) {
+      // Un <RE> vacío o "undefined" en el <DD> es rechazo inmediato del SII
+      // (cvc-pattern-valid sobre RUTType). El CAF siempre trae el RUT autorizado.
+      throw new Error(`No se puede timbrar: RUT emisor inválido (${rutEmisor ?? 'sin dato'})`);
+    }
     const tipoDte = dteData.Encabezado.TipoDTE;
     const folio = dteData.Encabezado.Folio;
     const fchEmis = dteData.Encabezado.FchEmis;

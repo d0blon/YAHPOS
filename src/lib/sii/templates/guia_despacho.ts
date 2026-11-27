@@ -1,6 +1,7 @@
 import { DtePayload, SiiConfig } from '../types';
 import { xmlText } from '../xml-text';
 import { timestampChile } from '../fecha-chile';
+import { referenciasParaPlantilla } from './referencias';
 
 export function generateGuiaXml(payload: DtePayload, config: SiiConfig, tedXml?: string): string {
   const { Encabezado, Detalles } = payload;
@@ -15,15 +16,11 @@ export function generateGuiaXml(payload: DtePayload, config: SiiConfig, tedXml?:
         <MontoItem>${Math.round(item.MontoItem)}</MontoItem>
     </Detalle>`).join('');
 
-  const referenciasXml = (Encabezado.Referencias || []).map((ref, index) => `
-    <Referencia>
-        <NroLinRef>${index + 1}</NroLinRef>
-        <TpoDocRef>${ref.TpoDocRef}</TpoDocRef>
-        <FolioRef>${ref.FolioRef}</FolioRef>
-        <FchRef>${ref.FchRef}</FchRef>
-        ${ref.CodRef ? `<CodRef>${ref.CodRef}</CodRef>` : ''}
-        <RazonRef>${xmlText(ref.RazonRef || 'GUIA DE TRASLADO', 90)}</RazonRef>
-    </Referencia>`).join('');
+  // La guía 52 también se emite dentro del set: marcador en la línea 1, referencias después.
+  const referenciasXml = referenciasParaPlantilla(Encabezado, {
+    formato: 'dte',
+    razonPorDefecto: 'GUIA DE TRASLADO',
+  });
 
   return `<?xml version="1.0" encoding="ISO-8859-1"?>
 <DTE xmlns="http://www.sii.cl/SiiDte" version="1.0">

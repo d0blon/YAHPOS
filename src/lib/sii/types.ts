@@ -20,7 +20,7 @@ export interface SiiConfig {
 }
 
 export interface DteHeader {
-  TipoDTE: 33 | 39 | 41 | 52 | 56 | 61; // 33: Factura, 39: Boleta, 41: Boleta Exenta, 52: Guía, 56: Nota Débito, 61: Nota Crédito
+  TipoDTE: 33 | 34 | 39 | 41 | 52 | 56 | 61; // 33: Factura, 34: Factura Exenta, 39: Boleta, 41: Boleta Exenta, 52: Guía, 56: Nota Débito, 61: Nota Crédito
   Folio: number;
   FchEmis: string; // AAAA-MM-DD
   FchVenc?: string; // AAAA-MM-DD (Obligatorio para Facturas en algunos casos)
@@ -40,7 +40,8 @@ export interface DteHeader {
   // Campos específicos para Guías de Despacho (DTE 52)
   TipoDespacho?: 1 | 2 | 3; // 1: Traslado, 2: Venta, 3: Entrega
   IndTraslado?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9; // 1: Operación constituye venta, 2: Ventas por efectuar, etc.
-  // Referencias (Para Notas de Crédito/Débito, Guías y referencias al set de pruebas)
+  // Referencias a otros documentos (notas de crédito/débito, guías). El marcador del set
+  // de pruebas NO va aquí: va en `CodRef`/`RazonRef`, que siempre ocupan la línea 1.
   Referencias?: Array<{
     TpoDocRef: number | string;
     FolioRef: string | number;
@@ -48,9 +49,18 @@ export interface DteHeader {
     CodRef?: number | string;
     RazonRef?: string;
   }>;
-  // Referencia al set de pruebas SII (solo para certificación)
-  CodRef?: string; // Ej: "SET"
-  RazonRef?: string; // Ej: "CASO-1"
+  /**
+   * Marcador del set de pruebas SII: declara a qué caso del set corresponde el DTE.
+   *
+   * Instructivo del set de pruebas (I.6): primera línea de referencia de cada DTE con
+   * "SET" como tipo de documento de referencia y "CASO xxxxx-x" como razón. `CodRef` y
+   * `RazonRef` van juntos (`CodRef="SET"`, `RazonRef="CASO 1062-1"`); las plantillas
+   * fallan cerrado si aparece uno solo, si el tipo no es `SET` o si la razón no tiene el
+   * formato del instructivo. En boletas el tipo se emite en `<CodRef>` (EnvioBOLETA_v11)
+   * y en facturas/notas/guías en `<TpoDocRef>` (DTE_v10).
+   */
+  CodRef?: string;
+  RazonRef?: string;
 }
 
 export interface DteDetail {

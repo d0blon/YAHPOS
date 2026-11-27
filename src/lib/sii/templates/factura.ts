@@ -1,6 +1,7 @@
 import { DtePayload, SiiConfig } from '../types';
 import { xmlText } from '../xml-text';
 import { timestampChile } from '../fecha-chile';
+import { referenciasParaPlantilla } from './referencias';
 
 export function generateFacturaXml(payload: DtePayload, config: SiiConfig, tedXml?: string): string {
   const { Encabezado, Detalles } = payload;
@@ -14,6 +15,11 @@ export function generateFacturaXml(payload: DtePayload, config: SiiConfig, tedXm
         <PrcItem>${item.PrcItem}</PrcItem>
         <MontoItem>${Math.round(item.MontoItem)}</MontoItem>
     </Detalle>`).join('');
+
+  // El marcador del set de certificación va como primera <Referencia> (orden del XSD:
+  // Encabezado, Detalle, Referencia, TED, TmstFirma) con TpoDocRef=SET y RazonRef
+  // "CASO nnnn-n"; las demás referencias van desde la línea 2.
+  const referencias = referenciasParaPlantilla(Encabezado, { formato: 'dte' });
 
   return `<?xml version="1.0" encoding="ISO-8859-1"?>
 <DTE xmlns="http://www.sii.cl/SiiDte" version="1.0">
@@ -51,6 +57,7 @@ export function generateFacturaXml(payload: DtePayload, config: SiiConfig, tedXm
             </Totales>
         </Encabezado>
         ${detallesXml}
+        ${referencias.length > 0 ? '\n' + referencias : ''}
         ${tedXml || ''}
         <TmstFirma>${timestampChile()}</TmstFirma>
     </Documento>

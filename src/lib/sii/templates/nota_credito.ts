@@ -1,6 +1,7 @@
 import { DtePayload, SiiConfig } from '../types';
 import { xmlText } from '../xml-text';
 import { timestampChile } from '../fecha-chile';
+import { referenciasParaPlantilla } from './referencias';
 
 export function generateNotaCreditoXml(payload: DtePayload, config: SiiConfig, tedXml?: string): string {
   const { Encabezado, Detalles } = payload;
@@ -15,15 +16,13 @@ export function generateNotaCreditoXml(payload: DtePayload, config: SiiConfig, t
         <MontoItem>${Math.round(item.MontoItem)}</MontoItem>
     </Detalle>`).join('');
 
-  const referenciasXml = (Encabezado.Referencias || []).map((ref, index) => `
-    <Referencia>
-        <NroLinRef>${index + 1}</NroLinRef>
-        <TpoDocRef>${ref.TpoDocRef}</TpoDocRef>
-        <FolioRef>${ref.FolioRef}</FolioRef>
-        <FchRef>${ref.FchRef}</FchRef>
-        <CodRef>${ref.CodRef || 1}</CodRef>
-        <RazonRef>${xmlText(ref.RazonRef || 'ANULA DOCUMENTO', 90)}</RazonRef>
-    </Referencia>`).join('');
+  // El marcador del set (TpoDocRef=SET / RazonRef "CASO nnnn-n") va en la línea 1 y la
+  // referencia al documento que se anula desde la línea 2 (instructivo del set de pruebas).
+  const referenciasXml = referenciasParaPlantilla(Encabezado, {
+    formato: 'dte',
+    razonPorDefecto: 'ANULA DOCUMENTO',
+    codigoPorDefecto: 1,
+  });
 
   return `<?xml version="1.0" encoding="ISO-8859-1"?>
 <DTE xmlns="http://www.sii.cl/SiiDte" version="1.0">

@@ -2,6 +2,7 @@ import { esTokenMock, SiiAuth } from './auth';
 import { SiiConfig, DtePayload } from './types';
 import { generateBoletaXml } from './templates/boleta';
 import { generateFacturaXml } from './templates/factura';
+import { generateFacturaExentaXml } from './templates/factura_exenta';
 import { generateNotaCreditoXml } from './templates/nota_credito';
 import { generateNotaDebitoXml } from './templates/nota_debito';
 import { generateGuiaXml } from './templates/guia_despacho';
@@ -15,6 +16,8 @@ import { yaFueRecibido } from './recepcion';
 import { decrypt } from '../crypto';
 import { decodeCaf } from './caf-store';
 import { fechaChile } from './fecha-chile';
+import { camposPersistidosDesdeDte, esConflictoDeUnicidad } from './dte-repository';
+import { auditarLlamadaSii, registrarLlamadaSii } from './audit';
 
 /** Descifra caf_xml (legacy plano, CBC o GCM). Formato desconocido falla cerrado. */
 function descifrarCaf(raw: string | null | undefined): string {
@@ -24,6 +27,8 @@ function descifrarCaf(raw: string | null | undefined): string {
 /** Metadatos de la emisión. `test` activa firma y track simulados: nunca se sube al SII. */
 export interface DteMetadata {
   test?: boolean;
+  /** Clave del cliente para reintentos seguros: (store_id, idempotency_key) es único. */
+  idempotency_key?: string;
   [clave: string]: unknown;
 }
 
@@ -31,9 +36,12 @@ export interface DteMetadata {
  * Resultado de emitir. `success` es literal a propósito: los paneles hacen
  * `if (result.success)` para leer `folio`, y con un `boolean` ancho ese estrechamiento
  * no ocurre (TS deja de ver `folio` en la rama de éxito).
+ *
+ * `idempotente` sólo aparece cuando la emisión no creó un documento nuevo: el
+ * idempotency_key ya existía y se devuelve el DTE original.
  */
 export type ResultadoEmision =
-  | { success: true; folio: number; documentId: string; xml: string }
+  | { success: true; folio: number; documentId: string; xml: string; idempotente?: boolean }
   | { success: false; error: string };
 
 function mensajeDeError(error: unknown): string {
@@ -163,6 +171,71 @@ export class SiiEngine {
     };
   }
 
+  /**
+   * Devuelve un folio reservado cuando la emisión falla antes de persistir el DTE.
+   *
+   * El RPC `get_next_folio` incrementa `folio_actual` al reservar, así que un fallo de
+   * validación posterior (CAF de otro RUT, CAF vencido, TED imposible) dejaba el folio
+   * gastado sin documento. La devolución es condicional (`folio_actual = reservado + 1`)
+   * para no pisar el contador si otra emisión reservó entretanto.
+   */
+  private async liberarFolio(storeId: string, tipoDte: number, folioReservado: number) {
+    const { error } = await this.supabase
+      .from('sii_folios')
+      .update({ folio_actual: folioReservado })
+      .eq('store_id', storeId)
+      .eq('tipo_dte', tipoDte)
+      .eq('folio_actual', folioReservado + 1);
+    if (error) {
+      console.error(`[SiiEngine] No se pudo devolver el folio ${folioReservado}:`, error.message);
+    }
+  }
+
+  /**
+   * Obtiene el token del SII y registra la llamada en `sii_logs`.
+   *
+   * El token se pide una vez por envío/consulta y es la llamada al SII más fácil de
+   * perder de vista: si falla, el error del envío no dice si el problema fue de red,
+   * de semilla o del certificado. Queda con operación TOKEN, duración y resultado.
+   */
+  private async tokenConAuditoria(
+    contexto: string,
+    datos: { documentId?: string | null; tipoDte?: number | null; folio?: number | null; storeId: string }
+  ): Promise<string> {
+    exigirSignerReal(this.auth, contexto);
+    const inicio = Date.now();
+    try {
+      const token = await this.auth!.getToken();
+      exigirTokenReal(token, contexto);
+      await registrarLlamadaSii(this.supabase, {
+        storeId: datos.storeId,
+        documentId: datos.documentId ?? null,
+        tipoDte: datos.tipoDte ?? null,
+        folio: datos.folio ?? null,
+        operacion: 'TOKEN',
+        endpoint: 'GetTokenFromSeed',
+        resultado: 'OK',
+        duracionMs: Date.now() - inicio,
+        ambiente: this.config?.environment ?? null
+      });
+      return token;
+    } catch (error) {
+      await registrarLlamadaSii(this.supabase, {
+        storeId: datos.storeId,
+        documentId: datos.documentId ?? null,
+        tipoDte: datos.tipoDte ?? null,
+        folio: datos.folio ?? null,
+        operacion: 'TOKEN',
+        endpoint: 'GetTokenFromSeed',
+        resultado: 'ERROR',
+        error: mensajeDeError(error),
+        duracionMs: Date.now() - inicio,
+        ambiente: this.config?.environment ?? null
+      });
+      throw error;
+    }
+  }
+
   private calculateTaxes(payload: DtePayload) {
     const { Encabezado, Detalles } = payload;
     
@@ -245,6 +318,20 @@ export class SiiEngine {
     // En modo real, un signer caído a mock no puede llegar a timbrar ni a insertar.
     if (metadata.test !== true) exigirSignerReal(this.auth, 'Emisión');
 
+    // El TED y la firma simulados producen un DTE legalmente nulo. En producción eso no
+    // puede quedar guardado como si fuera válido: se corta antes de timbrar.
+    if (metadata.test === true && this.config.environment === 'production') {
+      throw new Error(
+        'Emisión simulada bloqueada: metadata.test no se permite en ambiente de producción. ' +
+          'Use el ambiente de certificación para las pruebas.'
+      );
+    }
+
+    // Folio reservado con el RPC (que ya incrementó `folio_actual`). Si la emisión falla
+    // después de reservarlo, se devuelve: un CAF de otro RUT o un certificado vencido no
+    // pueden costar un folio.
+    let folioReservado: number | null = null;
+
     try {
       await this.logEvent(storeId, 'EMISSION_REQUEST', { 
         tipoDte: payload.Encabezado.TipoDTE, 
@@ -283,6 +370,7 @@ export class SiiEngine {
         };
       } else {
         folioInfo = await this.getNextFolio(payload.Encabezado.TipoDTE, storeId);
+        folioReservado = folioInfo.folio_actual;
       }
       
       payload.Encabezado = {
@@ -331,6 +419,8 @@ export class SiiEngine {
         xml = generateBoletaXml(payload, this.config, tedXml);
       } else if (tipo === 33) {
         xml = generateFacturaXml(payload, this.config, tedXml);
+      } else if (tipo === 34) {
+        xml = generateFacturaExentaXml(payload, this.config, tedXml);
       } else if (tipo === 61) {
         xml = generateNotaCreditoXml(payload, this.config, tedXml);
       } else if (tipo === 56) {
@@ -380,12 +470,50 @@ export class SiiEngine {
           xml_content: signedDte,
           estado: 'FIRMADO',
           metadata: metadataAGuardar,
-          storage_path: storagePath
+          storage_path: storagePath,
+          // Columnas del ciclo de vida (migración 041): RUTs, desglose de montos,
+          // timbre, fecha de emisión, ambiente y clave de idempotencia.
+          ...camposPersistidosDesdeDte({
+            payload,
+            rutEmisor: this.config.rutEmisor,
+            ambiente: this.config.environment,
+            signedXml: signedDte,
+            idempotencyKey: metadata.idempotency_key ?? null
+          })
         })
         .select('id')
         .single();
 
-      if (docError) throw new Error(`Error guardando DTE: ${docError.message}`);
+      if (docError) {
+        // Reintento del mismo request: el índice único (store_id, idempotency_key)
+        // rechaza el segundo insert antes de gastar un folio. Se devuelve el DTE ya
+        // emitido en vez de un error, que es justo lo que hace segura la repetición.
+        if (metadata.idempotency_key && esConflictoDeUnicidad(docError)) {
+          const { data: existente } = await this.supabase
+            .from('sii_documents')
+            .select('id, folio, xml_content')
+            .eq('store_id', storeId)
+            .eq('idempotency_key', metadata.idempotency_key)
+            .maybeSingle();
+
+          if (existente) {
+            await this.logEvent(storeId, 'EMISSION_IDEMPOTENT_HIT', {
+              tipoDte: payload.Encabezado.TipoDTE,
+              folio: existente.folio,
+              response: { documentId: existente.id }
+            });
+            return {
+              success: true,
+              folio: existente.folio,
+              documentId: existente.id,
+              xml: existente.xml_content,
+              idempotente: true
+            };
+          }
+        }
+
+        throw new Error(`Error guardando DTE: ${docError.message}`);
+      }
 
       // 6. Archivar en Storage (Cumplimiento Legal 6 años)
       // Se guardan los bytes ISO-8859-1, no el string: el archivo declara ese charset y
@@ -418,6 +546,10 @@ export class SiiEngine {
     } catch (error: unknown) {
       const mensaje = mensajeDeError(error);
       console.error('[SiiEngine] Error en emisión:', error);
+
+      if (folioReservado !== null) {
+        await this.liberarFolio(storeId, payload?.Encabezado?.TipoDTE, folioReservado);
+      }
 
       await this.logEvent(storeId, 'EMISSION_FAILURE', {
         tipoDte: payload?.Encabezado?.TipoDTE,
@@ -466,9 +598,12 @@ export class SiiEngine {
       if (esPrueba) {
         token = 'MOCK_TOKEN_TEST';
       } else {
-        exigirSignerReal(this.auth, 'Envío al SII');
-        token = await this.auth.getToken();
-        exigirTokenReal(token, 'Envío al SII');
+        token = await this.tokenConAuditoria('Envío al SII', {
+          storeId,
+          documentId,
+          tipoDte: doc.tipo_dte,
+          folio: doc.folio
+        });
       }
 
       // 3. Generar XML de Envío
@@ -491,9 +626,41 @@ export class SiiEngine {
       if (esPrueba) {
         console.log('🧪 Modo TEST detectado: Simulando envío exitoso.');
         result = { success: true, trackId: '9999999999', raw: '<STATUS>0</STATUS><TRACKID>9999999999</TRACKID>' };
+        await registrarLlamadaSii(this.supabase, {
+          storeId,
+          documentId,
+          tipoDte: doc.tipo_dte,
+          folio: doc.folio,
+          operacion: 'ENVIO_DTE',
+          endpoint: 'MOCK_DTEUpload',
+          request: signedEnvio,
+          response: result.raw,
+          resultado: 'OK',
+          duracionMs: 0,
+          ambiente: this.config.environment
+        });
       } else {
         const fileName = `ENVIO_DTE_${doc.tipo_dte}_F${doc.folio}.xml`;
-        result = await enviarAlSII(signedEnvio, fileName, token, this.config.environment);
+        // Cada llamada real al SII queda auditada con request/response resumidos.
+        result = await auditarLlamadaSii(
+          this.supabase,
+          {
+            storeId,
+            documentId,
+            tipoDte: doc.tipo_dte,
+            folio: doc.folio,
+            operacion: 'ENVIO_DTE',
+            endpoint: 'DTEUpload',
+            request: signedEnvio,
+            ambiente: this.config.environment
+          },
+          () => enviarAlSII(signedEnvio, fileName, token, this.config!.environment),
+          (r) => ({
+            resultado: r.success ? 'OK' : 'ERROR',
+            error: r.success ? null : (r.error ?? `SII STATUS ${r.status ?? 'desconocido'}`),
+            response: r.raw
+          })
+        );
       }
 
 
@@ -580,17 +747,38 @@ export class SiiEngine {
       }
 
       // Consultar con un token simulado daría un veredicto inventado. Fail-closed.
-      exigirSignerReal(this.auth, 'Consulta de estado');
-      const token = await this.auth.getToken();
-      exigirTokenReal(token, 'Consulta de estado');
+      const token = await this.tokenConAuditoria('Consulta de estado', {
+        storeId,
+        documentId,
+        tipoDte: doc.tipo_dte,
+        folio: doc.folio
+      });
       const { numero, dv } = dividirRut(this.config.rutEmisor);
 
-      const estado = await consultarEstadoUpload(this.config.environment, {
-        rutCompania: numero,
-        dvCompania: dv,
-        trackId,
-        token
-      });
+      const estado = await auditarLlamadaSii(
+        this.supabase,
+        {
+          storeId,
+          documentId,
+          tipoDte: doc.tipo_dte,
+          folio: doc.folio,
+          operacion: 'CONSULTA_ESTADO',
+          endpoint: 'QueryEstUp',
+          request: { rutCompania: numero, trackId },
+          ambiente: this.config.environment
+        },
+        () => consultarEstadoUpload(this.config!.environment, {
+          rutCompania: numero,
+          dvCompania: dv,
+          trackId,
+          token
+        }),
+        (r) => ({
+          resultado: r.consultaOk ? 'OK' : 'ERROR',
+          error: r.consultaOk ? null : `${r.codigo ?? 'sin estado'}${r.glosa ? `: ${r.glosa}` : ''}`,
+          response: r.raw
+        })
+      );
 
       if (!estado.consultaOk) {
         const detalle = `${estado.codigo ?? 'sin estado'}${estado.glosa ? `: ${estado.glosa}` : ''}`;

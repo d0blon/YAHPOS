@@ -64,9 +64,9 @@ function referenciaDesde(valor: unknown): PdfReferencia | null {
 }
 
 /**
- * Las plantillas no ponen las referencias siempre en el mismo sitio: boletas las
- * dejan dentro de `<IdDoc>` y facturas/notas como hijos directos de `<Documento>`.
- * `<CodRef>/<RazonRef>` sueltos en `IdDoc` son la referencia al set de pruebas SII.
+ * Las `<Referencia>` son hijas directas de `<Documento>` en las seis plantillas
+ * (boleta, factura, exenta, notas y guía). Se toleran además dentro de `<Encabezado>`/`<IdDoc>`
+ * porque hay XML ya timbrados guardados de versiones anteriores.
  */
 function extraerReferencias(documento: Nodo, encabezado: Nodo, idDoc: Nodo): PdfReferencia[] {
   const crudas = [
@@ -78,6 +78,9 @@ function extraerReferencias(documento: Nodo, encabezado: Nodo, idDoc: Nodo): Pdf
     .map(referenciaDesde)
     .filter((ref): ref is PdfReferencia => ref !== null);
 
+  // `<CodRef>/<RazonRef>` sueltos en `IdDoc`/`Encabezado` fueron la forma antigua del
+  // marcador del set; hoy el marcador va como primera `<Referencia>` y lo cubre el mapa de
+  // arriba. Se mantiene la lectura para los XML históricos.
   const codigo = texto(idDoc.CodRef) ?? texto(encabezado.CodRef);
   const razon = texto(idDoc.RazonRef) ?? texto(encabezado.RazonRef);
   if (codigo || razon) referencias.push({ codigo, razon });

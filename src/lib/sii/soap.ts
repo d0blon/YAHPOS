@@ -19,6 +19,15 @@ export const SII_HOSTS = {
 
 export type SiiAmbiente = keyof typeof SII_HOSTS;
 
+/**
+ * Host efectivo del ambiente. `SII_BASE_URL` permite apuntar a un proxy/mock
+ * controlado sin tocar código; vacío usa el host canónico de `SII_ENV`.
+ */
+export function hostSii(ambiente: SiiAmbiente): string {
+  const override = (process.env.SII_BASE_URL ?? '').trim().replace(/\/+$/, '');
+  return override || SII_HOSTS[ambiente];
+}
+
 export const SII_TIMEOUT_MS = 30_000;
 
 export function desescapar(texto: string): string {

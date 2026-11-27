@@ -9,6 +9,15 @@ export interface CasoPruebaSii {
   descripcion: string
   /** Tipo cuyo CAF vigente se exige para habilitar el caso (fail-closed). */
   requiresCaf: TipoDtePrueba
+  /**
+   * Número de caso del set oficial del SII, en el formato del instructivo (`1062-1`).
+   *
+   * Lo entrega el SII a cada postulante en el set de pruebas: **no se inventa**. Mientras
+   * el campo esté vacío el caso se emite sin marcador (sirve como smoke set del motor);
+   * al cargar el número, `buildPayload` agrega la primera `<Referencia>` del DTE con
+   * `CodRef="SET"` y `RazonRef="CASO <casoSet>"`, que es lo que exige la certificación.
+   */
+  casoSet?: string
   flags: {
     consumeFolio: true
     envioReal: true
@@ -19,6 +28,39 @@ export interface CasoPruebaSii {
 const RECEPTOR = {
   RUTRecep: '66666666-6',
   RznSocRecep: 'RECEPTOR PRUEBA SII',
+}
+
+/** Largo máximo de `<RazonRef>` en ambos esquemas del SII. */
+const MAX_RAZON_REF = 90
+
+/**
+ * Razón de la referencia del set, en el formato del instructivo ("CASO 1062-1").
+ * Acepta el número solo o ya prefijado con `CASO` y normaliza las dos formas. Vacío o
+ * demasiado largo es error: el SII rechaza la referencia sin decir por qué, así que se
+ * corta antes de timbrar.
+ */
+export function razonRefDelCaso(casoSet: string): string {
+  const numero = (casoSet ?? '').trim().replace(/^CASO\s+/i, '')
+  if (!numero) {
+    throw new Error('casoSet vacío: el marcador del set necesita el número de caso que asigna el SII')
+  }
+  const razon = `CASO ${numero}`
+  if (razon.length > MAX_RAZON_REF) {
+    throw new Error(`RazonRef del set excede ${MAX_RAZON_REF} caracteres ("${razon}")`)
+  }
+  return razon
+}
+
+/** Copia del payload con el marcador del set en la cabecera (no muta el original). */
+export function conMarcadorDelSet(payload: DtePayload, casoSet: string): DtePayload {
+  return {
+    ...payload,
+    Encabezado: {
+      ...payload.Encabezado,
+      CodRef: 'SET',
+      RazonRef: razonRefDelCaso(casoSet),
+    },
+  }
 }
 
 function encabezado(
@@ -37,12 +79,10 @@ function encabezado(
 }
 
 /**
- * Catálogo del set de pruebas SII. Ningún caso contiene certificados, claves ni
- * folios preasignados: el motor reserva el folio real del CAF vigente al emitir.
- * Todos los casos son reales: firman con el certificado de la tienda y se envían
- * al SII; cada ejecución consume un folio.
+ * Casos del catálogo sin marcador aplicado. `SII_TEST_CASES` (abajo) es el catálogo que
+ * consume la app: a cada caso con `casoSet` le agrega la primera `<Referencia>` del set.
  */
-export const SII_TEST_CASES: readonly CasoPruebaSii[] = [
+const CATALOGO: readonly CasoPruebaSii[] = [
   {
     id: 'B39_AFECTA',
     tipo: 39,
@@ -198,6 +238,42 @@ export const SII_TEST_CASES: readonly CasoPruebaSii[] = [
     }),
   },
 ]
+
+/**
+ * Catálogo del set de pruebas SII. Ningún caso contiene certificados, claves ni folios
+ * preasignados: el motor reserva el folio real del CAF vigente al emitir. Todos los casos
+ * son reales: firman con el certificado de la tienda y se envían al SII; cada ejecución
+ * consume un folio.
+ *
+ * Ningún caso trae `casoSet` todavía: el número lo asigna el SII en el set oficial que el
+ * dueño descarga del portal. Al cargarlo, el caso emite el marcador del set en la primera
+ * línea de referencia (`CodRef="SET"` + `RazonRef="CASO nnnn-n"`); sin número, el DTE se
+ * emite sin marcador y sirve sólo como smoke set del motor.
+ */
+export const SII_TEST_CASES: readonly CasoPruebaSii[] = CATALOGO.map((caso) => {
+  const { casoSet } = caso
+  if (casoSet === undefined) return caso
+  // El número se valida al cargar el catálogo, no al emitir: un caso mal cargado no debe
+  // llegar al operador como un DTE rechazado por el SII.
+  razonRefDelCaso(casoSet)
+  return {
+    ...caso,
+    buildPayload: (fecha: string) => conMarcadorDelSet(caso.buildPayload(fecha), casoSet),
+  }
+})
+
+/**
+ * Copia del caso con un número de caso del set asignado. Es la vía para certificar con el
+ * número real que entrega el portal sin editar el catálogo ni inventar folios.
+ */
+export function conCasoDelSet(caso: CasoPruebaSii, casoSet: string): CasoPruebaSii {
+  razonRefDelCaso(casoSet)
+  return {
+    ...caso,
+    casoSet,
+    buildPayload: (fecha: string) => conMarcadorDelSet(caso.buildPayload(fecha), casoSet),
+  }
+}
 
 export function getCasoPrueba(id: string): CasoPruebaSii | undefined {
   return SII_TEST_CASES.find((caso) => caso.id === id)

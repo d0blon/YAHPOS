@@ -69,7 +69,9 @@ export function generateEnvioXml(
   dtes: string[],
   config: SiiConfig,
   rutEnvia: string,
-  rutReceptor = '66666666-6',
+  // El receptor de la CARÁTULA es el SII (60803000-K), no el receptor del DTE. Poner
+  // 66666666-6 acá (receptor consumidor final del documento) es un error de carátula.
+  rutReceptor = '60803000-K',
 ): string {
   const limpios = dtes.map(limpiarDte);
   const tipos = limpios.map(tipoDte);
@@ -116,12 +118,29 @@ export function generateEnvioXml(
 }
 
 /**
+ * Endpoint de `DTEUpload` por ambiente. `SII_BASE_URL` permite apuntar a un proxy o a un
+ * mock controlado (misma convención que `soap.ts` para las consultas SOAP).
+ */
+function urlEnvio(environment: 'certification' | 'production'): string {
+  const canonico =
+    environment === 'certification'
+      ? 'https://maullin.sii.cl/cgi_dte/UPL/DTEUpload'
+      : 'https://palena.sii.cl/cgi_dte/UPL/DTEUpload';
+  const override = (process.env.SII_BASE_URL ?? '').trim().replace(/\/+$/, '');
+  return override ? `${override}/cgi_dte/UPL/DTEUpload` : canonico;
+}
+
+/** Timeout por intento. Sin él, un socket colgado bloquea la emisión indefinidamente. */
+function timeoutEnvioMs(): number {
+  const valor = Number(process.env.SII_HTTP_TIMEOUT_MS);
+  return Number.isFinite(valor) && valor > 0 ? valor : 30_000;
+}
+
+/**
  * Envía el XML firmado al SII
  */
 export async function enviarAlSII(xml: string, fileName: string, token: string, environment: 'certification' | 'production' = 'certification') {
-  const url = environment === 'certification' 
-    ? 'https://maullin.sii.cl/cgi_dte/UPL/DTEUpload' 
-    : 'https://palena.sii.cl/cgi_dte/UPL/DTEUpload';
+  const url = urlEnvio(environment);
 
   // El SII requiere campos de multipart con nombres específicos del vendor:
   // rutSender/dvSender (quien envía) y rutCompany/dvCompany (dueño del DTE).
@@ -158,7 +177,9 @@ export async function enviarAlSII(xml: string, fileName: string, token: string, 
         headers: {
           'Cookie': `TOKEN=${token}`,
           'User-Agent': 'Mozilla/4.0 (compatible; PROG 1.0; Windows NT)'
-        }
+        },
+        // Un socket que nunca responde se corta aquí y entra al reintento.
+        signal: AbortSignal.timeout(timeoutEnvioMs())
       });
 
       if (response.status >= 500 && intento < maxIntentos) {

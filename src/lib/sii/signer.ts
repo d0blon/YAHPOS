@@ -133,10 +133,17 @@ export class SiiSigner {
     sig.getCanonXml = (_transforms, node, options) =>
       getCanonXml([ENVELOPED, C14N], node, options);
 
-    // La firma se inserta como hermano posterior del nodo referenciado
-    // (<Documento>...</Documento><Signature>...</Signature>).
+    // Dónde se inserta la <Signature>:
+    //  - Documento/DTE: hermano posterior del nodo referenciado (lo exige el sobre del SII).
+    //  - Cuando el nodo referenciado ES el elemento raíz (p. ej. <getToken> en la
+    //    autenticación), insertarla como hermana produciría un segundo elemento raíz y
+    //    xml-crypto aborta con "Hierarchy request error". En ese caso va como último hijo
+    //    del propio raíz, que es lo que espera el SII para firmar la semilla.
+    const esRaiz = new RegExp(`^\\s*(?:<\\?xml[^>]*\\?>\\s*)?<${tagToSign}[\\s>]`).test(xml);
     sig.computeSignature(xml, {
-      location: { reference: xpath, action: 'after' },
+      location: esRaiz
+        ? { reference: xpath, action: 'append' }
+        : { reference: xpath, action: 'after' },
     });
 
     // El documento declara ISO-8859-1: cualquier carácter fuera de ese charset se emite
@@ -175,13 +182,27 @@ export class SiiSigner {
         rut = rutMatchOu[0];
       }
     }
+    if (!rut) {
+      // Los certificados chilenos reales traen el RUT en atributos cuyo OID no es
+      // estándar (node-forge los expone con `shortName` indefinido), así que no sirve
+      // buscar sólo en CN/OU: se recorre cualquier atributo del sujeto.
+      for (const atributo of this.certSubject) {
+        const valor = String(atributo.value ?? '');
+        const match = valor.match(/\d{1,8}-[\dKk]/);
+        if (match) {
+          rut = match[0].toUpperCase();
+          break;
+        }
+      }
+    }
 
-    // Extraer razón social del CN (parte antes del RUT) o del O
-    let razonSocial = '';
-    if (cn.includes('-')) {
+    // Razón social: en los certificados chilenos el CN es el nombre de la persona
+    // ("REPRESENTANTE LEGAL-<RUT>") y la razón social viaja en O. Se prefiere O; sólo
+    // si no existe se usa la parte del CN anterior al RUT (certificados de persona
+    // natural, donde el CN es lo único que hay).
+    let razonSocial = org.trim();
+    if (!razonSocial && cn.includes('-')) {
       razonSocial = cn.split('-')[0].trim();
-    } else if (org) {
-      razonSocial = org;
     }
 
     return {

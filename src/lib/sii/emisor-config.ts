@@ -3,6 +3,7 @@ import { decrypt } from '../crypto';
 import { decodeCaf } from './caf-store';
 import { SiiCafParser, type CafData } from './caf';
 import { dividirRut } from './rut';
+import { ambientePorDefecto } from './env-config';
 import forge from 'node-forge';
 
 export interface EmisorConfig {
@@ -228,7 +229,7 @@ export async function loadEmisorConfig(storeId: string): Promise<EmisorConfig> {
     ciudad: config.ciudad ?? '',
     nroResol: nroResol as number,
     fchResol: fchResol as string,
-    environment: (config.environment as 'certification' | 'production') ?? 'certification',
+    environment: (config.environment as 'certification' | 'production' | null) ?? ambientePorDefecto(),
     certificatePem,
     certificateRut,
     pfxBase64,

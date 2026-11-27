@@ -1,6 +1,6 @@
 import { SiiSigner } from './signer';
 import { SiiAuthResponse } from './types';
-import { escapar, estadoYGlosa, extraerEtiqueta, postSoap, SII_HOSTS, sobreSoap } from './soap';
+import { escapar, estadoYGlosa, extraerEtiqueta, hostSii, postSoap, sobreSoap } from './soap';
 
 /**
  * Autenticación contra el SII: semilla + token.
@@ -100,7 +100,7 @@ export class SiiAuth {
    * Obtiene una semilla nueva del SII
    */
   private async getSeed(): Promise<string> {
-    const xml = await postSoap(SII_HOSTS[this.environment], 'CrSeed.jws', sobreSemilla());
+    const xml = await postSoap(hostSii(this.environment), 'CrSeed.jws', sobreSemilla());
     return parsearSemilla(xml);
   }
 
@@ -131,7 +131,7 @@ export class SiiAuth {
     const signedXml = this.signer.signXml(xmlToSign, 'getToken');
 
     // 4. Enviar al SII para obtener el Token
-    const resultXml = await postSoap(SII_HOSTS[this.environment], 'GetTokenFromSeed.jws', sobreToken(signedXml));
+    const resultXml = await postSoap(hostSii(this.environment), 'GetTokenFromSeed.jws', sobreToken(signedXml));
 
     const token = parsearToken(resultXml);
     this.cacheToken = {
