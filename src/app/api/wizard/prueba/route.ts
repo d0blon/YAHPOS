@@ -1,20 +1,31 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase';
 import { SiiEngine } from '@/lib/sii/engine';
-import { DtePayload } from '@/lib/sii/types';
 import { SII_MANAGEMENT_ROLES, roleIn } from '@/lib/constants/roles';
+import { fechaChile } from '@/lib/sii/fecha-chile';
+import { getCasoPrueba } from '@/lib/sii/test-cases';
+
+/**
+ * Caso del catálogo (`src/lib/sii/test-cases.ts`) que usa el asistente. El payload no se
+ * arma aquí: el catálogo es la única fuente de los DTE de prueba y de certificación.
+ */
+const CASO_PRUEBA = getCasoPrueba('B39_AFECTA');
 
 /**
  * Emite un DTE de prueba para validar que la configuración esté completa.
  * 
  * Este endpoint:
- * 1. Verifica que haya certificado, CAF y resolución configurados
- * 2. Genera un DTE de prueba (boleta tipo 39 por $1.000)
+ * 1. Verifica que haya certificado, CAF del tipo del caso y resolución configurados
+ * 2. Genera el DTE del caso `B39_AFECTA` del catálogo
  * 3. Marca el DTE como test en metadata (no se envía al SII)
  * 4. Devuelve el resultado para mostrar feedback al usuario
  */
 export async function POST() {
   try {
+    if (!CASO_PRUEBA) {
+      return NextResponse.json({ error: 'El catálogo de pruebas SII no define el caso B39_AFECTA' }, { status: 500 });
+    }
+
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     
@@ -62,17 +73,19 @@ export async function POST() {
       );
     }
 
-    // Verificar CAF
+    // Verificar CAF del tipo que exige el caso (fail-closed: sin CAF del tipo, el motor
+    // rechazaría al timbrar y el asistente mostraría un éxito falso).
     const { data: folios } = await supabase
       .from('sii_folios')
       .select('id')
       .eq('store_id', profile.store_id)
       .eq('activo', true)
+      .eq('tipo_dte', CASO_PRUEBA.requiresCaf)
       .limit(1);
 
     if (!folios || folios.length === 0) {
       return NextResponse.json(
-        { error: 'Falta CAF (folios). Carga un CAF en el paso 2.' },
+        { error: `Falta CAF (folios) del tipo ${CASO_PRUEBA.requiresCaf}. Carga un CAF en el paso 2.` },
         { status: 400 }
       );
     }
@@ -85,38 +98,13 @@ export async function POST() {
       );
     }
 
-    // Crear DTE de prueba (boleta tipo 39)
+    // Crear DTE de prueba con el caso del catálogo
     const engine = new SiiEngine();
     await engine.initForStore(profile.store_id);
 
-    // Construir payload de prueba
-    const precioUnitario = 1000;
-    const cantidad = 1;
-    const montoItem = precioUnitario * cantidad;
-    const iva = Math.round(montoItem * 0.19);
-    const mntTotal = montoItem + iva;
-
-    const payload: DtePayload = {
-      Encabezado: {
-        TipoDTE: 39,
-        Folio: 0, // Se asignará automáticamente
-        FchEmis: new Date().toISOString().split('T')[0],
-        RUTRecep: '66666666-6',
-        RznSocRecep: 'Consumidor Final',
-        MntTotal: mntTotal,
-        MntNeto: montoItem,
-        IVA: iva,
-        TasaIVA: 19,
-      },
-      Detalles: [
-        {
-          NmbItem: 'Producto de prueba',
-          QtyItem: cantidad,
-          PrcItem: precioUnitario,
-          MontoItem: montoItem,
-        },
-      ],
-    };
+    // El payload sale del catálogo: un solo lugar define los DTE de prueba. `metadata.test`
+    // mantiene la firma mock y el DTE fuera del SII.
+    const payload = CASO_PRUEBA.buildPayload(fechaChile());
 
     try {
       const resultado = await engine.emitirBoleta(
