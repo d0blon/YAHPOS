@@ -6,6 +6,7 @@ import { Store } from '@/types'
 import { DEVELOPER_EMAILS } from '@/lib/constants'
 import { verifyDeveloperRole } from './_shared'
 import { getRootOrigin } from '@/lib/config/root-origin'
+import { pesos } from '@/lib/validations/dinero'
 
 /**
  * Crea una nueva tienda (tenant) y sus ajustes iniciales.
@@ -25,6 +26,27 @@ export async function createStoreAction(storeData: {
   
   try {
     await verifyDeveloperRole(supabase)
+
+    // 0. Contrato de `admin_finances.amount` (ADR-012): CLP entero y no
+    // negativo. Se calcula y valida antes de tocar la DB: abortar acá evita
+    // crear la tienda (y sus roles) por un pago que después no se puede
+    // registrar.
+    const UF_VALUE = 38000 // Valor referencial actual
+    const IVA = 1.19
+    const tierPricesUF: Record<string, number> = {
+      austral: 1.0,
+      archipielago: 1.5,
+      patagonia: 2.5
+    }
+
+    const basePrice = tierPricesUF[storeData.tier] || 0
+    const priceWithIva = Math.round(basePrice * UF_VALUE * IVA)
+    const amount = priceWithIva * storeData.payment_months
+
+    const amountValidado = pesos.safeParse(amount)
+    if (!amountValidado.success) {
+      return { success: false, error: amountValidado.error.issues[0]?.message ?? 'Monto inválido' }
+    }
 
     // 1. Obtener el merchant_id del usuario actual
     const { data: { user } } = await supabase.auth.getUser()
@@ -101,22 +123,10 @@ export async function createStoreAction(storeData: {
     }
 
     // 4. Registrar transacción inicial (Ingreso)
-    const UF_VALUE = 38000 // Valor referencial actual
-    const IVA = 1.19
-    const tierPricesUF: Record<string, number> = { 
-      austral: 1.0, 
-      archipielago: 1.5, 
-      patagonia: 2.5 
-    }
-    
-    const basePrice = tierPricesUF[storeData.tier] || 0
-    const priceWithIva = Math.round(basePrice * UF_VALUE * IVA)
-    const amount = priceWithIva * storeData.payment_months
-    
-    if (amount > 0) {
+    if (amountValidado.data > 0) {
       const { error: financeError } = await adminSupabase.from('admin_finances').insert({
         store_id: newStore.id,
-        amount: amount,
+        amount: amountValidado.data,
         type: 'income',
         description: `Pago inicial ${storeData.payment_months} meses - Plan ${storeData.tier.charAt(0).toUpperCase() + storeData.tier.slice(1)} (${tierPricesUF[storeData.tier]} UF + IVA)`
       })

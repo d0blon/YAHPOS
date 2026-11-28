@@ -1,6 +1,8 @@
 'use server'
 
+import { z } from 'zod'
 import { createAdminClient, createClient } from '@/lib/supabase'
+import { pesosPositivos } from '@/lib/validations/dinero'
 import { revalidatePath } from 'next/cache'
 import { verifyDeveloperRole } from './_shared'
 
@@ -77,6 +79,21 @@ export async function getFinancialStatsAction() {
 }
 
 /**
+ * Contrato de `admin_finances.amount` (ADR-012): pesos chilenos, entero y
+ * estrictamente positivo — el signo vive en `type`. Se valida antes de tocar la
+ * DB: un insert con centavos, cero o negativo deja una fila que
+ * `getFinancialStatsAction` suma como un CLP que no existe.
+ */
+const adminExpenseSchema = z.object({
+  amount: pesosPositivos,
+  description: z
+    .string()
+    .trim()
+    .min(1, 'La descripción es obligatoria')
+    .max(500, 'La descripción no puede superar 500 caracteres')
+})
+
+/**
  * Registra un gasto administrativo (ej. infraestructura, APIs).
  */
 export async function recordAdminExpenseAction(data: { amount: number, description: string }) {
@@ -84,11 +101,19 @@ export async function recordAdminExpenseAction(data: { amount: number, descripti
     const authClient = await createClient()
     await verifyDeveloperRole(authClient)
 
+    // Validar antes de insertar: el cliente puede mandar centavos, negativos,
+    // NaN o 1e30 aunque el tipo declare `number`; el error debe ser de
+    // validación (400), no el 500 de un CHECK de la DB.
+    const parsed = adminExpenseSchema.safeParse(data)
+    if (!parsed.success) {
+      return { success: false, error: parsed.error.issues[0]?.message ?? 'Datos inválidos' }
+    }
+
     const supabase = createAdminClient()
     const { error } = await supabase.from('admin_finances').insert({
-      amount: data.amount,
+      amount: parsed.data.amount,
       type: 'expense',
-      description: data.description
+      description: parsed.data.description
     })
 
     if (error) throw error
