@@ -1,14 +1,52 @@
 import { NextResponse } from 'next/server';
+import { z } from 'zod';
 import { SiiEngine } from '@/lib/sii/engine';
 import { withAuth, apiError } from '@/lib/api-utils';
 import type { DtePayload } from '@/lib/sii/types';
 import { parseBody } from '@/lib/validations/http';
-import { siiSyncSchema } from '@/lib/validations/sii';
+import { dtePayloadSchema, siiSyncSchema } from '@/lib/validations/sii';
 import { roleIn, SII_OPERATION_ROLES } from '@/lib/constants/roles';
 
 /** Fecha de emisión en hora de Chile, no en UTC (a las 21:00 ya es "mañana" en UTC). */
 function hoyChile(): string {
   return new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' });
+}
+
+/**
+ * Ítem de la cola con el `payload` sin validar.
+ *
+ * `parseBody` responde 400 a cualquier fallo de esquema, y el cliente de la cola
+ * offline (`OfflineSyncManager`) solo descarta el ítem con 422/409: con 400 hace
+ * `updateAttempts` y lo reintenta con backoff, así que un ítem con un payload que
+ * nunca va a poder emitirse queda muerto en la cola. Por eso el sobre se valida
+ * acá (400 es correcto: el ítem está mal formado) y el DTE se valida aparte con
+ * `dtePayloadSchema` (422: el ítem está bien formado pero el documento no es
+ * emitible).
+ */
+const siiSyncEnvelopeSchema = siiSyncSchema.omit({ payload: true }).extend({
+  payload: z.unknown(),
+});
+
+/**
+ * Fallos del motor que dependen únicamente del payload: reintentar no los arregla,
+ * así que el ítem se descarta con 422. Deliberadamente NO incluye CAF, certificado,
+ * `acteco` ni errores de base: eso se arregla en la tienda y descartar el ítem
+ * perdería una venta que después sí se puede emitir.
+ */
+const FALLOS_NO_EMITIBLES: readonly RegExp[] = [
+  /^Tipo de DTE \d+ no soportado por plantillas\.$/,
+];
+
+function esFalloNoEmitible(mensaje: string | undefined): boolean {
+  if (!mensaje) return false;
+  return FALLOS_NO_EMITIBLES.some((patron) => patron.test(mensaje));
+}
+
+function detalleDeIssues(error: z.ZodError): Array<{ path: string; message: string }> {
+  return error.issues.map((issue) => ({
+    path: issue.path.join('.'),
+    message: issue.message,
+  }));
 }
 
 /**
@@ -27,7 +65,7 @@ export async function POST(req: Request) {
       return apiError('Sin permisos para operar el SII', 403);
     }
 
-    const parsed = await parseBody(req, siiSyncSchema);
+    const parsed = await parseBody(req, siiSyncEnvelopeSchema);
     if ('error' in parsed) return parsed.error;
     const { id, payload, folio, storeId } = parsed.data;
 
@@ -35,15 +73,26 @@ export async function POST(req: Request) {
       return apiError('No autorizado para esta tienda', 403);
     }
 
-    const base = payload as unknown as Partial<DtePayload>;
-    if (!base?.Encabezado || !Array.isArray(base.Detalles) || base.Detalles.length === 0) {
-      // Un ítem viejo de la cola (formato anterior) no se puede emitir: reintentarlo
-      // cinco veces solo retrasa el resto. El cliente lo descarta al recibir 422.
+    // El DTE en sí. Se valida después del chequeo de tienda (un ítem de otra tienda
+    // no recibe detalles de validación) y responde 422, no el 400 de `parseBody`:
+    // el cliente de la cola solo descarta el ítem con 422/409.
+    const payloadValidado = dtePayloadSchema.safeParse(payload);
+    if (!payloadValidado.success) {
+      // Un ítem viejo de la cola (formato anterior `{items, totals, type, folio}`,
+      // sin Encabezado) cae acá: no se puede emitir y reintentarlo solo retrasa al
+      // resto de la cola.
       return NextResponse.json(
-        { error: 'Payload DTE incompleto: falta Encabezado o Detalles. Este ítem no se puede emitir.' },
+        {
+          error:
+            'Payload DTE no emitible: falta Encabezado o Detalles, o no cumplen el contrato del SII. Este ítem no se puede emitir.',
+          code: 'DTE_NO_EMITIBLE',
+          details: detalleDeIssues(payloadValidado.error),
+        },
         { status: 422 },
       );
     }
+
+    const { Encabezado, Detalles } = payloadValidado.data;
 
     // Cinturón de seguridad: un voucher jamás debe llegar al motor. Aunque el POS
     // encolara un DTE por error/race, la orden persistida como voucher bloquea la emisión.
@@ -86,16 +135,16 @@ export async function POST(req: Request) {
       }
     }
 
-    const finalPayload: DtePayload = {
-      ...base,
+    const finalPayload = {
+      ...payloadValidado.data,
       Encabezado: {
-        ...base.Encabezado,
-        Folio: folio ?? base.Encabezado.Folio ?? 0,
-        TipoDTE: base.Encabezado.TipoDTE ?? 39,
-        FchEmis: base.Encabezado.FchEmis || hoyChile(),
+        ...Encabezado,
+        Folio: folio ?? Encabezado.Folio ?? 0,
+        TipoDTE: Encabezado.TipoDTE ?? 39,
+        FchEmis: Encabezado.FchEmis || hoyChile(),
       },
-      Detalles: base.Detalles,
-    };
+      Detalles,
+    } as unknown as DtePayload;
 
     const engine = new SiiEngine();
     await engine.initForStore(storeId);
@@ -107,6 +156,16 @@ export async function POST(req: Request) {
     if (!result.success) {
       if (result.error?.includes('duplicado')) {
         return NextResponse.json({ success: true, message: 'Ya procesado anteriormente' });
+      }
+      // Fallo del motor que depende del payload (p. ej. `TipoDTE` sin plantilla):
+      // reintentarlo no lo arregla, se descarta con 422. El resto (CAF, certificado,
+      // `acteco`, base de datos) es infraestructura de la tienda: 500 para que el
+      // ítem se reintente cuando esté arreglado, en vez de perder la venta.
+      if (esFalloNoEmitible(result.error)) {
+        return NextResponse.json(
+          { error: result.error, code: 'DTE_NO_EMITIBLE' },
+          { status: 422 },
+        );
       }
       return NextResponse.json({ error: result.error }, { status: 500 });
     }
