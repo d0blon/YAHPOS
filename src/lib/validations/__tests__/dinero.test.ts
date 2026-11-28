@@ -6,9 +6,17 @@
  */
 import { productSchema } from '../products';
 import { orderSchema } from '../orders';
-import { cashMovementSchema, cashSessionCloseSchema, webpayCreateSchema, productPatchSchema } from '../api';
+import { cashMovementSchema, cashSessionCloseSchema, cashSessionOpenSchema, webpayCreateSchema, productPatchSchema } from '../api';
 import { dtePayloadSchema, siiEmitSchema } from '../sii';
-import { pesos, pesosPositivos, tieneMaximoDecimales } from '../dinero';
+import {
+  MONTO_CAJA_MAXIMO,
+  MONTO_CLP_MAXIMO,
+  pesos,
+  pesosCaja,
+  pesosCajaCoercible,
+  pesosPositivos,
+  tieneMaximoDecimales,
+} from '../dinero';
 
 const detalleValido = {
   NmbItem: 'BEBIDA 1.5L',
@@ -109,6 +117,87 @@ describe('caja y pagos', () => {
     for (const amount of [1000.5, 0, -1000]) {
       expect(webpayCreateSchema.safeParse({ ...pago, amount }).success).toBe(false);
     }
+  });
+});
+
+describe('techo de caja (int32, ADR-011)', () => {
+  // Capacidad de `int32`: lo que aguanta cada columna de montos de `cash_sessions`.
+  const TOPE_CAJA = 2_147_483_647;
+  const SOBRE_TOPE_CAJA = 2_147_483_648;
+  const MENSAJE_TOPE_CAJA = 'El monto de caja no puede superar 2147483647';
+
+  type Resultado = { success: true } | { success: false; error: { issues: readonly { message: string }[] } };
+
+  /** Mensajes del fallo de zod (deben nombrar el tope). Falla el test si el parse no falló. */
+  function mensajesDeFallo(resultado: Resultado): string {
+    if (resultado.success) throw new Error('se esperaba un fallo de validación');
+    return resultado.error.issues.map((issue) => issue.message).join(' | ');
+  }
+
+  it('MONTO_CAJA_MAXIMO es la capacidad de un int32 y no supera el techo de producto', () => {
+    expect(MONTO_CAJA_MAXIMO).toBe(2 ** 31 - 1);
+    expect(MONTO_CAJA_MAXIMO).toBe(TOPE_CAJA);
+    expect(MONTO_CAJA_MAXIMO).toBeLessThanOrEqual(MONTO_CLP_MAXIMO);
+  });
+
+  it('pesosCaja y pesosCajaCoercible aceptan el tope y rechazan un peso más', () => {
+    for (const esquema of [pesosCaja, pesosCajaCoercible]) {
+      expect(esquema.safeParse(0).success).toBe(true);
+      expect(esquema.safeParse(TOPE_CAJA).success).toBe(true);
+      const sobre = esquema.safeParse(SOBRE_TOPE_CAJA);
+      expect(sobre.success).toBe(false);
+      expect(mensajesDeFallo(sobre)).toContain(MENSAJE_TOPE_CAJA);
+    }
+    // El borde coerciona strings (el modal puede mandar el monto como texto).
+    expect(pesosCajaCoercible.safeParse(String(TOPE_CAJA)).success).toBe(true);
+    expect(pesosCajaCoercible.safeParse(String(SOBRE_TOPE_CAJA)).success).toBe(false);
+  });
+
+  it('cashMovementSchema.amount no puede superar el techo de la columna', () => {
+    const movimiento = {
+      sessionId: '550e8400-e29b-41d4-a716-446655440000',
+      type: 'OUT',
+      category: 'retiro',
+      cashier: 'Ana',
+    };
+    expect(cashMovementSchema.safeParse({ ...movimiento, amount: TOPE_CAJA }).success).toBe(true);
+    expect(cashMovementSchema.safeParse({ ...movimiento, amount: String(TOPE_CAJA) }).success).toBe(true);
+    const sobre = cashMovementSchema.safeParse({ ...movimiento, amount: SOBRE_TOPE_CAJA });
+    expect(sobre.success).toBe(false);
+    expect(mensajesDeFallo(sobre)).toContain(MENSAJE_TOPE_CAJA);
+  });
+
+  it('la apertura y los 7 montos del cierre aceptan el tope y rechazan uno más', () => {
+    expect(
+      cashSessionOpenSchema.safeParse({
+        terminal_id: '550e8400-e29b-41d4-a716-446655440000',
+        opening_amount: TOPE_CAJA,
+      }).success
+    ).toBe(true);
+
+    const camposDeCaja = [
+      'opening_amount',
+      'closing_amount',
+      'total_cash_sales',
+      'total_card_sales',
+      'total_transfer_sales',
+      'total_incomes',
+      'total_expenses',
+    ] as const;
+
+    for (const campo of camposDeCaja) {
+      expect(cashSessionCloseSchema.safeParse({ [campo]: TOPE_CAJA }).success).toBe(true);
+      const sobre = cashSessionCloseSchema.safeParse({ [campo]: SOBRE_TOPE_CAJA });
+      expect(sobre.success).toBe(false);
+      expect(mensajesDeFallo(sobre)).toContain(MENSAJE_TOPE_CAJA);
+    }
+  });
+
+  it('el techo de DTE/catálogo no se movió: pesos sigue aceptando 9.999.999.999', () => {
+    expect(pesos.safeParse(9_999_999_999).success).toBe(true);
+    // La asimetría es deliberada: un monto que el DTE acepta no cabe en caja.
+    expect(pesos.safeParse(2_147_483_648).success).toBe(true);
+    expect(cashSessionCloseSchema.safeParse({ closing_amount: 2_147_483_648 }).success).toBe(false);
   });
 });
 

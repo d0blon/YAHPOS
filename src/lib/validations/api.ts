@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { pesosCoercible, pesosPositivosCoercible } from './dinero'
+import { pesosCajaCoercible, pesosPositivosCoercible } from './dinero'
 
 /**
  * Esquemas compartidos por las API routes que antes hacían `await req.json()`
@@ -29,8 +29,9 @@ export const cashMovementSchema = z
     sessionId: uuid,
     type: nonEmpty.max(50),
     category: nonEmpty.max(100),
-    // La caja mueve pesos: el monto va entero (la dirección la da `type`).
-    amount: pesosCoercible,
+    // La caja mueve pesos: el monto va entero y con el techo de su columna `int32`
+    // (`total_incomes`/`total_expenses` agregan este monto). La dirección la da `type`.
+    amount: pesosCajaCoercible,
     reason: z.string().max(500).optional(),
     cashier: nonEmpty.max(100),
   })
@@ -45,20 +46,22 @@ export const cashSessionOpenSchema = z
   .object({
     terminal_id: uuid,
     cashier_name: z.string().trim().max(100).optional(),
-    opening_amount: pesosCoercible.optional(),
+    opening_amount: pesosCajaCoercible.optional(),
   })
   .strict()
 
 export const cashSessionCloseSchema = z
   .object({
     // El modal de cierre Z envía opening_amount aunque el update no lo persiste.
-    opening_amount: pesosCoercible.optional(),
-    closing_amount: pesosCoercible.nullable().optional(),
-    total_cash_sales: pesosCoercible.optional(),
-    total_card_sales: pesosCoercible.optional(),
-    total_transfer_sales: pesosCoercible.optional(),
-    total_incomes: pesosCoercible.optional(),
-    total_expenses: pesosCoercible.optional(),
+    // Las 7 columnas de montos de `cash_sessions` son `int32`: el techo de la caja
+    // es `MONTO_CAJA_MAXIMO` (ADR-011), no el del DTE.
+    opening_amount: pesosCajaCoercible.optional(),
+    closing_amount: pesosCajaCoercible.nullable().optional(),
+    total_cash_sales: pesosCajaCoercible.optional(),
+    total_card_sales: pesosCajaCoercible.optional(),
+    total_transfer_sales: pesosCajaCoercible.optional(),
+    total_incomes: pesosCajaCoercible.optional(),
+    total_expenses: pesosCajaCoercible.optional(),
     notes: z.string().max(2000).nullable().optional(),
   })
   .strict()
