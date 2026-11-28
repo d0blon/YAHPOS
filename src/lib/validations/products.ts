@@ -1,9 +1,12 @@
 import { z } from 'zod';
+import { pesosPositivos } from './dinero';
 
 export const productSchema = z.object({
   name: z.string().min(2, 'El nombre debe tener al menos 2 caracteres'),
   description: z.string().optional(),
-  price: z.number().positive('El precio debe ser mayor a 0'),
+  // El catálogo cobra en pesos: un precio con centavos se suma al carrito, se cobra
+  // y termina en un DTE con `MontoItem` fraccionario (rechazo de esquema del SII).
+  price: pesosPositivos,
   stock: z.number().int().min(0, 'El stock no puede ser negativo'),
   category: z.string().min(1, 'La categoría es obligatoria'),
   image: z.string().optional().or(z.literal('')),

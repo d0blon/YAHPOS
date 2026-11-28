@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { pesosCoercible, pesosPositivosCoercible } from './dinero'
 
 /**
  * Esquemas compartidos por las API routes que antes hacían `await req.json()`
@@ -28,7 +29,8 @@ export const cashMovementSchema = z
     sessionId: uuid,
     type: nonEmpty.max(50),
     category: nonEmpty.max(100),
-    amount: z.coerce.number().finite(),
+    // La caja mueve pesos: el monto va entero (la dirección la da `type`).
+    amount: pesosCoercible,
     reason: z.string().max(500).optional(),
     cashier: nonEmpty.max(100),
   })
@@ -43,20 +45,20 @@ export const cashSessionOpenSchema = z
   .object({
     terminal_id: uuid,
     cashier_name: z.string().trim().max(100).optional(),
-    opening_amount: z.coerce.number().finite().optional(),
+    opening_amount: pesosCoercible.optional(),
   })
   .strict()
 
 export const cashSessionCloseSchema = z
   .object({
     // El modal de cierre Z envía opening_amount aunque el update no lo persiste.
-    opening_amount: z.coerce.number().finite().optional(),
-    closing_amount: z.coerce.number().finite().nullable().optional(),
-    total_cash_sales: z.coerce.number().finite().optional(),
-    total_card_sales: z.coerce.number().finite().optional(),
-    total_transfer_sales: z.coerce.number().finite().optional(),
-    total_incomes: z.coerce.number().finite().optional(),
-    total_expenses: z.coerce.number().finite().optional(),
+    opening_amount: pesosCoercible.optional(),
+    closing_amount: pesosCoercible.nullable().optional(),
+    total_cash_sales: pesosCoercible.optional(),
+    total_card_sales: pesosCoercible.optional(),
+    total_transfer_sales: pesosCoercible.optional(),
+    total_incomes: pesosCoercible.optional(),
+    total_expenses: pesosCoercible.optional(),
     notes: z.string().max(2000).nullable().optional(),
   })
   .strict()
@@ -99,7 +101,7 @@ export const subscriptionSchema = z
 export const webpayCreateSchema = z
   .object({
     orderId: nonEmpty.max(100),
-    amount: z.coerce.number().positive().finite(),
+    amount: pesosPositivosCoercible,
     returnUrl: z.string().min(1).max(2000),
   })
   .strict()
@@ -109,7 +111,7 @@ export const tokenWsSchema = z
   .strict()
 
 export const amountSchema = z
-  .object({ amount: z.coerce.number().positive().finite() })
+  .object({ amount: pesosPositivosCoercible })
   .strict()
 
 export const paymentStatusQuerySchema = z.object({
@@ -253,7 +255,7 @@ export const productPatchSchema = z
   .object({
     name: z.string().min(2).max(300).optional(),
     description: z.string().max(5000).nullable().optional(),
-    price: z.coerce.number().positive().optional(),
+    price: pesosPositivosCoercible.optional(),
     image: z.string().max(2000).optional(),
     category: z.string().min(1).max(200).optional(),
     stock: z.coerce.number().int().min(0).optional(),

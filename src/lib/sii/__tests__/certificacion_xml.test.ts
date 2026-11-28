@@ -183,14 +183,15 @@ describe('cálculo de totales, IVA y redondeo', () => {
     expect(calculado.Encabezado).toMatchObject({ MntNeto: 10000, IVA: 1900, MntTotal: 11900 });
   });
 
-  it('nunca deja MntTotal negativo: el motor lo rechaza antes de firmar', async () => {
+  it('rechaza una línea negativa en vez de netearla contra las positivas', () => {
     const payload: DtePayload = {
       Encabezado: { TipoDTE: 39, Folio: 1, FchEmis: '2026-11-20', MntTotal: -1000, TasaIVA: 19 },
       Detalles: [{ NmbItem: 'ITEM', QtyItem: 1, PrcItem: -1000, MontoItem: -1000 }],
     };
-    const calculado = calcularImpuestos(payload);
-    expect(calculado.Encabezado.MntTotal).toBe(-1000); // calculateTaxes no lo esconde…
-    // …quien lo bloquea es emitirDocumento (ver suite de integración).
+    // `calculateTaxes` corta antes de calcular. Antes dejaba pasar el negativo y el
+    // guard de `emitirDocumento` lo bloqueaba al final; una línea `-500` mezclada con
+    // positivas se neteaba y el DTE declaraba una base menor sin que nadie lo notara.
+    expect(() => calcularImpuestos(payload)).toThrow(/MontoItem negativo/);
   });
 });
 

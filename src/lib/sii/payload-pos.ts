@@ -64,7 +64,30 @@ export function payloadDesdeVentaPos(venta: VentaPos): DtePayload {
     throw new Error(`Fecha de emisión inválida: "${venta.fecha}" (se espera AAAA-MM-DD)`);
   }
 
-  const items = venta.items.filter((i) => i.cantidad > 0 && i.precioBruto >= 0);
+  // El SII exige pesos enteros: `MontoItem` es `MontoType` (entero no negativo).
+  // Con un total o un precio fraccionario el reparto del descuento deja montos con
+  // centavos y el DTE declara algo distinto de lo cobrado. Se rechaza en el borde,
+  // antes de reservar folio y de repartir nada.
+  if (!Number.isSafeInteger(venta.totalBruto)) {
+    throw new Error(
+      `Total pagado no es un monto CLP entero (${venta.totalBruto}): el SII exige pesos enteros.`
+    );
+  }
+  venta.items.forEach((item, indice) => {
+    if (!Number.isFinite(item.cantidad) || item.cantidad < 0) {
+      throw new Error(
+        `Cantidad inválida en el ítem ${indice + 1} (${item.nombre}): ${item.cantidad}`
+      );
+    }
+    if (!Number.isSafeInteger(item.precioBruto) || item.precioBruto < 0) {
+      throw new Error(
+        `Precio inválido en el ítem ${indice + 1} (${item.nombre}): ${item.precioBruto}. ` +
+          'El SII exige pesos enteros.'
+      );
+    }
+  });
+
+  const items = venta.items.filter((i) => i.cantidad > 0);
   if (items.length === 0) {
     throw new Error('La venta no tiene ítems emitibles.');
   }

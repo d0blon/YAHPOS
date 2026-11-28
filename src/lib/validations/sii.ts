@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { cantidadDte, pesos, precioUnitarioDte } from './dinero'
 
 /**
  * Esquemas del motor DTE/SII, wizard y Blumi.
@@ -20,7 +21,7 @@ export const siiEmitSchema = z.object({
       z
         .object({
           name: nonEmpty.max(300),
-          price: finiteNumber.nonnegative(),
+          price: pesos,
           quantity: z.coerce.number().int().positive(),
           isExempt: z.boolean().optional(),
         })
@@ -29,7 +30,7 @@ export const siiEmitSchema = z.object({
     .min(1),
   totals: z
     .object({
-      total: finiteNumber.nonnegative(),
+      total: pesos,
     })
     .passthrough(),
   type: dteType.optional(),
@@ -40,13 +41,54 @@ const dteHeaderSchema = z
     Folio: z.coerce.number().int().nonnegative().optional(),
     TipoDTE: dteType.optional(),
     FchEmis: z.string().max(10).optional(),
+    // Montos del encabezado: CLP entero y no negativo. El motor recalcula los
+    // totales desde `Detalles`, pero un `MntTotal` con centavos, NaN o negativo
+    // que entrara por acá se firmaría tal cual si el borde no lo rechaza.
+    MntNeto: pesos.optional(),
+    MntExe: pesos.optional(),
+    IVA: pesos.optional(),
+    MntTotal: pesos.optional(),
+    TasaIVA: z.coerce.number().int().min(1).max(999).optional(),
   })
   .passthrough()
+
+/**
+ * Línea del DTE. `MontoItem` es dinero (pesos enteros) y `PrcItem` admite hasta 6
+ * decimales. Además, sin `Descuento`/`Recargo` propios de la línea, el SII define
+ * `MontoItem = PrcItem × QtyItem`: un monto que no cuadre deja el DTE con una base
+ * distinta de la sumatoria de sus líneas.
+ */
+export const dteDetailSchema = z
+  .object({
+    NmbItem: nonEmpty.max(80),
+    QtyItem: cantidadDte,
+    PrcItem: precioUnitarioDte,
+    MontoItem: pesos,
+    IndExe: z.literal(1).optional(),
+    Unmd: z.string().trim().max(4).optional(),
+  })
+  .passthrough()
+  .superRefine((detalle, ctx) => {
+    const linea = detalle as Record<string, unknown>
+    // Con descuento o recargo por línea la igualdad no aplica (el monto los incluye).
+    if (linea.Descuento !== undefined || linea.Recargo !== undefined) return
+    const esperado = detalle.QtyItem * detalle.PrcItem
+    // Cantidad entera: el monto debe ser exactamente el redondeado. Cantidad
+    // fraccionaria (peso/volumen): el SII permite 6 decimales, se tolera 1 peso.
+    const tolerancia = Number.isInteger(detalle.QtyItem) ? 0.5 : 1
+    if (Math.abs(detalle.MontoItem - esperado) > tolerancia) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['MontoItem'],
+        message: `MontoItem ${detalle.MontoItem} no cuadra con QtyItem ${detalle.QtyItem} × PrcItem ${detalle.PrcItem} (${esperado})`,
+      })
+    }
+  })
 
 export const dtePayloadSchema = z
   .object({
     Encabezado: dteHeaderSchema,
-    Detalles: z.array(z.object({}).passthrough()).min(1),
+    Detalles: z.array(dteDetailSchema).min(1),
   })
   .passthrough()
 

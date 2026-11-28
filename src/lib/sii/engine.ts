@@ -247,8 +247,26 @@ export class SiiEngine {
       let afectoTotal = 0;
       let exentoTotal = 0;
 
-      Detalles.forEach(item => {
-        const monto = Math.round(item.MontoItem ?? (item.QtyItem * item.PrcItem));
+      Detalles.forEach((item, indice) => {
+        // Fail-closed: una línea sin monto numérico produce `NaN` en los totales y
+        // `NaN < 0` es `false`, así que el guard de signo de `emitirDocumento` no la
+        // ve y se firmaría un DTE con `<MntTotal>NaN</MntTotal>`. Una línea negativa
+        // se neteaba contra las positivas y declaraba una base menor. Mismo criterio
+        // que `rcof.ts#validarMonto`: finito y no negativo, o no hay documento.
+        const montoLinea = item.MontoItem ?? item.QtyItem * item.PrcItem;
+        if (typeof montoLinea !== 'number' || !Number.isFinite(montoLinea)) {
+          throw new Error(
+            `Línea ${indice + 1} (${item.NmbItem ?? 'sin nombre'}): monto no numérico (${montoLinea}). ` +
+              'No se puede calcular ni firmar el DTE.'
+          );
+        }
+        if (montoLinea < 0) {
+          throw new Error(
+            `Línea ${indice + 1} (${item.NmbItem ?? 'sin nombre'}): MontoItem negativo (${montoLinea}). ` +
+              'El tipo MontoType del SII no acepta negativos.'
+          );
+        }
+        const monto = Math.round(montoLinea);
         if (item.IndExe === 1) {
           exentoTotal += monto;
         } else if (isAfecto) {
@@ -280,9 +298,21 @@ export class SiiEngine {
         payload.Encabezado.MntTotal = totalFinal;
       }
     } else {
-      // Fallback para cuando no hay detalles (emisión directa por montos)
-      const total = Encabezado.MntTotal || 0;
-      const exento = Encabezado.MntExe || 0;
+      // Fallback para cuando no hay detalles (emisión directa por montos). `|| 0`
+      // convertía `NaN` en 0 y dejaba pasar un total que nadie calculó; se exige
+      // número finito y se normaliza a peso entero, que es lo que se firma.
+      const totalBruto = Encabezado.MntTotal ?? 0;
+      if (!Number.isFinite(totalBruto)) {
+        throw new Error(`MntTotal no numérico (${totalBruto}): no se puede emitir el DTE`);
+      }
+      const total = Math.round(totalBruto);
+      const exentoBruto = Encabezado.MntExe ?? 0;
+      if (!Number.isFinite(exentoBruto)) {
+        throw new Error(`MntExe no numérico (${exentoBruto}): no se puede emitir el DTE`);
+      }
+      const exento = Math.round(exentoBruto);
+      payload.Encabezado.MntExe = exento > 0 ? exento : undefined;
+      payload.Encabezado.MntTotal = total;
       const afecto = total - exento;
       
       if (isAfecto && afecto > 0) {
@@ -293,6 +323,46 @@ export class SiiEngine {
         payload.Encabezado.IVA = iva;
         payload.Encabezado.TasaIVA = 19;
       }
+    }
+
+    // Fail-closed: el desglose que se va a timbrar debe cerrar y ser CLP entero.
+    // Es el mismo chequeo que `rcof.ts:193` hace con el resumen del día.
+    this.validarTotalesCalculados(payload);
+  }
+
+  /**
+   * Verifica que el encabezado a firmar tenga montos CLP enteros y que el desglose
+   * cierre (`MntNeto + IVA + MntExe === MntTotal`). Un DTE descuadrado es rechazo
+   * de esquema del SII; es preferible no reservar folio antes que firmarlo.
+   */
+  private validarTotalesCalculados(payload: DtePayload) {
+    const { MntNeto, IVA, MntExe, MntTotal } = payload.Encabezado;
+
+    const declarados: Array<[string, number | undefined]> = [
+      ['MntNeto', MntNeto],
+      ['IVA', IVA],
+      ['MntExe', MntExe],
+      ['MntTotal', MntTotal],
+    ];
+    for (const [campo, valor] of declarados) {
+      if (valor === undefined) continue;
+      if (!Number.isSafeInteger(valor) || valor < 0) {
+        throw new Error(
+          `${campo} inválido (${valor}): el DTE exige montos CLP enteros y no negativos`
+        );
+      }
+    }
+
+    if (MntTotal === undefined) {
+      throw new Error('MntTotal obligatorio: el DTE no se puede firmar sin total');
+    }
+
+    const suma = (MntNeto ?? 0) + (IVA ?? 0) + (MntExe ?? 0);
+    if (suma !== MntTotal) {
+      throw new Error(
+        `Totales no cuadran: neto ${MntNeto ?? 0} + IVA ${IVA ?? 0} + exento ${MntExe ?? 0} ` +
+          `!= total ${MntTotal}`
+      );
     }
   }
 
@@ -341,8 +411,12 @@ export class SiiEngine {
       // 0. Calcular Impuestos si es necesario
       this.calculateTaxes(payload);
 
-      // Garantizar MntTotal como número >= 0 antes de INSERT (puede quedar undefined si no hay detalles ni afecto)
+      // Garantizar MntTotal como número entero >= 0 antes de INSERT. `NaN < 0` es
+      // false, así que un chequeo de signo solo no alcanza: se exige entero seguro.
       const total = payload.Encabezado.MntTotal ?? 0;
+      if (!Number.isSafeInteger(total)) {
+        throw new Error(`MntTotal inválido (${total}): el DTE exige un monto CLP entero`);
+      }
       if (total < 0) throw new Error('MntTotal negativo no permitido');
       payload.Encabezado.MntTotal = total;
 

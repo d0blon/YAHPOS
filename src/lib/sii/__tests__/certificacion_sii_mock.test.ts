@@ -419,13 +419,39 @@ describe('fallas de emisión que deben cortar antes de firmar', () => {
     expect(firmaDeDocumentoValida(emision.xml)).toBe(false);
   });
 
-  it('no emite con MntTotal negativo', async () => {
+  it('no emite con un detalle negativo (MontoType no acepta negativos)', async () => {
     const motor = motorConCaf();
     const payload = payloadFactura();
     payload.Detalles = [{ NmbItem: 'AJUSTE', QtyItem: 1, PrcItem: -1000, MontoItem: -1000 }];
     const emision = await emitir(motor, payload);
     expect(emision.success).toBe(false);
-    expect((emision as { error: string }).error).toMatch(/MntTotal negativo/);
+    // `calculateTaxes` corta en la línea. Antes la neteaba con las positivas y el DTE
+    // declaraba una base menor que la suma de sus propias líneas.
+    expect((emision as { error: string }).error).toMatch(/MontoItem negativo/);
+  });
+
+  it('no emite con MntTotal directo negativo (sin detalles)', async () => {
+    const motor = motorConCaf();
+    const payload = payloadFactura();
+    payload.Detalles = [];
+    payload.Encabezado.MntTotal = -1000;
+    payload.Encabezado.MntNeto = undefined;
+    payload.Encabezado.IVA = undefined;
+    payload.Encabezado.MntExe = undefined;
+    const emision = await emitir(motor, payload);
+    expect(emision.success).toBe(false);
+    expect((emision as { error: string }).error).toMatch(/MntTotal inválido \(-1000\)/);
+  });
+
+  it('no emite con un detalle sin montos: nunca firma <MntTotal>NaN</MntTotal>', async () => {
+    const motor = motorConCaf();
+    const payload = payloadFactura();
+    payload.Detalles = [{ NmbItem: 'SIN MONTOS' } as unknown as DtePayload['Detalles'][number]];
+    const emision = await emitir(motor, payload);
+    expect(emision.success).toBe(false);
+    expect((emision as { error: string }).error).toMatch(/monto no numérico/);
+    // Nada queda firmado ni persistido: el corte es antes de timbrar.
+    expect(mockEstado.db.tablas.sii_documents).toHaveLength(0);
   });
 });
 

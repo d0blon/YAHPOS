@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { validateRut } from '@/lib/utils';
+import { pesos, pesosPositivos } from './dinero';
 
 export const documentKindSchema = z.enum(['dte', 'voucher']);
 
@@ -14,17 +15,19 @@ export const siiSkipReasonSchema = z.enum([
 export const orderItemSchema = z.object({
   productId: z.string().min(1, 'ID de producto inválido'),
   quantity: z.number().int().positive('La cantidad debe ser al menos 1'),
-  price: z.number().positive('El precio debe ser positivo').optional(),
-  unitPrice: z.number().positive('El precio unitario debe ser positivo').optional(),
+  price: pesosPositivos.optional(),
+  unitPrice: pesosPositivos.optional(),
 }).strict();
 
 export const orderSchema = z.object({
   userId: z.string().uuid('ID de usuario inválido').optional(),
-  total: z.number().nonnegative('El total no puede ser negativo'),
-  subtotal: z.number().nonnegative().optional(),
-  discount: z.number().nonnegative().optional(),
-  shipping: z.number().nonnegative().optional(),
-  serviceFee: z.number().nonnegative().optional(),
+  // Todo monto de la orden es CLP entero: el total cobrado y su descuento deben
+  // poder reproducirse peso a peso en el DTE (sin centavos ni restos flotantes).
+  total: pesos,
+  subtotal: pesos.optional(),
+  discount: pesos.optional(),
+  shipping: pesos.optional(),
+  serviceFee: pesos.optional(),
   shippingType: z.string().optional(),
   shippingAddress: z.union([
     z.string(),

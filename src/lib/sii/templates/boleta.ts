@@ -3,6 +3,17 @@ import { xmlText } from '../xml-text';
 import { timestampChile } from '../fecha-chile';
 import { referenciasParaPlantilla } from './referencias';
 
+/**
+ * Monto de `<Totales>`: entero en pesos. Un `NaN`/`Infinity` en el XML se firmaría
+ * como documento ilegal (el esquema del SII exige `MontoType`), así que se corta acá.
+ */
+function pesoXml(valor: number, campo: string): number {
+  if (!Number.isSafeInteger(valor) || valor < 0) {
+    throw new Error(`${campo} inválido (${valor}): el DTE exige montos CLP enteros y no negativos`);
+  }
+  return valor;
+}
+
 export function generateBoletaXml(payload: DtePayload, config: SiiConfig, tedXml?: string): string {
   const { Encabezado, Detalles } = payload;
   
@@ -47,10 +58,10 @@ export function generateBoletaXml(payload: DtePayload, config: SiiConfig, tedXml
                 ${Encabezado.RznSocRecep ? `<RznSocRecep>${xmlText(Encabezado.RznSocRecep, 40)}</RznSocRecep>` : ''}
             </Receptor>
             <Totales>
-                ${Encabezado.MntNeto ? `<MntNeto>${Math.round(Encabezado.MntNeto)}</MntNeto>` : ''}
-                ${Encabezado.MntExe ? `<MntExe>${Math.round(Encabezado.MntExe)}</MntExe>` : ''}
-                ${Encabezado.IVA ? `<IVA>${Math.round(Encabezado.IVA)}</IVA>` : ''}
-                <MntTotal>${Math.round(Encabezado.MntTotal)}</MntTotal>
+                ${Encabezado.MntNeto !== undefined ? `<MntNeto>${pesoXml(Math.round(Encabezado.MntNeto), 'MntNeto')}</MntNeto>` : ''}
+                ${Encabezado.MntExe !== undefined ? `<MntExe>${pesoXml(Math.round(Encabezado.MntExe), 'MntExe')}</MntExe>` : ''}
+                ${Encabezado.IVA !== undefined ? `<IVA>${pesoXml(Math.round(Encabezado.IVA), 'IVA')}</IVA>` : ''}
+                <MntTotal>${pesoXml(Math.round(Encabezado.MntTotal), 'MntTotal')}</MntTotal>
             </Totales>
         </Encabezado>
         ${detallesXml}
