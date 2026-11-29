@@ -2,7 +2,8 @@
 /**
  * deploy.mjs — despliegue reproducible con orden explícito:
  *
- *   1. preflight   → variables de entorno del entorno (aborta si falta algo)
+ *   1. preflight   → `vercel pull` (env vars del scope) y después el gate de variables
+ *                    (el pull va PRIMERO: en un checkout limpio es la única fuente)
  *   2. build       → `vercel build` (artefacto local, sin publicar)
  *   3. migraciones → `scripts/db-migrate.mjs --apply` (antes de publicar)
  *   4. deploy      → `vercel deploy --prebuilt`
@@ -16,6 +17,8 @@
  *
  * Requiere (una vez por máquina/CI): VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID.
  * Con `vercel login` local basta con tener el proyecto linkeado (.vercel/project.json).
+ * El pull de variables corre dentro del paso 1; `--skip-pull` solo si el proceso ya
+ * trae las variables (o hay un --env-file válido).
  */
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs'
@@ -178,30 +181,80 @@ if (!vercel && !opts.dryRun) {
 if (!vercel && opts.dryRun) {
   log('   [dry-run] CLI de Vercel no instalado: los comandos se muestran sin ejecutar.')
 }
-if (!existsSync(envFile) && !process.env.NEXT_PUBLIC_SUPABASE_URL) {
-  log(`   AVISO: no existe ${envFile} y no hay variables en el proceso todavía.`)
-  log('          Se ejecutará `vercel pull` (paso 1b) para traerlas del proyecto.')
-}
-const preflightArgs = ['scripts/check-env.mjs', '--target', isProd ? 'production' : 'staging']
-if (existsSync(envFile)) preflightArgs.push('--file', envFile)
-const pre = run('node', preflightArgs, { allowFail: true, force: true })
-if (pre.status !== 0) {
-  log('')
-  log('   El preflight falló: faltan variables obligatorias del entorno.')
-  log('   Configurarlas en Vercel (Project → Settings → Environment Variables) y repetir.')
-  record('preflight', 'fail')
-  finish(1)
-}
-record('preflight', 'ok')
+const envFileExists = () => existsSync(envFile)
+const hasProcessVars = () => Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL)
 
-// ── 1b. Pull de env vars del proyecto Vercel ────────────────────────────────
-if (!opts.skipPull) {
-  log('')
-  log('   → vercel pull (trae las env vars del scope ' + vercelEnv + ' a .vercel/.env.' + vercelEnv + '.local)')
-  const pull = vercelCmd(['pull', '--yes', '--environment', vercelEnv])
-  run(pull.cmd, pull.args)
+// 1a. Pull PRIMERO. En un checkout/runner limpio (sin `.vercel/`, sin `.env.<entorno>`)
+// las variables de la app solo existen en el proyecto Vercel: validarlas antes del pull
+// garantiza un FAIL aunque el entorno esté bien configurado.
+let pullStatus = opts.skipPull ? 'skipped' : 'pending'
+if (opts.skipPull) {
+  log(`   (1a omitido: --skip-pull — se valida solo el proceso${envFileExists() ? ` y ${envFile}` : ''})`)
 } else {
-  log('   (pull omitido: --skip-pull)')
+  log('')
+  log(`   → 1a. vercel pull (env vars del scope ${vercelEnv} → ${envFile})`)
+  const pull = vercelCmd(['pull', '--yes', '--environment', vercelEnv])
+  if (opts.dryRun) {
+    log(`   [dry-run] ${shellQuoteForLog(pull.cmd, pull.args)}`)
+    log(`             (no se ejecuta: escribiría secretos en ${envFile})`)
+    pullStatus = 'planned'
+  } else {
+    const r = run(pull.cmd, pull.args, { allowFail: true })
+    if (r.status !== 0) {
+      pullStatus = 'failed'
+      if (!envFileExists() && !hasProcessVars()) {
+        log('')
+        log('   No se pudieron traer las variables del proyecto Vercel (`vercel pull` falló).')
+        log('   Este pull va antes del preflight: sin él no hay nada que validar en un checkout limpio.')
+        log('   Linkeá el proyecto o exportá las credenciales y repetí:')
+        log('     vercel link --yes --project <project-id> --scope <org-id>')
+        log('     export VERCEL_TOKEN=... VERCEL_ORG_ID=... VERCEL_PROJECT_ID=...')
+        record('preflight', 'fail', { pull: pullStatus })
+        finish(1)
+      }
+      log(`   AVISO: \`vercel pull\` falló (exit ${r.status}), pero hay otra fuente de variables; sigue el preflight.`)
+    } else {
+      pullStatus = 'ok'
+      log(
+        envFileExists()
+          ? `   OK: ${envFile} actualizado desde Vercel.`
+          : `   AVISO: \`vercel pull\` terminó OK pero no escribió ${envFile}.`
+      )
+    }
+  }
+}
+
+// 1b. Gate de variables sobre lo que trajo el pull (+ process.env, que gana).
+if (opts.dryRun && !envFileExists() && !hasProcessVars()) {
+  log('')
+  log(`   AVISO: no existe ${envFile} y no hay variables de la app en el proceso.`)
+  log('          En dry-run no se ejecuta `vercel pull` (escribiría secretos en disco), así que')
+  log('          el preflight no puede verificar las variables del entorno todavía.')
+  log(`          Para el deploy real: vercel link && vercel pull --yes --environment ${vercelEnv}`)
+  log('          (deploy.mjs hace el pull del paso 1a si el proyecto está linkeable).')
+  record('preflight', 'planned', { pull: pullStatus })
+} else {
+  log('   → 1b. gate de variables')
+  const preflightArgs = ['scripts/check-env.mjs', '--target', isProd ? 'production' : 'staging']
+  if (envFileExists()) preflightArgs.push('--file', envFile)
+  const pre = run('node', preflightArgs, { allowFail: true, force: true })
+  if (pre.status !== 0) {
+    log('')
+    log('   El preflight falló: faltan variables obligatorias del entorno.')
+    if (pullStatus === 'skipped') {
+      log(`   Se omitió el pull (--skip-pull). Ejecutá \`vercel pull --yes --environment ${vercelEnv}\``)
+      log('   o quitá --skip-pull: deploy.mjs lo corre antes de este gate.')
+    } else if (pullStatus === 'failed') {
+      log('   `vercel pull` ya falló antes de este gate: las variables no llegaron desde Vercel (ver §3).')
+    } else {
+      log('   Configurarlas en Vercel (Project → Settings → Environment Variables) y repetir.')
+      log('   Ojo: las marcadas como Secret no se pueden leer con `vercel pull` (llegan como')
+      log('   [SENSITIVE]); exportalas en el proceso/CI o cambialas a Config.')
+    }
+    record('preflight', 'fail', { pull: pullStatus })
+    finish(1)
+  }
+  record('preflight', 'ok', { pull: pullStatus })
 }
 
 // ── 2. Build ────────────────────────────────────────────────────────────────
