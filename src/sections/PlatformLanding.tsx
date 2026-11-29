@@ -69,17 +69,23 @@ const PlatformLanding = () => {
     })
 
     // 4. Pricing Cards Hover & Entrance
-    gsap.from('.pricing-card', {
-      scrollTrigger: {
-        trigger: pricingRef.current,
-        start: 'top 80%',
-      },
-      scale: 0.9,
-      opacity: 0,
-      duration: 1,
-      stagger: 0.2,
-      ease: 'back.out(1.7)'
-    })
+    // Reveal sólo por `opacity`: el `.from()` con `scale` escribía `transform`
+    // inline sobre un nodo con transición CSS y el reveal quedaba clavado en su
+    // estado inicial (t_6db0043f). El hover `-translate-y-6` va por la propiedad
+    // `translate` (Tailwind v4), que se transiciona aparte en la clase del nodo.
+    gsap.fromTo('.pricing-card',
+      { opacity: 0 },
+      {
+        scrollTrigger: {
+          trigger: pricingRef.current,
+          start: 'top 80%',
+        },
+        opacity: 1,
+        duration: 1,
+        stagger: 0.2,
+        ease: 'power2.out'
+      }
+    )
 
     // 5. Magnetic Button Effect
     if (contextSafe) {
@@ -230,13 +236,13 @@ const PlatformLanding = () => {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
             <Link 
               href="/login" 
-              className="hero-cta-btn magnetic-btn w-full sm:w-auto px-12 py-7 bg-brand-primary text-white rounded-2xl font-black text-xl hover:bg-brand-700 transition-all shadow-[0_20px_50px_rgba(119,0,204,0.4)] flex items-center justify-center gap-3 group ring-1 ring-white/20"
+              className="hero-cta-btn magnetic-btn w-full sm:w-auto px-12 py-7 bg-brand-primary text-white rounded-2xl font-black text-xl hover:bg-brand-700 transition-colors shadow-[0_20px_50px_rgba(119,0,204,0.4)] flex items-center justify-center gap-3 group ring-1 ring-white/20"
             >
               Empezar Ahora <ArrowRight className="group-hover:translate-x-1 transition-transform" />
             </Link>
             <Link 
               href="#pricing" 
-              className="hero-cta-btn magnetic-btn w-full sm:w-auto px-12 py-7 bg-white/5 backdrop-blur-2xl border border-white/20 text-white rounded-2xl font-black text-xl hover:bg-white/10 transition-all"
+              className="hero-cta-btn magnetic-btn w-full sm:w-auto px-12 py-7 bg-white/5 backdrop-blur-2xl border border-white/20 text-white rounded-2xl font-black text-xl hover:bg-white/10 transition-colors"
             >
               Ver Planes
             </Link>
@@ -272,7 +278,7 @@ const PlatformLanding = () => {
             {features.map((f, i) => (
               <div 
                 key={i} 
-                className="feature-card group bg-gray-50/50 p-12 rounded-[3rem] border border-gray-100 hover:border-brand-primary/20 transition-all duration-700 hover:shadow-3xl hover:bg-white relative overflow-hidden"
+                className="feature-card group bg-gray-50/50 p-12 rounded-[3rem] border border-gray-100 hover:border-brand-primary/20 transition-[border-color,background-color,box-shadow] duration-700 hover:shadow-3xl hover:bg-white relative overflow-hidden"
               >
                 <div className={`w-20 h-20 rounded-3xl flex items-center justify-center mb-10 transition-all duration-500 group-hover:scale-110 group-hover:rotate-6 
                   ${f.color === 'purple' ? 'bg-brand-primary/10 text-brand-primary' : 
@@ -320,7 +326,7 @@ const PlatformLanding = () => {
             {plans.map((p, i) => (
               <div 
                 key={i} 
-                className={`pricing-card relative p-12 rounded-[3.5rem] border transition-all duration-700 hover:-translate-y-6 
+                className={`pricing-card relative p-12 rounded-[3.5rem] border transition-[transform,translate,border-color,background-color,box-shadow] duration-700 hover:-translate-y-6 
                   ${p.highlight 
                     ? 'bg-brand-primary text-white border-white/20 shadow-3xl scale-105 z-20' 
                     : 'bg-white/5 text-white border-white/10 hover:bg-white/10'}`}
@@ -376,13 +382,13 @@ const PlatformLanding = () => {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-8">
             <Link 
               href="/login" 
-              className="magnetic-btn px-16 py-8 bg-brand-primary text-white rounded-[2rem] font-black text-2xl hover:bg-brand-700 transition-all shadow-3xl flex items-center gap-4 group"
+              className="magnetic-btn px-16 py-8 bg-brand-primary text-white rounded-[2rem] font-black text-2xl hover:bg-brand-700 transition-colors shadow-3xl flex items-center gap-4 group"
             >
               Crear mi Cuenta <ArrowRight className="group-hover:translate-x-2 transition-transform" />
             </Link>
             <Link 
               href="https://wa.me/569XXXXXXXX" 
-              className="magnetic-btn px-16 py-8 bg-gray-100 text-brand-900 rounded-[2rem] font-black text-2xl hover:bg-gray-200 transition-all"
+              className="magnetic-btn px-16 py-8 bg-gray-100 text-brand-900 rounded-[2rem] font-black text-2xl hover:bg-gray-200 transition-colors"
             >
               Hablemos
             </Link>
