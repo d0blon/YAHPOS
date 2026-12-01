@@ -21,10 +21,12 @@ PostgreSQL 18 embebido y el editor en un navegador local con la API mockeada.
 | Migración `057_store_floor_plans` | `supabase/migrations/057_store_floor_plans.sql` + rollback + lab `supabase/verify/057/` | Entregada y probada (`0140cce` + D-02); **no aplicada** |
 | Verificación QA | `docs/operacion/verificacion-floor-plan-mvp.md` | APROBADO CON OBSERVACIONES; B-01 corregido en el cierre |
 
-La rama de integración acumula **44 archivos, +9.280 / −1 líneas** sobre `4402e58` y contiene las diez commits de la
-iniciativa:
+La rama de integración acumula **45 archivos** sobre `4402e58` y contiene las once commits de la iniciativa (más los
+ajustes editoriales de este mismo documento):
 
 ```
+6c6e1ab docs(floorplan): actualiza el runbook de 057 al estado integrado (96 checks, D-02)
+a2bf577 docs(floorplan): cierre del MVP — estado, decisiones ratificadas, evidencia y pendientes
 a707eaf docs(floorplan): ratifica las 6 decisiones del dueno y actualiza ADR-014/ADR-015
 4b06cea feat(floorplan): D-02 owner/admin editan — RLS 057, RPC publish y API (lab 96/96)
 6e01d1c fix(floorplan): el aviso de reubicacion al soltar es alcanzable (B-01 de t_52e75b29)
