@@ -105,6 +105,11 @@ pruebas-local/certificado/
 # nombres). Su propio README prohíbe `git add` sin decisión explícita del dueño.
 docs/certificacion/documentos-sii/
 
+# Evidencia de certificación SII: XML/JSON de tráfico real (getSeed, getToken,
+# estado, envíos) con el RUT del emisor. Se conserva fuera de git.
+docs/certificacion/evidencias/
+docs/certificacion/ejemplos/*.pdf
+
 # volcados de herramientas (ruido generado, no documentación)
 eslint_output*.json
 eslint_output*.txt
