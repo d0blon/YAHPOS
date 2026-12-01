@@ -62,7 +62,9 @@ lógica**, no de copy, y se lista en §6 para que no se confunda con "ya está l
 | `docs/env.md` | "`NEXT_PUBLIC_ALLOW_INDEX`: No existe. No hay lógica de `robots`". | "No existe como variable; el noindex es fijo en `src/app/layout.tsx`". | Ahora hay lógica de `robots` (aunque sin variable). |
 | `.env.example` | "`NEXT_PUBLIC_ALLOW_INDEX` → 0 referencias (no existe robots.ts)". | Aclara que el noindex es fijo en el layout. | Que nadie configure una variable que no se lee. |
 
-**Delta:** 12 archivos trackeados, **+40/−26**, más 1 archivo nuevo (73 líneas).
+**Delta real:** `git diff --stat ec76287 HEAD` da **14 archivos (12 modificados + 2
+nuevos)** con **+329/−26**. De eso, este informe (215 líneas) y `DevelopmentBanner.tsx`
+(73 líneas) son nuevos; el resto suma **+41/−26** en 12 archivos.
 
 ---
 
