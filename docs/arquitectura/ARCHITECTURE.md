@@ -8,7 +8,8 @@ Este documento describe el "Sistema Nervioso" de la plataforma para asegurar que
 *   **Función:** Puerta de enlace obligatoria. 
 *   **Responsabilidad:** 
     *   Detectar si el host es el dominio raíz (`localhost:3000` o `yahpos.cl`).
-    *   **Bloqueo Estricto:** Impide acceso a `/pos`, `/admin` y `/vender` desde el raíz.
+    *   **Bloqueo Estricto:** Impide acceso a `/pos` y `/admin` desde el raíz.
+    *   **Rutas retiradas:** la landing `/vender` se retiró en R-01 (`t_5b776d2c`); su contenido vive en `PlatformLanding` (`/` del dominio raíz) y en git (`4ed770a`).
     *   **Resolución de Tienda:** Busca el `subdomain` en Supabase y lo inyecta en los headers (`x-store-id`, `x-store-slug`).
 *   **⚠️ Punto de Quiebre:** Si el Middleware falla, el resto de la app no sabrá qué tienda mostrar y colapsará.
 

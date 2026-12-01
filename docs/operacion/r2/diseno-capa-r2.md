@@ -8,7 +8,7 @@
 
 - `nslookup -type=NS yahpos.cl` → `ns1.vercel-dns.com`, `ns2.vercel-dns.com` (la zona **no** está en Cloudflare hoy).
 - `vercel dns ls yahpos.cl` → CAA `pki.goog`, `sectigo.com`, `letsencrypt.org`; ALIAS del apex y `*` → `c1c76342f148882c.vercel-dns-017.com`.
-- `src/proxy.ts:88-104` → admin, POS y shop **no** son subdominios separados: son rutas (`/admin`, `/pos`, `/vender`, `/`) sobre `<tienda>.yahpos.cl`; el dominio raíz bloquea esas rutas.
+- `src/proxy.ts:88-104` → admin, POS y shop **no** son subdominios separados: son rutas (`/admin`, `/pos`, `/`) sobre `<tienda>.yahpos.cl`; el dominio raíz bloquea esas rutas.
 - `src/proxy.ts:18-36` → la CSP se emite por request y hoy no permite el host de media ni el endpoint S3 de R2.
 - `next.config.ts` → `images.remotePatterns` no incluye el host de media.
 - `next.config.ts` (reglas PWA) → `static-image-assets` cachea imágenes por extensión, incluidas las de otro origen, hasta 30 días (`maxAgeSeconds: 2592000`).
@@ -103,7 +103,7 @@ El lifecycle por defecto ya aborta multipart uploads a los 7 días; se puede end
 | Origen | Qué se sirve ahí | ¿Lo cubre `https://*.yahpos.cl`? |
 |---|---|---|
 | `https://app.yahpos.cl` | Plataforma raíz: login/SSO, panel developer; **no** admin/POS de tienda | Sí (además se lista explícito) |
-| `https://<tienda>.yahpos.cl` | Shop (`/`), admin (`/admin`), POS (`/pos`, `/vender`) | Sí |
+| `https://<tienda>.yahpos.cl` | Shop (`/`), admin (`/admin`), POS (`/pos`) | Sí |
 | `https://admin.yahpos.cl` (futuro) | Si se separa el admin en un subdominio | Sí (el `*` abarca puntos) |
 | `https://pos.yahpos.cl` (futuro) | Si se separa el POS | Sí |
 | `https://shop.yahpos.cl` (futuro) | Si se separa el shop | Sí |
@@ -113,7 +113,7 @@ El lifecycle por defecto ya aborta multipart uploads a los 7 días; se puede end
 | `https://mitienda.cl` (custom domain de un tenant) | Shop/admin/POS de ese tenant | **No**; ver §2.5 |
 | `http://localhost:3000`, `http://<tienda>.localhost:3000`, `http://<tienda>.localtest.me:3000` | Desarrollo local | Solo bucket dev |
 
-**Verificación de código:** `src/proxy.ts:88-104` bloquea `/admin`, `/pos`, `/vender` y `/login` en el dominio raíz y los sirve en el host de tienda; por eso el wildcard de tenant cubre los tres roles. Si mañana se crean `admin.yahpos.cl`, `pos.yahpos.cl` o `shop.yahpos.cl`, **no hay que cambiar CORS**: el mismo `https://*.yahpos.cl` los cubre.[1]
+**Verificación de código:** `src/proxy.ts:88-104` bloquea `/admin`, `/pos` y `/login` en el dominio raíz y los sirve en el host de tienda; por eso el wildcard de tenant cubre los tres roles. Si mañana se crean `admin.yahpos.cl`, `pos.yahpos.cl` o `shop.yahpos.cl`, **no hay que cambiar CORS**: el mismo `https://*.yahpos.cl` los cubre.[1]
 
 > **Nuance del wildcard:** `https://*.yahpos.cl` también matchea `https://staging.yahpos.cl` y `https://tienda.staging.yahpos.cl` porque el `*` abarca puntos.[1] No se puede excluir un subdominio de un wildcard en R2. La separación real entre prod y staging es el **bucket y el token**, no el origen CORS: una URL presignada de prod solo la emite el backend de prod, y su TTL es corto. Si se exige aislamiento estricto por origen, la única vía es un Worker/proxy que valide el host antes de firmar.
 
@@ -866,7 +866,7 @@ AWS_DEFAULT_REGION=auto AWS_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID" AWS_SECRET_ACCESS_
 
 ## Fuentes internas
 
-- `src/proxy.ts` (CSP por request; bloqueo de `/admin`, `/pos`, `/vender` en el dominio raíz).
+- `src/proxy.ts` (CSP por request; bloqueo de `/admin` y `/pos` en el dominio raíz).
 - `next.config.ts` (`images.remotePatterns`, reglas PWA `static-image-assets`).
 - `docs/operacion/DEV_LOCALHOST_WINDOWS.md` (`*.localhost` y `*.localtest.me:3000` en dev).
 - `docs/operacion/multitenancy-analysis.md` (resolución de tenant, `custom_domain`, P1-13/P1-14).

@@ -89,7 +89,10 @@ export async function proxy(request: NextRequest) {
   
   // Rutas que requieren pertenecer a una tienda (subdominio)
   const isAdminRoute = path.startsWith('/admin')
-  const isPosRoute = path.startsWith('/pos') || path.startsWith('/vender')
+  // `/vender` ya NO es ruta de tienda: la landing de venta del software se retiró
+  // (R-01, t_5b776d2c) y su contenido quedó en `PlatformLanding` (dominio raíz).
+  // No re-agregarla: en el dominio raíz solo producía un 307 a `/`.
+  const isPosRoute = path.startsWith('/pos')
   const isAuthRoute = path.startsWith('/login') || path.startsWith('/register') || path.startsWith('/registro') || path.startsWith('/iniciar-sesion')
   
   // Bloqueo de seguridad: Si es dominio raíz, NO puede entrar a POS/Admin ni Login/Register
