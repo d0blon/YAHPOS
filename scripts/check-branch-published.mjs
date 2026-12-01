@@ -237,6 +237,7 @@ function main(argv) {
   }
 
   if (opts.json) console.log(JSON.stringify(report, null, 2));
+  else if (opts.strict && !opts.all) printReport(report, { ...opts, limit: 0 });
   else printReport(report, opts);
 
   if (opts.strict) return strictCheck(report);
