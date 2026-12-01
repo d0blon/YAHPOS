@@ -82,10 +82,10 @@ nuevos)** con **+329/−26**. De eso, este informe (215 líneas) y `DevelopmentB
 | Políticas publicables | `curl` a `/privacidad`, `/politica-de-cookies`, `/terminos` | **200** las tres, con `noindex, nofollow` |
 | Preferencias de cookies | `curl` a `/politica-de-cookies` | botón "Revisar mis preferencias de cookies" presente **1** vez |
 | Cross-link legal | `curl` a `/privacidad` | `href="/politica-de-cookies"` presente |
-| Índice de docs completo | `for f in $(find docs -name '*.md'); do grep -qF $(basename $f) docs/README.md; done` | **86 `.md`, 0 ausentes** (antes faltaba `HARDCODES_PHASE5`) |
+| Índice de docs completo | `for f in $(find docs -name '*.md'); do grep -qF $(basename $f) docs/README.md; done` | **87 `.md`, 0 ausentes** (antes faltaba `HARDCODES_PHASE5`; este informe también quedó indexado) |
 | Conteo de migraciones | `ls supabase/migrations` | **52 archivos**, `000`→`052`, único hueco `016` |
 | Scripts documentados | `package.json` vs README | **24/24** (el README dice "Los 24 scripts") |
-| Plantilla de entorno | variables `name:` de `src/lib/env.ts` (32) vs `.env.example` | **0 ausentes** |
+| Plantilla de entorno | los 32 nombres `name:` de `src/lib/env.ts` vs `.env.example` | **0 ausentes** (grep de `name:`, no del gate completo) |
 
 **No verificado:**
 - Render visual en navegador (solo HTML servido): no hay comparación de pixel ni
@@ -140,6 +140,10 @@ exige mover el gate o las rutas legales: es cambio estructural, va a §6.
 
 Severidad: **P0** = bloquea lanzamiento · **P1** = incumplimiento/riesgo legal ·
 **P2** = presentación.
+
+> Estos hallazgos quedaron agendados como tarjetas hijas: `t_bee4dc7a` (frontend:
+> R-03/R-06/R-09/R-10), `t_6ab1678c` (backend: R-02/R-04/R-05) y `t_5b776d2c`
+> (infra: R-01/R-11). R-07 y R-08 dependen de datos que solo tiene el dueño (§7).
 
 | # | Sev | Hallazgo | Evidencia | Por qué no se tocó | Dueño sugerido |
 |---|---|---|---|---|---|
