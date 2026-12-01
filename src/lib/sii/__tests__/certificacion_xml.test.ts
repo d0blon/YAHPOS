@@ -8,7 +8,6 @@
  *
  * @jest-environment node
  */
-import { SiiEngine } from '@/lib/sii/engine';
 import { SiiTedGenerator } from '@/lib/sii/ted';
 import { generateBoletaXml } from '@/lib/sii/templates/boleta';
 import { generateFacturaXml } from '@/lib/sii/templates/factura';
@@ -19,6 +18,7 @@ import { generateGuiaXml } from '@/lib/sii/templates/guia_despacho';
 import type { DtePayload, SiiConfig } from '@/lib/sii/types';
 import { exigirDteValido } from '@/lib/sii/certificacion/asercciones';
 import { validarDte } from '@/lib/sii/certificacion/validacion-estructura';
+import { calcularImpuestos } from '@/lib/sii/certificacion/calculo-impuestos';
 import {
   CONFIG_EMISOR,
   cafVigente,
@@ -33,15 +33,6 @@ import {
 } from '@/lib/sii/certificacion/fixtures';
 
 jest.mock('@supabase/supabase-js', () => ({ createClient: jest.fn(() => ({})) }));
-
-type MotorConCalculo = { calculateTaxes(payload: DtePayload): void };
-
-/** Corre el cálculo de impuestos del motor (privado a propósito: es la regla que se certifica). */
-function calcularImpuestos(payload: DtePayload): DtePayload {
-  const motor = new SiiEngine() as unknown as MotorConCalculo;
-  motor.calculateTaxes(payload);
-  return payload;
-}
 
 function conFolio(payload: DtePayload, folio: number): DtePayload {
   payload.Encabezado.Folio = folio;

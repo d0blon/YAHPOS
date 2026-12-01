@@ -13,7 +13,6 @@
  *
  * @jest-environment node
  */
-import { SiiEngine } from '@/lib/sii/engine';
 import { SiiTedGenerator } from '@/lib/sii/ted';
 import { generateBoletaXml } from '@/lib/sii/templates/boleta';
 import { generateFacturaXml } from '@/lib/sii/templates/factura';
@@ -23,12 +22,12 @@ import { generateGuiaXml } from '@/lib/sii/templates/guia_despacho';
 import { getCasoPrueba, SII_TEST_CASES, conCasoDelSet, razonRefDelCaso } from '@/lib/sii/test-cases';
 import { validarDte } from '@/lib/sii/certificacion/validacion-estructura';
 import { CONFIG_EMISOR, FECHA_EMISION, cafVigente } from '@/lib/sii/certificacion/fixtures';
+import { calcularImpuestos } from '@/lib/sii/certificacion/calculo-impuestos';
 import type { DtePayload, SiiConfig } from '@/lib/sii/types';
 
 jest.mock('@supabase/supabase-js', () => ({ createClient: jest.fn(() => ({})) }));
 
 type Generador = (payload: DtePayload, config: SiiConfig, tedXml?: string) => string;
-type MotorConCalculo = { calculateTaxes(payload: DtePayload): void };
 
 const PLANTILLAS: Record<number, Generador> = {
   33: generateFacturaXml,
@@ -38,13 +37,6 @@ const PLANTILLAS: Record<number, Generador> = {
   56: generateNotaDebitoXml,
   61: generateNotaCreditoXml,
 };
-
-/** Corre el cálculo de impuestos del motor, que es la regla que se certifica. */
-function calcularImpuestos(payload: DtePayload): DtePayload {
-  const motor = new SiiEngine() as unknown as MotorConCalculo;
-  motor.calculateTaxes(payload);
-  return payload;
-}
 
 function plantillaDe(tipo: number): Generador {
   const plantilla = PLANTILLAS[tipo];
