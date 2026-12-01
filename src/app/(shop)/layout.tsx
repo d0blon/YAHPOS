@@ -21,6 +21,10 @@ export default async function ShopLayout({
   }
 
   // Caso 2: Tiendas con Ecommerce (Archipiélago, Patagonia, Premium)
+  //
+  // OJO: /privacidad, /politica-de-cookies y /terminos NO viven acá. Están en
+  // `src/app/(legal)/` porque este gate las devolvía como EcommerceUpgradePage
+  // en tenants tier `austral` y las políticas quedaban inaccesibles (R-06).
   const currentTier = tier || 'austral'
   const hasEcommerce = currentTier === 'archipielago' || currentTier === 'patagonia' || currentTier === 'premium'
 
