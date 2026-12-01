@@ -127,7 +127,9 @@ Detalle de por qué el preview de `configuracion` también se corrigió: no es u
 export const DEVELOPER_EMAILS = ['al3alts@gmail.com', 'rodrigoa.nunez1@gmail.com', 'soporte@yahpos.com']
 ```
 
-**No se tocó a propósito.** Fase 1 (`t_9cc7971d`, commit `5c35afa` en la rama `backend/t_5e9b371b`, tarjeta de integración **corriendo en paralelo a esta fase**) ya reescribió ese bloque: `DEVELOPER_EMAILS` pasa a leerse de `process.env.DEVELOPER_EMAILS`, fail-closed (lista vacía si no hay variable), server-only, nunca `NEXT_PUBLIC_`, y con el contrato declarado en `src/lib/env.ts` y `scripts/lib/env-schema.mjs`. Ese commit también borra el literal `soporte@yahpos.com`.
+**No se tocó a propósito.** Fase 1 (`t_9cc7971d` → integración `t_5e9b371b`, commit **`b0560a9`** en la rama `backend/t_5e9b371b`, base `4ed770a`) ya reescribió ese bloque: `DEVELOPER_EMAILS` pasa a leerse de `process.env.DEVELOPER_EMAILS`, fail-closed (lista vacía si no hay variable), server-only, nunca `NEXT_PUBLIC_`, y con el contrato declarado en `src/lib/env.ts` y `scripts/lib/env-schema.mjs`. Ese commit también borra el literal `soporte@yahpos.com`.
+
+La tarjeta `t_5e9b371b` está **cerrada**, pero su rama **no está mergeada**: `main` sigue en `4ed770a` y `git show main:src/lib/constants.ts` todavía devuelve los dos Gmail. (Durante esta fase la rama se reescribió: el commit `5c35afa` que se vio al empezar quedó sin referencia y el tip pasó a `b0560a9`; el contenido del fix es el mismo.)
 
 Duplicar ese cambio acá produciría un conflicto en `src/lib/constants.ts` y en `src/lib/env.ts` —los dos archivos que `t_5e9b371b` está mergeando— sin aportar nada: la lista de correos personales desaparece igual. Queda como **dependencia de integración**: Fase 5 no debe mergearse a `main` antes que Fase 1, o el `constants.ts` de `main` seguirá mostrando los Gmail.
 
@@ -204,7 +206,7 @@ Detalles del entorno de build, para que se pueda reproducir:
 
 | Tema | Tarjeta / rama | Estado |
 |---|---|---|
-| C-02 `DEVELOPER_EMAILS` a env (y borrado del literal `soporte@yahpos.com`) | `t_9cc7971d` → integración `t_5e9b371b` (`backend/t_5e9b371b`, commit `5c35afa`) | **corriendo en paralelo**; Fase 5 no lo duplica (§3.6) |
+| C-02 `DEVELOPER_EMAILS` a env (y borrado del literal `soporte@yahpos.com`) | `t_9cc7971d` → integración `t_5e9b371b` (`backend/t_5e9b371b`, commit `b0560a9`, base `4ed770a`) | **tarjeta cerrada, rama sin mergear** (`main` sigue en `4ed770a`); Fase 5 no lo duplica (§3.6) |
 | C-01 denylist de secretos de ejemplo | misma rama `backend/t_5e9b371b` | fuera del alcance de UI |
 | `Puntos Austral` y nombre del programa | ver D-3 | sin tarjeta; requiere decisión |
 | Políticas `/privacidad` y `/politica-de-cookies` (coherencia plataforma vs tienda) | Fase 6 `t_9242edd7` (hija de esta tarjeta) | hereda los correos ya en `.cl` |
