@@ -24,8 +24,10 @@
 --     (`false`) queda en el catálogo sin reescribir la tabla; las filas existentes
 --     se leen como false.
 --   - No toca RLS, policies ni privilegios (ver §RLS).
---   - Rollback manual (igual de idempotente):
---       ALTER TABLE public.stores DROP COLUMN IF EXISTS domain_verified;
+--   - Rollback manual (igual de idempotente), versionado desde t_3d7b93c0:
+--       supabase/rollbacks/042_stores_domain_verified.down.sql
+--     (dropea la columna, verifica que no quede, borra el tracking y notifica a
+--     PostgREST; advierte que se pierde el estado de verificación DNS).
 --
 -- ORDEN DE APLICACIÓN / VENTANA DE DEPLOY
 --   Después de 040_lints_hardening.sql. Aplicar en la MISMA ventana de deploy que

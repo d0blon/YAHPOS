@@ -1,7 +1,13 @@
 -- ============================================================================
--- 052 — Dinero CLP sin contrato de código: CHECK de escala en
+-- 055 — Dinero CLP sin contrato de código: CHECK de escala en
 --       admin_finances.amount y master_catalog_products.reference_price
 -- ============================================================================
+-- RENUMERADA (t_3d7b93c0, 2026-12-01): este archivo era
+--   `052_dinero_columnas_sin_contrato.sql`. Se movió a 055 para no chocar con
+--   `052_dinero_clp_consolidada.sql` (infra/t_09afbd95) y conservar el orden interno
+--   de la pila (053 escala -> 054 DTE -> 055 sin contrato).
+--   El DDL no cambió: sólo el número, las etiquetas de los mensajes y las rutas de
+--   `supabase/verify/`.
 -- Problema verificado (2026-11-28, sonda de SOLO LECTURA sobre el proyecto vivo
 -- `bddpzqayurvhgpllykku` / "supermercado-sf", vía OpenAPI de PostgREST + SELECTs
 -- paginados al 100%):
@@ -24,19 +30,19 @@
 --   src/lib/validations/dinero.ts:16).
 --   NO se cambia el tipo: el cast de asignación numeric -> numeric(p,0)/bigint
 --   REDONDEA en silencio (1.5 -> 2, 1990.4 -> 1990; probado en PostgreSQL real por
---   el lab de 050, supabase/verify/050/run_local.mjs escenario A), así que un tipo
+--   el lab de 053, supabase/verify/053/run_local.mjs escenario A), así que un tipo
 --   entero esconde el drift en vez de rechazarlo: para cuando el CHECK evalúa, el
 --   cast ya redondeó. Se mantiene `numeric` sin escala y se agrega
 --   `CHECK (col is null or (col = trunc(col) and col >= 0 and col <= 9999999999))`:
 --   la base rechaza el centavo con SQLSTATE 23514, en paridad con el 400 del borde
---   HTTP y con las 9 columnas de 050.
+--   HTTP y con las 9 columnas de 053.
 --
 -- Prerrequisito de despliegue: **t_62270a38 mergeada** (zod en los 2 writers de
 --   `admin_finances`) y desplegada en la MISMA ventana. Con el validador en su
 --   lugar, el 23514 de la base y el 400 del borde dicen lo mismo; sin él, un
 --   formulario con centavos pasaría de 400 a 500.
 --   `reference_price` no tiene writer, así que no tiene prerrequisito de código.
---   Independiente de 050 y 051 (cero solapamiento de columnas y de archivos).
+--   Independiente de 053 y 054 (cero solapamiento de columnas y de archivos).
 --
 -- Qué hace:
 --   1. Preflight:
@@ -52,11 +58,11 @@
 --        con ALTER COLUMN TYPE).
 --   2. Drift: por columna mide centavos (`col <> trunc(col)`), negativos y fuera de
 --      tope. **ABORTA SIEMPRE** si hay drift: acá NO hay normalización automática
---      ni opt-in como en 050. Estas dos columnas no tienen un total derivado que
+--      ni opt-in como en 053. Estas dos columnas no tienen un total derivado que
 --      haga defendible un redondeo (una es informativa y la otra son gastos de
 --      infraestructura ya asentados); las corrige el dueño.
 --   3. Agrega `chk_admin_finances_amount_clp` y
---      `chk_master_catalog_products_reference_price_clp` (naming de 050) con
+--      `chk_master_catalog_products_reference_price_clp` (naming de 053) con
 --      `add ... not valid` + `validate constraint`: el VALIDATE toma SHARE UPDATE
 --      EXCLUSIVE (no bloquea lecturas) y es a la vez la prueba de que las filas
 --      existentes cumplen. Idempotente: `drop constraint if exists` primero.
@@ -65,20 +71,20 @@
 --      `notify pgrst, 'reload schema'`.
 --
 -- Qué NO toca:
---   - `050` ni sus 9 columnas (products.price, order_items.price, orders.total|
+--   - `053` ni sus 9 columnas (products.price, order_items.price, orders.total|
 --     discount|shipping_cost|service_fee|picker_incentive, payments.amount,
 --     cash_movements.amount): ya tienen su CHECK. Cero solapamiento.
 --   - `subscription_tiers.price`: está DEPRECADA (ADR-012). Un CHECK legitimaría
 --     una columna que debe morir; se congela, sin lector nuevo.
---   - `orders.picker_incentive`: ya cubierta por 050; reservada, sin writer.
+--   - `orders.picker_incentive`: ya cubierta por 053; reservada, sin writer.
 --   - `ai_usage_logs.cost_usd`: es USD con decimales y es el CONTROL NEGATIVO de
 --     los CHECK CLP; DEBE seguir aceptando 0.5.
 --   - Tipos, nulabilidad, defaults, RLS, políticas, triggers ni índices de las
 --     2 tablas.
 --   - Datos: no hay INSERT/UPDATE/DELETE. Con drift, aborta.
 --
--- Rollback: supabase/rollbacks/052_dinero_columnas_sin_contrato.down.sql
---   Dropea los 2 CHECK. No toca datos (052 no los tocó).
+-- Rollback: supabase/rollbacks/055_dinero_columnas_sin_contrato.down.sql
+--   Dropea los 2 CHECK. No toca datos (055 no los tocó).
 -- ============================================================================
 
 begin;
@@ -118,7 +124,7 @@ begin
 
   if v_faltantes is not null then
     raise exception
-      'MIGRACIÓN 052 ABORTADA: columnas de dinero ausentes en el catálogo: %. Revisar el esquema vivo antes de aplicar (no se tocó nada).',
+      'MIGRACIÓN 055 ABORTADA: columnas de dinero ausentes en el catálogo: %. Revisar el esquema vivo antes de aplicar (no se tocó nada).',
       v_faltantes;
   end if;
 
@@ -142,7 +148,7 @@ begin
 
   if v_tipos is not null then
     raise exception
-      'MIGRACIÓN 052 ABORTADA: columnas que no pueden representar el centavo: %. Sobre un tipo entero o un numeric(p,0) el CHECK sería INERTE (el valor se redondea en el cast de asignación / en el typmod ANTES de que el CHECK lo vea, y la base guardaría otro número sin avisar). Revisar el tipo antes de aplicar (no se tocó nada).',
+      'MIGRACIÓN 055 ABORTADA: columnas que no pueden representar el centavo: %. Sobre un tipo entero o un numeric(p,0) el CHECK sería INERTE (el valor se redondea en el cast de asignación / en el typmod ANTES de que el CHECK lo vea, y la base guardaría otro número sin avisar). Revisar el tipo antes de aplicar (no se tocó nada).',
       v_tipos;
   end if;
 
@@ -184,7 +190,7 @@ begin
      and c.numeric_scale > 0;
 
   if v_escala is not null then
-    raise warning '052: columnas con escala declarada > 0 (el CHECK las sigue acotando a entero): %', v_escala;
+    raise warning '055: columnas con escala declarada > 0 (el CHECK las sigue acotando a entero): %', v_escala;
   end if;
 
   -- 1.e Vistas / matviews / columnas generadas que lean las columnas.
@@ -229,7 +235,7 @@ begin
     from (select obj from deps union select obj from generadas) u;
 
   if v_deps is not null then
-    raise warning '052: objetos que leen las columnas (no bloquean un CHECK): %', v_deps;
+    raise warning '055: objetos que leen las columnas (no bloquean un CHECK): %', v_deps;
   end if;
 
   raise notice 'preflight OK: 2 columnas presentes y en numeric sin escala 0 — %', v_info;
@@ -271,19 +277,19 @@ begin
 
   if v_negativos <> '' then
     raise exception
-      'MIGRACIÓN 052 ABORTADA: montos negativos persistidos (%). El contrato de estas columnas es CLP entero >= 0 (el signo vive en `type`) y ningún redondeo arregla un negativo: corregir el dato a mano antes de re-aplicar (no se tocó nada).',
+      'MIGRACIÓN 055 ABORTADA: montos negativos persistidos (%). El contrato de estas columnas es CLP entero >= 0 (el signo vive en `type`) y ningún redondeo arregla un negativo: corregir el dato a mano antes de re-aplicar (no se tocó nada).',
       v_negativos;
   end if;
 
   if v_topeados <> '' then
     raise exception
-      'MIGRACIÓN 052 ABORTADA: montos por encima de 9.999.999.999 (%). Están fuera de MONTO_CLP_MAXIMO (src/lib/validations/dinero.ts): revisar esas filas antes de re-aplicar (no se tocó nada).',
+      'MIGRACIÓN 055 ABORTADA: montos por encima de 9.999.999.999 (%). Están fuera de MONTO_CLP_MAXIMO (src/lib/validations/dinero.ts): revisar esas filas antes de re-aplicar (no se tocó nada).',
       v_topeados;
   end if;
 
   if v_centavos <> '' then
     raise exception
-      'MIGRACIÓN 052 ABORTADA: CLP con centavos persistidos (%). Esta migración NO normaliza: estas columnas no tienen un total derivado que haga defendible un redondeo automático, y la diferencia cambiaría importes ya asentados. Corregir el dato a mano (y documentar el ajuste) antes de re-aplicar (no se tocó nada).',
+      'MIGRACIÓN 055 ABORTADA: CLP con centavos persistidos (%). Esta migración NO normaliza: estas columnas no tienen un total derivado que haga defendible un redondeo automático, y la diferencia cambiaría importes ya asentados. Corregir el dato a mano (y documentar el ajuste) antes de re-aplicar (no se tocó nada).',
       v_centavos;
   end if;
 
@@ -294,9 +300,9 @@ $$;
 -- ----------------------------------------------------------------------------
 -- 3. CHECK de escala (idempotente: drop + add + validate)
 -- ----------------------------------------------------------------------------
--- Fórmula idéntica a las 9 de 050 (`col is null or (col = trunc(col) and
+-- Fórmula idéntica a las 9 de 053 (`col is null or (col = trunc(col) and
 -- col >= 0 and col <= 9999999999)`). En `admin_finances.amount`, que es NOT NULL,
--- la rama `col is null` es inalcanzable: se deja por uniformidad con 050 y para
+-- la rama `col is null` es inalcanzable: se deja por uniformidad con 053 y para
 -- que el mismo texto sea auditable con un grep.
 --
 -- `not valid` + `validate` en vez de un CHECK validado de entrada: el VALIDATE
@@ -338,11 +344,11 @@ begin
        and convalidated;
 
     if v_def is null then
-      raise exception 'POST 052 FALLÓ: falta el CHECK validado chk_%s_%s_clp', c.tabla, c.columna;
+      raise exception 'POST 055 FALLÓ: falta el CHECK validado chk_%s_%s_clp', c.tabla, c.columna;
     end if;
 
     if position('trunc' in v_def) = 0 or position('9999999999' in v_def) = 0 then
-      raise exception 'POST 052 FALLÓ: el CHECK chk_%s_%s_clp no tiene la fórmula esperada (trunc + tope): %',
+      raise exception 'POST 055 FALLÓ: el CHECK chk_%s_%s_clp no tiene la fórmula esperada (trunc + tope): %',
         c.tabla, c.columna, v_def;
     end if;
 
@@ -350,7 +356,7 @@ begin
       'select count(*) from public.%I where %I is not null and %I <> trunc(%I)',
       c.tabla, c.columna, c.columna, c.columna) into v_frac;
     if v_frac > 0 then
-      raise exception 'POST 052 FALLÓ: quedan % fila(s) con centavos en public.%.%', v_frac, c.tabla, c.columna;
+      raise exception 'POST 055 FALLÓ: quedan % fila(s) con centavos en public.%.%', v_frac, c.tabla, c.columna;
     end if;
 
     raise notice 'POST chk_%s_%s_clp: %', c.tabla, c.columna, v_def;

@@ -1,7 +1,12 @@
 -- ============================================================================
--- 051 — DTE: sii_documents.monto_total / mnt_neto|mnt_exe|mnt_iva a numeric sin
+-- 054 — DTE: sii_documents.monto_total / mnt_neto|mnt_exe|mnt_iva a numeric sin
 --       escala + CHECK CLP (el int32 de la columna es más angosto que el contrato)
 -- ============================================================================
+-- RENUMERADA (t_3d7b93c0, 2026-12-01): este archivo era `051_dinero_dte_numeric.sql`.
+--   Se movió a 054 porque `051` lo ocupa `051_legal_archive.sql` (ya en main) y para
+--   mantener el orden interno de la pila (053 escala -> 054 DTE -> 055 sin contrato).
+--   El DDL no cambió: sólo el número, las etiquetas de los mensajes y las rutas de
+--   `supabase/verify/`.
 -- Problema verificado (2026-11-28):
 --   * `sii_documents.monto_total` es INTEGER NOT NULL
 --     (006_consolidate_schema.sql:103) y `mnt_neto|mnt_exe|mnt_iva` son integer
@@ -25,11 +30,11 @@
 --   NO se cambia a `bigint`. Un `int32` ya es entero, pero un tipo entero NO puede
 --   ser fail-closed con dinero: el cast de asignación numeric -> int8 REDONDEA en
 --   silencio (1490.5 -> 1491, 1990.4 -> 1990; probado en PostgreSQL real por el lab
---   de 050-B, `supabase/verify/050/run_local.mjs` escenario A), así que el CHECK
+--   de 053-B, `supabase/verify/053/run_local.mjs` escenario A), así que el CHECK
 --   nunca ve el centavo: para cuando evalúa, el cast ya redondeó y el valor es un
 --   entero válido -> el cliente recibe éxito y la base guardó otro número.
 --   `numeric` sin escala es el único tipo que puede representar el valor inválido y,
---   por eso, rechazarlo con SQLSTATE 23514 (misma doctrina que 050-B).
+--   por eso, rechazarlo con SQLSTATE 23514 (misma doctrina que 053-B).
 --   El cast int4 -> numeric es exacto: un entero no tiene decimales que perder.
 --
 -- Qué hace:
@@ -40,7 +45,7 @@
 --      - ABORTA si alguna tiene un tipo que no sea integer, bigint o numeric
 --        (un numeric(p,s) con s > 0 también aborta: volvería a redondear);
 --      - ABORTA si una vista/matview o una columna generada lee esas columnas.
---        A diferencia de 050 (CHECK, que no rompe dependientes), acá el DDL es un
+--        A diferencia de 053 (CHECK, que no rompe dependientes), acá el DDL es un
 --        ALTER COLUMN TYPE: no es binary-coercible, así que la vista/columna
 --        generada se rompe. Decisión de la tarjeta: el reporte es BLOQUEANTE y
 --        nombra el objeto, en vez de dejar que Postgres falle con un mensaje
@@ -48,8 +53,8 @@
 --   2. DDL idempotente por columna: `alter column ... type numeric` sólo si el tipo
 --      actual es integer o bigint; si ya es numeric, NOTICE no-op. Correrla dos
 --      veces no falla ni duplica nada. `int8` se acepta únicamente para reparar el
---      caso de una 051-bigint ya aplicada: bigint -> numeric también es exacto.
---   3. CHECK CLP con el naming de 050: `chk_sii_documents_<col>_clp` =
+--      caso de una 054-bigint ya aplicada: bigint -> numeric también es exacto.
+--   3. CHECK CLP con el naming de 053: `chk_sii_documents_<col>_clp` =
 --      `col is null or (col = trunc(col) and col >= 0 and col <= 9999999999)`,
 --      con `add ... not valid` + `validate constraint`: el VALIDATE toma SHARE
 --      UPDATE EXCLUSIVE y no bloquea lecturas.
@@ -60,7 +65,7 @@
 --   - `sii_documents.folio` (sigue integer): no es dinero. Se reporta, no se
 --     arregla acá aunque src/lib/sii/rcof.ts:164 lo valide hasta 9_999_999_999
 --     (propuesta §4.4 / ADR-011 §1.5).
---   - Las 9 columnas `numeric` de 050 ni su tope 9.999.999.999: 050 no se reescribe.
+--   - Las 9 columnas `numeric` de 053 ni su tope 9.999.999.999: 053 no se reescribe.
 --   - `cash_sessions` (se queda en int32; su borde se acota en la tarjeta de backend).
 --   - RLS/policies, índices, defaults, NOT NULL, CHECK existentes y datos.
 --
@@ -68,12 +73,12 @@
 --   - Requiere `041_dte_documents_lifecycle` aplicada: en el proyecto vivo
 --     (verificado 2026-11-28) `mnt_neto|mnt_exe|mnt_iva` NO existen, así que el
 --     preflight ABORTA hasta que 041 esté aplicada. Es fail-closed a propósito.
---   - Independiente de 042..050 por contenido. No se aplica hasta que el dueño
---     resuelva el 050 en disputa (ADR-013, PROPUESTA) y autorice con respaldo
---     (docs/operacion/DEPLOY.md §7).
---   - Si alguna vez se aplicó una 051-bigint, esta migración la corrige (int8 -> numeric).
+--   - Independiente de 042..053 por contenido. No se aplica hasta que el dueño
+--     resuelva el conflicto de numeración del 050 histórico (hoy 053; ADR-013,
+--     PROPUESTA) y autorice con respaldo (docs/operacion/DEPLOY.md §7).
+--   - Si alguna vez se aplicó una 054-bigint, esta migración la corrige (int8 -> numeric).
 --
--- Rollback: supabase/rollbacks/051_dinero_dte_numeric.down.sql
+-- Rollback: supabase/rollbacks/054_dinero_dte_numeric.down.sql
 --   Vuelve las 4 columnas a `integer` y dropea los CHECK. ABORTA si existe alguna
 --   fila con decimales o con valor > 2147483647 (el cast numeric -> int4 redondearía
 --   en silencio o fallaría con 22003: las dos cosas pierden el dato).
@@ -113,7 +118,7 @@ begin
 
   if v_faltantes is not null then
     raise exception
-      'MIGRACIÓN 051 ABORTADA: faltan columnas en public.sii_documents: %. Si entre ellas están mnt_neto/mnt_exe/mnt_iva, aplicar antes 041_dte_documents_lifecycle (verificado 2026-11-28: las 3 NO existen en el proyecto vivo). No se tocó nada.',
+      'MIGRACIÓN 054 ABORTADA: faltan columnas en public.sii_documents: %. Si entre ellas están mnt_neto/mnt_exe/mnt_iva, aplicar antes 041_dte_documents_lifecycle (verificado 2026-11-28: las 3 NO existen en el proyecto vivo). No se tocó nada.',
       v_faltantes;
   end if;
 
@@ -130,7 +135,7 @@ begin
    where table_schema = 'public'
      and table_name = 'sii_documents'
      and column_name in ('monto_total', 'mnt_neto', 'mnt_exe', 'mnt_iva');
-  raise notice '051 preflight information_schema -> %', v_catalogo;
+  raise notice '054 preflight information_schema -> %', v_catalogo;
 
   -- 1.c Tipos soportados. Un numeric con escala tampoco sirve: vuelve a redondear.
   with objetivo(columna) as (
@@ -151,7 +156,7 @@ begin
 
   if v_tipos is not null then
     raise exception
-      'MIGRACIÓN 051 ABORTADA: tipos inesperados en public.sii_documents (se esperaba integer, bigint o numeric sin escala): %. Revisar el esquema vivo antes de aplicar; no se tocó nada.',
+      'MIGRACIÓN 054 ABORTADA: tipos inesperados en public.sii_documents (se esperaba integer, bigint o numeric sin escala): %. Revisar el esquema vivo antes de aplicar; no se tocó nada.',
       v_tipos;
   end if;
 
@@ -199,7 +204,7 @@ begin
 
   if v_deps is not null then
     raise exception
-      'MIGRACIÓN 051 ABORTADA: objetos que dependen de las columnas a convertir y que un ALTER COLUMN TYPE rompe: %. Dropear/recrear esos objetos en la misma ventana (o convertirlos a una expresión sobre numeric) y re-aplicar. No se tocó nada.',
+      'MIGRACIÓN 054 ABORTADA: objetos que dependen de las columnas a convertir y que un ALTER COLUMN TYPE rompe: %. Dropear/recrear esos objetos en la misma ventana (o convertirlos a una expresión sobre numeric) y re-aplicar. No se tocó nada.',
       v_deps;
   end if;
 
@@ -207,7 +212,7 @@ begin
   --     binary-coercible) y toma ACCESS EXCLUSIVE. Se reporta para dimensionar
   --     la ventana; no bloquea.
   execute 'select count(*) from public.sii_documents' into v_filas;
-  raise notice '051 preflight OK: 4 columnas presentes, sin vistas/matviews ni columnas generadas dependientes; filas a reescribir = %', v_filas;
+  raise notice '054 preflight OK: 4 columnas presentes, sin vistas/matviews ni columnas generadas dependientes; filas a reescribir = %', v_filas;
 end
 $$;
 
@@ -235,20 +240,20 @@ begin
        and not a.attisdropped;
 
     if v_tipo = 'numeric' then
-      raise notice '051: public.sii_documents.% ya es numeric (no-op)', c.columna;
+      raise notice '054: public.sii_documents.% ya es numeric (no-op)', c.columna;
     elsif v_tipo in ('integer', 'bigint') then
       execute format('alter table public.sii_documents alter column %I type numeric', c.columna);
-      raise notice '051: public.sii_documents.% % -> numeric', c.columna, v_tipo;
+      raise notice '054: public.sii_documents.% % -> numeric', c.columna, v_tipo;
     else
       -- Inalcanzable: el preflight ya abortó por tipo inesperado.
-      raise exception '051: public.sii_documents.% está en % (se esperaba integer, bigint o numeric) — se aborta sin cambios', c.columna, v_tipo;
+      raise exception '054: public.sii_documents.% está en % (se esperaba integer, bigint o numeric) — se aborta sin cambios', c.columna, v_tipo;
     end if;
   end loop;
 end
 $$;
 
 -- ----------------------------------------------------------------------------
--- 3. CHECK CLP (paridad de naming con 050)
+-- 3. CHECK CLP (paridad de naming con 053)
 -- ----------------------------------------------------------------------------
 -- `not valid` + `validate` en vez de un CHECK validado de entrada: el VALIDATE
 -- usa SHARE UPDATE EXCLUSIVE (no bloquea lecturas) y, si falla, el error apunta
@@ -297,7 +302,7 @@ begin
        and not a.attisdropped;
 
     if v_tipo <> 'numeric' then
-      raise exception 'POST 051 FALLÓ: public.sii_documents.% quedó en % (se esperaba numeric)', c.columna, v_tipo;
+      raise exception 'POST 054 FALLÓ: public.sii_documents.% quedó en % (se esperaba numeric)', c.columna, v_tipo;
     end if;
 
     if not exists (
@@ -308,14 +313,14 @@ begin
          and contype = 'c'
          and convalidated
     ) then
-      raise exception 'POST 051 FALLÓ: falta el CHECK validado chk_sii_documents_%s_clp', c.columna;
+      raise exception 'POST 054 FALLÓ: falta el CHECK validado chk_sii_documents_%s_clp', c.columna;
     end if;
 
     execute format(
       'select count(*) from public.sii_documents where %I is not null and %I <> trunc(%I)',
       c.columna, c.columna, c.columna) into v_frac;
     if v_frac > 0 then
-      raise exception 'POST 051 FALLÓ: quedan % fila(s) con decimales en public.sii_documents.%', v_frac, c.columna;
+      raise exception 'POST 054 FALLÓ: quedan % fila(s) con decimales en public.sii_documents.%', v_frac, c.columna;
     end if;
 
     v_n := v_n + 1;

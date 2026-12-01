@@ -1,12 +1,15 @@
--- 050_dinero_clp_escala.down.sql
+-- 053_dinero_clp_escala.down.sql
 --
--- Rollback manual de 050. Deja la base en el estado exacto pre-050:
+-- RENUMERADA (t_3d7b93c0, 2026-12-01): era `050_dinero_clp_escala.down.sql`
+--   (mapeo de la pila: 050 -> 053, 051 -> 054, 052 -> 055). DDL sin cambios.
+--
+-- Rollback manual de 053. Deja la base en el estado exacto pre-053:
 --   * Dropea los 9 CHECK `chk_*_clp` (products.price, order_items.price,
 --     orders.total|discount|shipping_cost|service_fee|picker_incentive,
 --     payments.amount, cash_movements.amount).
---   * No toca tipos, datos, RLS ni índices (050 no los cambió).
+--   * No toca tipos, datos, RLS ni índices (053 no los cambió).
 --
--- ADVERTENCIA 1: el redondeo de centavos que 050 hizo con
+-- ADVERTENCIA 1: el redondeo de centavos que 053 hizo con
 -- `yahpos.dinero_normalizar=on` NO se revierte acá (no hay forma de recuperar
 -- los decimales redondeados). Para volver atrás los datos hace falta el
 -- respaldo previo a la migración.
@@ -38,9 +41,21 @@ begin
    where conname like 'chk\_%\_clp'
      and connamespace = 'public'::regnamespace;
   if v_n <> 0 then
-    raise exception 'ROLLBACK 050 INCOMPLETO: quedan % CHECK chk_*_clp', v_n;
+    raise exception 'ROLLBACK 053 INCOMPLETO: quedan % CHECK chk_*_clp', v_n;
   end if;
-  raise notice 'rollback 050 OK: 0 CHECK chk_*_clp';
+  raise notice 'rollback 053 OK: 0 CHECK chk_*_clp';
+end
+$$;
+
+-- ----------------------------------------------------------------------------
+-- 2. Borra el tracking: si queda la fila, db:migrate cree que sigue aplicada
+-- ----------------------------------------------------------------------------
+do $$
+begin
+  if to_regclass('supabase_migrations.schema_migrations') is not null then
+    delete from supabase_migrations.schema_migrations where version = '053';
+    raise notice 'rollback 053: tracking version=053 borrado (si existía)';
+  end if;
 end
 $$;
 

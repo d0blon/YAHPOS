@@ -1,10 +1,13 @@
--- 051_dinero_dte_numeric.down.sql
+-- 054_dinero_dte_numeric.down.sql
 --
--- Rollback manual de 051. Deja la base en el estado exacto pre-051:
+-- RENUMERADA (t_3d7b93c0, 2026-12-01): era `051_dinero_dte_numeric.down.sql`
+--   (mapeo de la pila: 050 -> 053, 051 -> 054, 052 -> 055). DDL sin cambios.
+--
+-- Rollback manual de 054. Deja la base en el estado exacto pre-054:
 --   * Dropea los 4 CHECK `chk_sii_documents_<col>_clp`
 --     (monto_total, mnt_neto, mnt_exe, mnt_iva).
 --   * Vuelve las 4 columnas de `numeric` (sin escala) a `integer`.
---   * No toca datos, RLS, índices ni defaults (051 no los cambió).
+--   * No toca datos, RLS, índices ni defaults (054 no los cambió).
 --
 -- GUARDA OBLIGATORIA (por columna, sólo si está en numeric):
 --   ABORTA si existe alguna fila con decimales (`col <> trunc(col)`) o con
@@ -18,7 +21,7 @@
 --
 -- ADVERTENCIA: al revertir, `monto_total` vuelve a int32 y un DTE con MntTotal
 -- en (2_147_483_647, 9_999_999_999] vuelve a fallar con 22003 después de firmarse
--- (el bug que 051 arregla). El borde HTTP (f913812) lo sigue aceptando con 200
+-- (el bug que 054 arregla). El borde HTTP (f913812) lo sigue aceptando con 200
 -- hasta el INSERT. Ejecutar sólo si el DDL rompe un flujo.
 
 begin;
@@ -59,16 +62,16 @@ begin
 
   if v_mal <> '' then
     raise exception
-      'ROLLBACK 051 ABORTADO: hay filas que no caben exactas en integer (decimales o > 2147483647) en: %. El cast numeric -> int4 redondea en silencio o falla con 22003: exportar/corregir esas filas antes de revertir. No se tocó nada (los CHECK siguen puestos).',
+      'ROLLBACK 054 ABORTADO: hay filas que no caben exactas en integer (decimales o > 2147483647) en: %. El cast numeric -> int4 redondea en silencio o falla con 22003: exportar/corregir esas filas antes de revertir. No se tocó nada (los CHECK siguen puestos).',
       v_mal;
   end if;
 
-  raise notice 'rollback 051: guarda OK, ninguna fila con decimales ni > 2147483647';
+  raise notice 'rollback 054: guarda OK, ninguna fila con decimales ni > 2147483647';
 end
 $$;
 
 -- ----------------------------------------------------------------------------
--- 2. Dropea los CHECK CLP de 051
+-- 2. Dropea los CHECK CLP de 054
 -- ----------------------------------------------------------------------------
 alter table public.sii_documents drop constraint if exists chk_sii_documents_monto_total_clp;
 alter table public.sii_documents drop constraint if exists chk_sii_documents_mnt_neto_clp;
@@ -96,12 +99,12 @@ begin
        and not a.attisdropped;
 
     if v_tipo = 'integer' then
-      raise notice 'rollback 051: public.sii_documents.% ya es integer (no-op)', c.columna;
+      raise notice 'rollback 054: public.sii_documents.% ya es integer (no-op)', c.columna;
     elsif v_tipo = 'numeric' then
       execute format('alter table public.sii_documents alter column %I type integer', c.columna);
-      raise notice 'rollback 051: public.sii_documents.% numeric -> integer', c.columna;
+      raise notice 'rollback 054: public.sii_documents.% numeric -> integer', c.columna;
     else
-      raise exception 'rollback 051: public.sii_documents.% está en % (se esperaba numeric o integer) — se aborta sin cambios', c.columna, v_tipo;
+      raise exception 'rollback 054: public.sii_documents.% está en % (se esperaba numeric o integer) — se aborta sin cambios', c.columna, v_tipo;
     end if;
   end loop;
 end
@@ -130,7 +133,7 @@ begin
        and not a.attisdropped;
 
     if v_tipo <> 'integer' then
-      raise exception 'ROLLBACK 051 INCOMPLETO: public.sii_documents.% quedó en % (se esperaba integer)', c.columna, v_tipo;
+      raise exception 'ROLLBACK 054 INCOMPLETO: public.sii_documents.% quedó en % (se esperaba integer)', c.columna, v_tipo;
     end if;
     v_n := v_n + 1;
   end loop;
@@ -141,10 +144,22 @@ begin
      and conname like 'chk\_sii\_documents\_%\_clp';
 
   if v_checks <> 0 then
-    raise exception 'ROLLBACK 051 INCOMPLETO: quedan % CHECK chk_sii_documents_*_clp', v_checks;
+    raise exception 'ROLLBACK 054 INCOMPLETO: quedan % CHECK chk_sii_documents_*_clp', v_checks;
   end if;
 
-  raise notice 'rollback 051 OK: % columnas en integer, 0 CHECK chk_sii_documents_*_clp', v_n;
+  raise notice 'rollback 054 OK: % columnas en integer, 0 CHECK chk_sii_documents_*_clp', v_n;
+end
+$$;
+
+-- ----------------------------------------------------------------------------
+-- 5. Borra el tracking: si queda la fila, db:migrate cree que sigue aplicada
+-- ----------------------------------------------------------------------------
+do $$
+begin
+  if to_regclass('supabase_migrations.schema_migrations') is not null then
+    delete from supabase_migrations.schema_migrations where version = '054';
+    raise notice 'rollback 054: tracking version=054 borrado (si existía)';
+  end if;
 end
 $$;
 

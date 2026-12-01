@@ -1,6 +1,150 @@
 -- ============================================================================
--- 050 — Dinero CLP: normalización de centavos legacy + CHECK de escala en la DB
+-- APPLY_053_sql_editor.sql — GENERADO por supabase/verify/053/build_bundle_053.mjs
+-- NO editar a mano: regenerar con `node supabase/verify/053/build_bundle_053.mjs`.
+--
+-- Qué es: 053 lleva CHECK de escala CLP (rechaza centavos con 23514) a las 9
+-- columnas de dinero endurecidas por f913812 (t_b3178c6f), normalizando antes
+-- el drift si el dueño lo autoriza.
+--
+-- PRERREQUISITOS (docs/operacion/DEPLOY.md §7):
+--   * Respaldo/PITR confirmado y autorización explícita del dueño.
+--   * Aplicar en la MISMA ventana que f913812 (no semanas antes: con el código
+--     viejo un formulario que mande centavos recibiría 500 en vez de 400).
+--
+-- SI LA MIGRACIÓN ABORTA POR DRIFT CON CENTAVOS:
+--   1. Leer el mensaje: lista tabla.columna=filas.
+--   2. Con respaldo hecho y decisión del dueño sobre redondear totales/arqueos
+--      ya cerrados, DESCOMENTAR la línea marcada como AUTORIZACIÓN más abajo
+--      (está DENTRO de la transacción: set_config(...,true) es local a ella) y
+--      volver a ejecutar el bundle completo (es idempotente).
+--   3. Si hay montos NEGATIVOS o > 9.999.999.999 el bundle aborta siempre:
+--      eso se corrige a mano (no hay redondeo defendible).
+--
+-- Todo el bundle es UNA transacción: o queda aplicado y registrado, o no queda
+-- nada. El `begin;`/`commit;` propios de la migración se quitaron al generar
+-- (quedan reemplazados por el encuadre de este archivo).
+--
+-- sha256 de las fuentes:
+--   supabase/migrations/053_dinero_clp_escala.sql: ccafde3a612d182334876c4e63178d34b86c6412c964504ecde9d1c827181cdf
+--   supabase/rollbacks/053_dinero_clp_escala.down.sql: 3f74f613728c30161605f6bebc2188265b42954abf93602a9703aadfed99586f
+--
+-- Rollback: supabase/rollbacks/053_dinero_clp_escala.down.sql
+--   (el redondeo de datos NO es reversible -> respaldo obligatorio).
 -- ============================================================================
+
+begin;
+
+-- ============================================================================
+-- AUTORIZACIÓN DE NORMALIZACIÓN (dueño). Sólo si el paso 2 del header ya
+-- abortó por drift con centavos y hay respaldo + decisión sobre los totales y
+-- arqueos cerrados: descomentar la línea siguiente. Es local a ESTA
+-- transacción, así que no queda activa para nadie más.
+-- select set_config('yahpos.dinero_normalizar', 'on', true);
+-- ============================================================================
+
+-- ============================================================================
+-- 0. SNAPSHOT PRE (sólo lectura) — guardar esta salida como evidencia
+-- ============================================================================
+-- 0.a Tipos reales: el OpenAPI de PostgREST expone 'numeric' pero NO la
+--     precisión/escala, y el DDL de estas columnas no está en el repo. Esto lo
+--     deja registrado en el momento de aplicar.
+select c.table_name, c.column_name, c.data_type,
+       c.numeric_precision, c.numeric_scale, c.is_nullable
+  from information_schema.columns c
+ where c.table_schema = 'public'
+   and (c.table_name, c.column_name) in (
+     ('products','price'), ('order_items','price'), ('orders','total'),
+     ('orders','discount'), ('orders','shipping_cost'), ('orders','service_fee'),
+     ('orders','picker_incentive'), ('payments','amount'), ('cash_movements','amount'))
+ order by c.table_name, c.column_name;
+
+-- 0.b Drift de datos por columna
+select 'products.price' as columna,
+       count(*)                                          as filas,
+       count(*) filter (where price is not null and price <> trunc(price)) as con_centavos,
+       count(*) filter (where price < 0)                  as negativos,
+       count(*) filter (where price > 9999999999)         as fuera_de_tope
+  from public.products
+union all
+select 'order_items.price' as columna,
+       count(*)                                          as filas,
+       count(*) filter (where price is not null and price <> trunc(price)) as con_centavos,
+       count(*) filter (where price < 0)                  as negativos,
+       count(*) filter (where price > 9999999999)         as fuera_de_tope
+  from public.order_items
+union all
+select 'orders.total' as columna,
+       count(*)                                          as filas,
+       count(*) filter (where total is not null and total <> trunc(total)) as con_centavos,
+       count(*) filter (where total < 0)                  as negativos,
+       count(*) filter (where total > 9999999999)         as fuera_de_tope
+  from public.orders
+union all
+select 'orders.discount' as columna,
+       count(*)                                          as filas,
+       count(*) filter (where discount is not null and discount <> trunc(discount)) as con_centavos,
+       count(*) filter (where discount < 0)                  as negativos,
+       count(*) filter (where discount > 9999999999)         as fuera_de_tope
+  from public.orders
+union all
+select 'orders.shipping_cost' as columna,
+       count(*)                                          as filas,
+       count(*) filter (where shipping_cost is not null and shipping_cost <> trunc(shipping_cost)) as con_centavos,
+       count(*) filter (where shipping_cost < 0)                  as negativos,
+       count(*) filter (where shipping_cost > 9999999999)         as fuera_de_tope
+  from public.orders
+union all
+select 'orders.service_fee' as columna,
+       count(*)                                          as filas,
+       count(*) filter (where service_fee is not null and service_fee <> trunc(service_fee)) as con_centavos,
+       count(*) filter (where service_fee < 0)                  as negativos,
+       count(*) filter (where service_fee > 9999999999)         as fuera_de_tope
+  from public.orders
+union all
+select 'orders.picker_incentive' as columna,
+       count(*)                                          as filas,
+       count(*) filter (where picker_incentive is not null and picker_incentive <> trunc(picker_incentive)) as con_centavos,
+       count(*) filter (where picker_incentive < 0)                  as negativos,
+       count(*) filter (where picker_incentive > 9999999999)         as fuera_de_tope
+  from public.orders
+union all
+select 'payments.amount' as columna,
+       count(*)                                          as filas,
+       count(*) filter (where amount is not null and amount <> trunc(amount)) as con_centavos,
+       count(*) filter (where amount < 0)                  as negativos,
+       count(*) filter (where amount > 9999999999)         as fuera_de_tope
+  from public.payments
+union all
+select 'cash_movements.amount' as columna,
+       count(*)                                          as filas,
+       count(*) filter (where amount is not null and amount <> trunc(amount)) as con_centavos,
+       count(*) filter (where amount < 0)                  as negativos,
+       count(*) filter (where amount > 9999999999)         as fuera_de_tope
+  from public.cash_movements;
+
+-- ============================================================================
+-- 1. Bootstrap del historial de migraciones (idempotente)
+-- ============================================================================
+create schema if not exists supabase_migrations;
+create table if not exists supabase_migrations.schema_migrations (
+  version text primary key,
+  statements text[],
+  name text,
+  inserted_at timestamptz not null default now()
+);
+
+-- ============================================================================
+-- 2. Migración supabase/migrations/053_dinero_clp_escala.sql (verbatim, sin su encuadre begin/commit)
+-- ============================================================================
+-- ============================================================================
+-- 053 — Dinero CLP: normalización de centavos legacy + CHECK de escala en la DB
+-- ============================================================================
+-- RENUMERADA (t_3d7b93c0, 2026-12-01): este archivo era `050_dinero_clp_escala.sql`.
+--   Se movió a 053 porque `050` lo ocupa `050_cookie_consents.sql` (ya en main) y
+--   `052` lo reclama `052_dinero_clp_consolidada.sql` (infra/t_09afbd95, la variante
+--   consolidada de esta misma pila). Mapeo: 050 -> 053, 051 -> 054, 052 -> 055.
+--   El DDL no cambió: sólo el número, las etiquetas de los mensajes y las rutas de
+--   `supabase/verify/`.
 -- Problema verificado (2026-11-28, sonda de SOLO LECTURA sobre el proyecto vivo
 -- `bddpzqayurvhgpllykku` / "supermercado-sf", vía PostgREST OpenAPI + SELECTs):
 --   `products.price`, `order_items.price`, `orders.total|discount|shipping_cost|
@@ -51,15 +195,15 @@
 --     otro hallazgo, también a seguimiento.
 --
 -- Orden/prerrequisito:
---   - Ninguna migración previa (050 > 049). Independiente de 042..049.
+--   - Ninguna migración previa (053 > 052). Independiente de 042..052.
 --   - Aplicar en la MISMA ventana de despliegue que f913812, nunca mucho antes:
 --     con el código viejo (pre-f913812) un formulario que mande centavos
 --     recibiría 23514 -> 500 en vez del 400 actual.
---   - Con drift presente: correr 050 (con opt-in) ANTES de desplegar el código,
+--   - Con drift presente: correr 053 (con opt-in) ANTES de desplegar el código,
 --     porque el código endurecido devuelve 400 al leer un precio fraccionario
 --     del catálogo.
 --
--- Rollback: supabase/rollbacks/050_dinero_clp_escala.down.sql
+-- Rollback: supabase/rollbacks/053_dinero_clp_escala.down.sql
 --   Dropea los 9 CHECK. El redondeo de datos NO es reversible (por eso el
 --   respaldo previo es obligatorio, DEPLOY.md §7).
 -- ============================================================================
@@ -67,7 +211,6 @@
 -- Lista única de columnas objetivo. Se repite en los DO con un CTE `values`
 -- para que cada bloque sea autónomo (un DO no ve variables de otro).
 
-begin;
 
 -- ----------------------------------------------------------------------------
 -- 1. PREFLIGHT: columnas presentes + dependencias (vistas / generadas)
@@ -107,7 +250,7 @@ begin
 
   if v_faltantes is not null then
     raise exception
-      'MIGRACIÓN 050 ABORTADA: columnas de dinero ausentes en el catálogo: %. Revisar el esquema vivo antes de aplicar (no se tocó nada).',
+      'MIGRACIÓN 053 ABORTADA: columnas de dinero ausentes en el catálogo: %. Revisar el esquema vivo antes de aplicar (no se tocó nada).',
       v_faltantes;
   end if;
 
@@ -155,7 +298,7 @@ begin
     -- Informativo: un CHECK no rompe vistas ni columnas generadas (eso sólo
     -- pasa con ALTER COLUMN TYPE). Se reporta para que quede en el log del
     -- SQL Editor, pero NO bloquea la migración.
-    raise warning '050: objetos que leen las columnas de dinero (no bloquean un CHECK): %', v_deps;
+    raise warning '053: objetos que leen las columnas de dinero (no bloquean un CHECK): %', v_deps;
   end if;
 
   select count(*) into v_n
@@ -207,12 +350,12 @@ begin
   -- Negativos y fuera de tope no tienen corrección automática defendible.
   if v_negativos <> '' then
     raise exception
-      'MIGRACIÓN 050 ABORTADA: montos negativos persistidos (%). Ningún redondeo arregla eso: corregir el dato a mano (y documentar el ajuste) antes de re-aplicar.',
+      'MIGRACIÓN 053 ABORTADA: montos negativos persistidos (%). Ningún redondeo arregla eso: corregir el dato a mano (y documentar el ajuste) antes de re-aplicar.',
       v_negativos;
   end if;
   if v_topeados <> '' then
     raise exception
-      'MIGRACIÓN 050 ABORTADA: montos por encima de 9.999.999.999 (%). Fuera del contrato MontoType del SII: revisar esas filas antes de re-aplicar.',
+      'MIGRACIÓN 053 ABORTADA: montos por encima de 9.999.999.999 (%). Fuera del contrato MontoType del SII: revisar esas filas antes de re-aplicar.',
       v_topeados;
   end if;
 
@@ -223,7 +366,7 @@ begin
 
   if lower(v_forzar) <> 'on' then
     raise exception
-      'MIGRACIÓN 050 ABORTADA: hay drift con centavos (%). No se redondea nada sin autorización del dueño: la diferencia cambia totales de ventas y arqueos ya cerrados. Para normalizar con round() (half-up) y continuar, ejecutar en la MISMA transacción: select set_config(''yahpos.dinero_normalizar'', ''on'', true); y re-aplicar. Respaldo obligatorio antes (DEPLOY.md §7).',
+      'MIGRACIÓN 053 ABORTADA: hay drift con centavos (%). No se redondea nada sin autorización del dueño: la diferencia cambia totales de ventas y arqueos ya cerrados. Para normalizar con round() (half-up) y continuar, ejecutar en la MISMA transacción: select set_config(''yahpos.dinero_normalizar'', ''on'', true); y re-aplicar. Respaldo obligatorio antes (DEPLOY.md §7).',
       v_centavos;
   end if;
 
@@ -334,14 +477,14 @@ begin
          and contype = 'c'
          and convalidated
     ) then
-      raise exception 'POST 050 FALLÓ: falta el CHECK validado chk_%s_%s_clp', c.tabla, c.columna;
+      raise exception 'POST 053 FALLÓ: falta el CHECK validado chk_%s_%s_clp', c.tabla, c.columna;
     end if;
 
     execute format(
       'select count(*) from public.%I where %I is not null and %I <> trunc(%I)',
       c.tabla, c.columna, c.columna, c.columna) into v_frac;
     if v_frac > 0 then
-      raise exception 'POST 050 FALLÓ: quedan % fila(s) con centavos en public.%.%', v_frac, c.tabla, c.columna;
+      raise exception 'POST 053 FALLÓ: quedan % fila(s) con centavos en public.%.%', v_frac, c.tabla, c.columna;
     end if;
     v_n := v_n + 1;
   end loop;
@@ -349,6 +492,106 @@ begin
   raise notice 'POST OK: % CHECK CLP validados, 0 filas con centavos', v_n;
 end
 $$;
+
+-- Refrescar el cache de esquema de PostgREST (Supabase) tras el DDL.
+notify pgrst, 'reload schema';
+
+
+
+-- ============================================================================
+-- 3. Registro de la versión 053 (condicionado a las post-condiciones)
+-- ============================================================================
+insert into supabase_migrations.schema_migrations (version, name, statements)
+select '053', 'dinero_clp_escala', array['053_dinero_clp_escala.sql']
+ where (
+   select count(*) from pg_constraint
+    where conrelid in ('public.products'::regclass, 'public.order_items'::regclass,
+                       'public.orders'::regclass, 'public.payments'::regclass,
+                       'public.cash_movements'::regclass)
+      and contype = 'c' and convalidated and conname like 'chk\_%\_clp'
+ ) = 9
+on conflict (version) do nothing;
+
+do $bundle053$
+begin
+  if not exists (select 1 from supabase_migrations.schema_migrations where version = '053') then
+    raise exception 'BUNDLE 053: no están las 9 CHECK validadas; versión NO registrada y transacción revertida.';
+  end if;
+  raise notice 'BUNDLE 053: versión 053 registrada';
+end
+$bundle053$;
+
+-- ============================================================================
+-- 4. VERIFICACIÓN POST (sólo lectura) — todas las filas deben dar 0/0/0
+-- ============================================================================
+select 'products.price' as columna,
+       count(*)                                          as filas,
+       count(*) filter (where price is not null and price <> trunc(price)) as con_centavos,
+       count(*) filter (where price < 0)                  as negativos,
+       count(*) filter (where price > 9999999999)         as fuera_de_tope
+  from public.products
+union all
+select 'order_items.price' as columna,
+       count(*)                                          as filas,
+       count(*) filter (where price is not null and price <> trunc(price)) as con_centavos,
+       count(*) filter (where price < 0)                  as negativos,
+       count(*) filter (where price > 9999999999)         as fuera_de_tope
+  from public.order_items
+union all
+select 'orders.total' as columna,
+       count(*)                                          as filas,
+       count(*) filter (where total is not null and total <> trunc(total)) as con_centavos,
+       count(*) filter (where total < 0)                  as negativos,
+       count(*) filter (where total > 9999999999)         as fuera_de_tope
+  from public.orders
+union all
+select 'orders.discount' as columna,
+       count(*)                                          as filas,
+       count(*) filter (where discount is not null and discount <> trunc(discount)) as con_centavos,
+       count(*) filter (where discount < 0)                  as negativos,
+       count(*) filter (where discount > 9999999999)         as fuera_de_tope
+  from public.orders
+union all
+select 'orders.shipping_cost' as columna,
+       count(*)                                          as filas,
+       count(*) filter (where shipping_cost is not null and shipping_cost <> trunc(shipping_cost)) as con_centavos,
+       count(*) filter (where shipping_cost < 0)                  as negativos,
+       count(*) filter (where shipping_cost > 9999999999)         as fuera_de_tope
+  from public.orders
+union all
+select 'orders.service_fee' as columna,
+       count(*)                                          as filas,
+       count(*) filter (where service_fee is not null and service_fee <> trunc(service_fee)) as con_centavos,
+       count(*) filter (where service_fee < 0)                  as negativos,
+       count(*) filter (where service_fee > 9999999999)         as fuera_de_tope
+  from public.orders
+union all
+select 'orders.picker_incentive' as columna,
+       count(*)                                          as filas,
+       count(*) filter (where picker_incentive is not null and picker_incentive <> trunc(picker_incentive)) as con_centavos,
+       count(*) filter (where picker_incentive < 0)                  as negativos,
+       count(*) filter (where picker_incentive > 9999999999)         as fuera_de_tope
+  from public.orders
+union all
+select 'payments.amount' as columna,
+       count(*)                                          as filas,
+       count(*) filter (where amount is not null and amount <> trunc(amount)) as con_centavos,
+       count(*) filter (where amount < 0)                  as negativos,
+       count(*) filter (where amount > 9999999999)         as fuera_de_tope
+  from public.payments
+union all
+select 'cash_movements.amount' as columna,
+       count(*)                                          as filas,
+       count(*) filter (where amount is not null and amount <> trunc(amount)) as con_centavos,
+       count(*) filter (where amount < 0)                  as negativos,
+       count(*) filter (where amount > 9999999999)         as fuera_de_tope
+  from public.cash_movements
+order by columna;
+
+select conname as check_validado, conrelid::regclass::text as tabla
+  from pg_constraint
+ where contype = 'c' and convalidated and conname like 'chk\_%\_clp'
+ order by 2, 1;
 
 -- Refrescar el cache de esquema de PostgREST (Supabase) tras el DDL.
 notify pgrst, 'reload schema';
