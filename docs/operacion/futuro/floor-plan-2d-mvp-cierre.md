@@ -1,0 +1,117 @@
+# Cierre del MVP — Editor 2D de planos de sala de ventas
+
+**Fecha:** 2026-12-01 · **Tarjeta raíz:** `t_9a2f034d` · **Rama de integración:** `merge/floorplan-mvp`
+**Base:** `4402e58` (`frontend/t_3220a53e`) · **HEAD:** punta de `merge/floorplan-mvp` (incluye este documento)
+
+Este documento cierra la iniciativa: dice qué quedó construido, dónde vive cada pieza, qué se verificó de verdad, qué
+decidió el dueño y qué queda pendiente. **No se aplicó ninguna migración ni hubo deploy**: todo el DDL se probó en
+PostgreSQL 18 embebido y el editor en un navegador local con la API mockeada.
+
+---
+
+## 1. Estado
+
+| Pieza | Dónde | Estado |
+|---|---|---|
+| Contrato (layout JSONB en cm, zod, DDL/RLS/RPC, API) | `docs/operacion/futuro/floor-plan-2d-mvp-spec.md` (1.336 líneas) | Cerrado y versionado; decisiones del dueño ratificadas (§9) |
+| Geometría pura en cm | `src/lib/floorplan/{types,constants,geometry,index}.ts` + `geometry.test.ts` (64 tests, cobertura 100 %) | Entregado (`a9619e3`) |
+| Editor Konva + zustand | `src/components/floorplan/*`, ruta `/admin/planos/[planId]` con `next/dynamic ssr:false` | Entregado (`7f70c8a`); verificado en navegador real |
+| Persistencia por sucursal | `/api/floor-plans` (lista, alta, GET/PATCH/DELETE, publish), adapter, estados 403/409/422/413 | Entregado (`b3425b3`); round-trip byte a byte verificado |
+| Publicar (draft → published) | `publishPlan` en el adapter, `planStatus`/`markPublished`, botón con confirmación y badge | Entregado (`e50df91`) |
+| Migración `057_store_floor_plans` | `supabase/migrations/057_store_floor_plans.sql` + rollback + lab `supabase/verify/057/` | Entregada y probada (`0140cce` + D-02); **no aplicada** |
+| Verificación QA | `docs/operacion/verificacion-floor-plan-mvp.md` | APROBADO CON OBSERVACIONES; B-01 corregido en el cierre |
+
+La rama de integración acumula **44 archivos, +9.280 / −1 líneas** sobre `4402e58` y contiene las diez commits de la
+iniciativa:
+
+```
+a707eaf docs(floorplan): ratifica las 6 decisiones del dueno y actualiza ADR-014/ADR-015
+4b06cea feat(floorplan): D-02 owner/admin editan — RLS 057, RPC publish y API (lab 96/96)
+6e01d1c fix(floorplan): el aviso de reubicacion al soltar es alcanzable (B-01 de t_52e75b29)
+3faa9dd docs(floorplan): versiona el spec del MVP y el review de origen (t_512b3341)
+7235925 docs(qa): verificacion del MVP de planos 2D — gates, RLS 40/40 y smoke 34/34 (t_52e75b29)
+0c9edec chore(floorplan): integra migracion 057 y lab RLS de backend/t_479f0a46
+e50df91 feat(floorplan): publicar plano desde el editor con badge, 409 y 422 (t_c9d43134)
+b3425b3 feat(floorplan): persistencia por sucursal con RLS y versionado optimista (t_a936873e)
+7f70c8a feat(floorplan): editor konva + zustand con grilla, drag y export PNG (t_3f04967a)
+a9619e3 feat(floorplan): módulo de geometría en cm con snap, rotación, resize y colisión (t_af81bd1e)
+```
+
+## 2. Decisiones del dueño (2026-12-01) y qué cambió
+
+| ID | Respuesta | Efecto en el código |
+|---|---|---|
+| D-01 | Plano por **tienda y sucursal** (`store` = negocio, `branch` = local físico) | Sin cambios: `branch_id NOT NULL`, FK compuesta `(branch_id, store_id)` y único parcial por sucursal ya lo implementaban |
+| D-02 | **`owner` y `admin` editan; los trabajadores solo ven** | **Cambio aplicado en este cierre**: policy de escritura de 057, guard de la RPC `publish_store_floor_plan` y `FLOOR_PLAN_WRITE_ROLES`. `manager` (encargado de turno) pasa a solo lectura; `developer` se mantiene por el bypass de plataforma de `has_store_role` (soporte, no staff). Registrado en ADR-015 |
+| D-03 | **Borrador + publicado** | Sin cambios: `status`, índice único parcial, RPC atómica y botón Publicar ya existían |
+| D-04 | **No** importar imagen/PDF en el MVP | Sin cambios (Fase B) |
+| D-05 | **PNG + PDF recomendado**, JSON interno | PNG ya entregado (2×, sin grilla ni selección). **PDF queda pendiente** (tarjeta `t_f3cb7620`, en triage) |
+| D-06 | **Sin plantillas por rubro**; opcional duplicar plano entre sucursales | Sin cambios; el catálogo de 6 tipos con tamaños default sí existe. Duplicar queda como mejora opcional |
+
+ADR-014 (centímetros + AABB sin swap) pasó de **PROPUESTA** a **ACEPTADA**; ADR-015 registra la matriz de edición. Ambos
+en `docs/arquitectura/DECISIONES.md`.
+
+## 3. Verificación real (no declarativa)
+
+En la rama de integración, con el árbol commiteado:
+
+| Gate | Resultado |
+|---|---|
+| `npx tsc --noEmit` | exit 0, 0 errores |
+| `npx eslint "src/**/*.{ts,tsx}"` | exit 0, 0 errores (solo el warning de `.eslintignore` deprecado) |
+| `npx jest` | **58 suites / 561 tests PASS** (incluye los 23 tests nuevos de `access.test.ts`, el caso `manager` en la API y los dos de B-01) |
+| `npx next build --webpack` | exit 0 con env dummy (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_ROOT_ORIGIN`) |
+| Lab RLS `node supabase/verify/057/run_local.mjs` | **96/96 PASS, 0 FAIL** (93 del backend + 3 nuevos: `manager` lee, no escribe y no publica) |
+
+Evidencia de las tarjetas hijas que este cierre reutiliza (no repetida aquí):
+
+- **QA `t_52e75b29`**: gates en clon limpio de `frontend/t_a936873e` (Jest 530/530, build exit 0), lab RLS propio 40/40
+  y smoke real en Chromium **34/34** (crear por click y drag&drop, mover con snap, rotar ×4, 8 handles, solape
+  marcado/rechazado, zoom/pan, PNG 2044×1494 sin grilla ni selección, guardar→recargar con PATCH byte-idéntico, 0
+  errores de consola). Checklist en `docs/operacion/verificacion-floor-plan-mvp.md`.
+- **Editor `t_3f04967a`**: verificación en navegador de mover, resize, rotar, solape y export PNG.
+- **Persistencia `t_a936873e`**: round-trip guardar→recargar con `expected_version`, 403/409 visibles y lista de planos.
+- **Publicar `t_c9d43134`**: badge Borrador→Publicado sin recargar, 409 con "Recargar plano", 403 y 422 visibles.
+
+Limitación declarada: el smoke usa `/api/floor-plans` mockeado; **no se probó la API real contra un Postgres real**
+(no hay Supabase local en el repo). El DDL/RPC sí se probaron en PostgreSQL 18 embebido.
+
+## 4. Cómo probarlo localmente
+
+```bash
+git checkout merge/floorplan-mvp
+npm ci
+# 1) migración local (NO en staging/producción): aplicar supabase/migrations/057_store_floor_plans.sql
+#    con el preflight de supabase/verify/057/NOTAS_EJECUCION.md; el rollback está en supabase/rollbacks/
+# 2) editor
+npm run dev -- --webpack
+#    /admin/planos            -> lista por sucursal, crear plano
+#    /admin/planos/<planId>   -> editor: grilla 10 cm, drag desde catálogo, mover, rotar (R), 8 handles, PNG, Guardar, Publicar
+```
+
+El editor requiere sesión con rol `owner` o `admin` para escribir; con `manager`/`cashier`/`warehouse` abre en solo
+lectura y la API responde 403 al intentar guardar o publicar.
+
+## 5. Lo que queda pendiente (no bloquea el MVP)
+
+| Pendiente | Origen | Nota |
+|---|---|---|
+| Exportar **PDF** | D-05 del dueño | Tarjeta hija creada al cerrar; PNG ya funciona |
+| Duplicar un plano entre sucursales del mismo dueño (opcional) | D-06 | Sin tarjeta: mejora futura, requiere decidir si duplica borrador o copia inmutable |
+| E2E con API real + Postgres real | O-04 de QA | Requiere Supabase local o un entorno efímero; el lab RLS cubre la DB por separado |
+| Paleta de fixtures distinta de §2.7 | O-03 de QA | La regla de paleta del frontend prohíbe sky/cyan/violet; se mantiene brand/magenta/teal/slate/tan |
+| Contador de bytes de `metadata` mide caracteres | O-02 de QA | Fiel al zod de §2.9; si se quiere byte real, cambiar contrato (versión 2) |
+| **Aplicar la migración 057** en un entorno real | Autorización del dueño | No se aplicó en staging ni producción; el número 057 evita colisión con 053–056 |
+
+Fuera de alcance por decisión: 3D, planograma frontal, auditoría por cámara/IA y colaboración en tiempo real.
+
+## 6. Cómo integrar
+
+La rama `merge/floorplan-mvp` es lineal, está pusheada y no contiene código de otras tarjetas. Para llevarla a `main`:
+
+1. Revisar el diff (`git diff 4402e58..merge/floorplan-mvp --stat`).
+2. Merge normal (no hay merges intermedios ni conflictos esperados con `main` por la numeración 057 acordada en ADR-003).
+3. La migración 057 se aplica **después**, con autorización explícita y el runbook de
+   `supabase/verify/057/NOTAS_EJECUCION.md` (preflight fail-closed, rollback idempotente).
+
+Nada de esto se ejecutó en este cierre.
