@@ -129,7 +129,7 @@ const PlatformHeader = () => {
               href="/login" 
               className="w-full py-6 bg-brand-primary text-white text-center text-2xl font-black rounded-[2rem] shadow-2xl shadow-brand-primary/20 mt-4"
             >
-              Empezar Gratis
+              Empezar
             </Link>
           </div>
         </div>

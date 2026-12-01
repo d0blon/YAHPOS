@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { LegalTable } from '@/components/legal/LegalTable'
+import { CookiePreferencesLink } from '@/components/consent/CookiePreferencesLink'
 
 export const metadata: Metadata = {
   title: 'Política de Cookies y Tecnologías Similares | YAHPOS!',
@@ -627,6 +628,10 @@ export default function PoliticaDeCookiesPage() {
               consentimiento previo: sin ellas no hay inicio de sesión ni carrito. Las preferencias
               se activan por una acción explícita del usuario, no por defecto.
             </p>
+            <CookiePreferencesLink
+              label="Revisar mis preferencias de cookies"
+              className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface-150 px-4 py-2 text-xs font-black uppercase tracking-widest text-foreground transition-colors hover:bg-surface-200"
+            />
             <p className="leading-relaxed text-gray-600 dark:text-gray-400">
               Si en el futuro se incorpora almacenamiento no esencial, el proveedor se compromete a:
             </p>

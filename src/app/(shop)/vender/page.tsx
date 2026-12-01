@@ -14,13 +14,13 @@ export default function SalesLanding() {
             <div className="w-full lg:w-1/2 px-4 mb-12 lg:mb-0">
               <div className="max-w-lg">
                 <span className="inline-block py-1 px-3 mb-4 text-xs font-semibold tracking-widest text-brand-accent-600 uppercase bg-brand-accent-50 rounded-full">
-                  Lanzamiento Especial Chiloé
+                  Comercio local · Chiloé
                 </span>
                 <h1 className="text-5xl lg:text-6xl font-bold mb-6">
                   Lleva tu negocio al <span className="text-brand-accent-600">siguiente nivel</span> con YAHPOS!
                 </h1>
                 <p className="text-xl text-slate-600 mb-10">
-                  El sistema de ventas más rápido, moderno e independiente de la Patagonia. Boletas electrónicas ilimitadas sin pagar de más.
+                  El sistema de ventas moderno e independiente de la Patagonia. Boletas electrónicas sin cobro por documento.
                 </p>
                 <div className="flex flex-col sm:flex-row gap-4">
                   <Link 
@@ -43,12 +43,11 @@ export default function SalesLanding() {
                {/* Aquí irá una imagen hermosa del POS */}
                <div className="relative mx-auto max-w-md lg:max-w-none">
                   <div className="bg-brand-accent-600 rounded-3xl p-8 text-white shadow-2xl transform rotate-2">
-                    <h3 className="text-2xl font-bold mb-4">Oferta de Lanzamiento</h3>
-                    <p className="text-4xl font-black mb-2">50% OFF</p>
-                    <p className="text-lg mb-6">En costo de instalación</p>
+                    <h3 className="text-2xl font-bold mb-4">Plan Emprendedor</h3>
+                    <p className="text-lg mb-6">Caja, inventario y boletas en un solo lugar.</p>
                     <hr className="border-brand-accent-400 mb-6" />
-                    <p className="text-xl font-bold">+ 1er MES GRATIS</p>
-                    <p className="text-sm opacity-80 mt-2">*Válido para Castro y alrededores</p>
+                    <p className="text-xl font-bold">Sin cobro por documento</p>
+                    <p className="text-sm opacity-80 mt-2">*Precio y condiciones vigentes se confirman al contratar.</p>
                   </div>
                </div>
             </div>
@@ -67,8 +66,8 @@ export default function SalesLanding() {
             {[ 
               { title: 'Boletas Ilimitadas', desc: 'No cobramos por documento. Emite todas las boletas que necesites sin pagar extra.', icon: Zap },
               { title: 'Independencia Total', desc: 'Sin intermediarios: tú eres el dueño de tu facturación.', icon: ShieldCheck },
-              { title: 'Fácil de Usar', desc: 'Capacitamos a tu personal en 15 minutos. Interfaz intuitiva y moderna.', icon: CheckCircle2 },
-              { title: 'Soporte Local', desc: 'Estamos en Chiloé. Soporte rápido y en tu mismo idioma.', icon: Rocket },
+              { title: 'Fácil de Usar', desc: 'Interfaz intuitiva y moderna, pensada para el ritmo de la caja.', icon: CheckCircle2 },
+              { title: 'Soporte Local', desc: 'Estamos en Chiloé. Atención en tu mismo idioma.', icon: Rocket },
             ].map((f, i) => (
               <div key={i} className="w-full md:w-1/2 lg:w-1/4 px-4 mb-8">
                 <div className="p-8 bg-slate-50 rounded-2xl h-full">

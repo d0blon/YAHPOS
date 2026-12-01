@@ -134,7 +134,7 @@ const PlatformLanding = () => {
     },
     {
       title: 'E-commerce Multi-tenant',
-      desc: 'Tu tienda online lista en minutos con subdominio propio y pasarela de pagos.',
+      desc: 'Tu tienda online con subdominio gestionado por YAHPOS! y pasarela de pagos.',
       icon: Globe,
       color: 'yellow'
     },
@@ -146,7 +146,7 @@ const PlatformLanding = () => {
     },
     {
       title: 'Gestión de Inventario',
-      desc: 'Control total de stock, proveedores y alertas de reposición inteligente.',
+      desc: 'Stock por sucursal, umbrales de reposición y alertas de stock mínimo.',
       icon: BarChart3,
       color: 'purple'
     },
@@ -158,7 +158,7 @@ const PlatformLanding = () => {
     },
     {
       title: 'Soporte Austral',
-      desc: 'Atención personalizada y local para las necesidades únicas del comercio en el sur.',
+      desc: 'Acompañamiento local para las necesidades del comercio en el sur.',
       icon: Zap,
       color: 'blue'
     }

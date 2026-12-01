@@ -29,7 +29,10 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: "YAHPOS! | Punto de Venta Inteligente",
-  description: "El sistema de punto de venta más rápido y premium de Chile. Gestión total, integración SII y diseño de vanguardia.",
+  description: "Punto de venta y gestión de comercio para Chile: caja, inventario, e-commerce y facturación electrónica.",
+  // Sitio no indexable mientras siga en desarrollo. Para abrirlo al lanzamiento,
+  // definir la estrategia de indexación (p. ej. `src/app/robots.ts`) y cambiar acá.
+  robots: { index: false, follow: false },
   icons: {
     icon: [
       { url: "/logos/yahpos_logo_square_master_32.png", sizes: "32x32", type: "image/png" },
@@ -51,6 +54,7 @@ import AppProviders from "@/providers/AppProviders";
 import { ThemeProvider } from "@/providers/ThemeProvider";
 import { SessionSync } from "@/components/auth/SessionSync";
 import { PwaManager } from "@/components/pos/PwaManager";
+import { DevelopmentBanner } from "@/components/layout/DevelopmentBanner";
 import { headers } from "next/headers";
 
 export default async function RootLayout({
@@ -87,6 +91,7 @@ export default async function RootLayout({
           <Toaster position="bottom-right" richColors />
         </ThemeProvider>
         <PwaManager storeId={storeId} />
+        <DevelopmentBanner />
       </body>
     </html>
   );

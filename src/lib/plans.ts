@@ -83,7 +83,7 @@ export const PLATFORM_PLANS: readonly PlatformPlan[] = [
     features: [
       'Todo en Archipiélago',
       'Multi-sucursal',
-      'API de Integración',
+      'API de inventario',
       'Soporte prioritario',
       'Usuarios Ilimitados',
     ],

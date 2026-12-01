@@ -681,7 +681,7 @@ function ProductCardSuper({ product, variant }: { product: Product; variant?: 'o
 
 export const metadata = {
   title: 'YAHPOS! — Smart Commerce & Online Store',
-  description: 'Gestiona tu negocio y compra online con la plataforma líder en la Patagonia. Envíos a domicilio y POS integrado.',
+  description: 'Gestiona tu negocio y compra online con la plataforma de comercio para la Patagonia. Envíos a domicilio y POS integrado.',
 }
 
 interface DbProduct {

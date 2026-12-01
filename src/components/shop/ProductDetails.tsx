@@ -277,9 +277,9 @@ export default function ProductDetails({ product, relatedProducts }: ProductDeta
               {/* Guarantees Grid */}
               <div className="grid grid-cols-3 gap-6 hero-reveal">
                  {[
-                   { icon: Truck, label: "Envío Prioritario", sub: "24-48 Horas" },
-                   { icon: ShieldCheck, label: "Garantía Total", sub: "Calidad Elite" },
-                   { icon: RotateCcw, label: "Devolución", sub: "30 Días" }
+                   { icon: Truck, label: "Despacho", sub: "Según método elegido" },
+                   { icon: ShieldCheck, label: "Garantía legal", sub: "Ley 19.496" },
+                   { icon: RotateCcw, label: "Devolución", sub: "Según Ley 19.496" }
                  ].map((item, i) => (
                    <div key={i} className="info-card flex flex-col items-center text-center gap-3 group">
                       <div className="w-14 h-14 rounded-2xl bg-brand-accent-600/10 border border-brand-accent-500/20 flex items-center justify-center text-brand-accent-400 group-hover:bg-brand-accent-600 group-hover:text-white transition-all duration-500">
