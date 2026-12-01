@@ -4,7 +4,7 @@ import React from 'react'
 import Link from 'next/link'
 import {
   Settings, Monitor, LogOut, HardHat, Terminal, FileText, Store, LayoutDashboard, Package, Users, ShoppingCart, TrendingUp, PaintBucket,
-  MessageSquare, Megaphone, Share2, ShieldCheck, Plug, HelpCircle
+  MessageSquare, Megaphone, Share2, ShieldCheck, Plug, HelpCircle, LayoutGrid
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { roleLabel } from '@/lib/constants/roles'
@@ -35,6 +35,7 @@ const ROUTE_PERMISSIONS: Record<string, string[]> = {
   '/admin/branding':      ['developer', 'owner', 'admin'],
   '/admin/facturacion':   ['developer', 'owner', 'admin'],
   '/admin/sucursales':    ['developer', 'owner', 'admin'],
+  '/admin/planos':        ['developer', 'owner', 'admin', 'manager'],
   '/admin/cajas':         ['developer', 'owner', 'admin', 'manager'],
   '/admin/mensajes':      ['developer', 'owner', 'admin'],
   '/admin/campanas':      ['developer', 'owner', 'admin'],
@@ -71,6 +72,7 @@ const sidebarSections: SidebarSection[] = [
     links: [
       { href: '/admin/cajas',         label: 'Cajas / POS', icon: Monitor },
       { href: '/admin/sucursales',    label: 'Sucursales',  icon: Store },
+      { href: '/admin/planos',        label: 'Planos de sala', icon: LayoutGrid },
     ],
   },
   {
