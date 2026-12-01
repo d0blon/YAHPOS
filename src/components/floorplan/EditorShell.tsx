@@ -22,8 +22,9 @@ import { Button } from '@/components/ui/button'
 import { FixtureSidebar } from './FixtureSidebar'
 import { FloorPlanCanvas, type FloorPlanCanvasRef } from './FloorPlanCanvas'
 import { Inspector } from './Inspector'
-import { downloadBlob, downloadUrl, planExportFileName, withExportStage } from './planExport'
-import { renderFloorPlanPdfFromStage } from './planPdf'
+import { downloadBlob, downloadUrl, withExportStage } from './planExport'
+import { planExportFileName } from './planRender'
+import { floorPlanPdfFileName, renderFloorPlanPdf } from './planRenderPdf'
 import { StatusBar } from './StatusBar'
 import { Toolbar } from './Toolbar'
 
@@ -171,7 +172,7 @@ export function EditorShell({ planId, persistence, onReloadPlan }: EditorShellPr
     try {
       // §6.6: sin grilla ni selección; `withExportStage` restaura capas y cámara siempre.
       const dataUrl = await withExportStage(stage, () => stage.toDataURL({ pixelRatio: 2 }))
-      downloadUrl(dataUrl, planExportFileName(branchName, 'png'))
+      downloadUrl(dataUrl, planExportFileName({ sucursal: branchName, ext: 'png' }))
       toast.success('PNG exportado')
     } catch {
       toast.error('No se pudo exportar el PNG. Intenta de nuevo.')
@@ -179,19 +180,21 @@ export function EditorShell({ planId, persistence, onReloadPlan }: EditorShellPr
   }, [branchName])
 
   const handleExportPdf = useCallback(async () => {
-    const stage = stageRef.current
-    if (!stage || exportingPdf) return
+    if (exportingPdf) return
 
     setExportingPdf(true)
     try {
-      const { room } = useFloorPlanStore.getState()
-      // El PDF es un documento: el local va completo aunque ya entre en el viewport.
-      const blob = await withExportStage(
-        stage,
-        () => renderFloorPlanPdfFromStage({ stage, room, branchName, planName }),
-        { alwaysFit: true },
-      )
-      downloadBlob(blob, planExportFileName(branchName, 'pdf'))
+      // Un frame para que el botón muestre el estado de carga antes del trabajo síncrono.
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+
+      const { room, fixtures } = useFloorPlanStore.getState()
+      // El generador es vectorial y puro (D-05): dibuja desde los cm del layout, así que
+      // no necesita el Stage, ni ocultar capas, ni tocar la cámara.
+      const blob = renderFloorPlanPdf({
+        plan: { nombre: planName, room, fixtures },
+        sucursal: branchName,
+      })
+      downloadBlob(blob, floorPlanPdfFileName({ sucursal: branchName }))
       toast.success('PDF exportado')
     } catch {
       toast.error('No se pudo generar el PDF. Intenta de nuevo.')

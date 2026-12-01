@@ -1,10 +1,10 @@
 /**
- * Piezas compartidas por la exportación del plano (PNG §6.6 y PDF D-05).
+ * Envoltorio de la exportación del plano (§6.6).
  *
- * Exportar es una operación de **solo lectura**: nunca toca el layout, solo la cámara
- * y la visibilidad de las capas auxiliares (grilla y selección), y ambas cosas se
- * restauran siempre en `finally`. Centralizarlo acá evita que PNG y PDF se
- * desincronicen en el nombre del archivo o en el encuadre.
+ * El nombre/fecha del archivo y el dibujo del PDF viven donde corresponde:
+ * `planRender.ts` (`planExportFileName`, `exportDateStamp`) y `planRenderPdf.ts`
+ * (`renderFloorPlanPdf`). Acá queda solo lo que necesita el `Stage` de Konva: ocultar
+ * grilla y selección, encuadrar el local sin romper la vista y disparar la descarga.
  */
 import type { Stage as KonvaStage } from 'konva/lib/Stage'
 
@@ -12,79 +12,12 @@ import { MAX_ZOOM, MIN_ZOOM, useFloorPlanStore } from '@/lib/floorplan/store'
 
 import { cmToPx } from './planRender'
 
-export type PlanExportFormat = 'png' | 'pdf'
-
 /** Aire alrededor del local al encuadrar: el mismo que usa `fitToView`. */
 const EXPORT_PADDING_PX = 32
-
-export interface StageRect {
-  x: number
-  y: number
-  width: number
-  height: number
-}
 
 export interface ExportCamera {
   zoom: number
   pan: { x: number; y: number }
-}
-
-/**
- * `plano-<sucursal>-<YYYYMMDD>.<ext>`: única fuente del nombre descargado.
- * El PNG y el PDF comparten slug y estampa para que dos exportaciones del mismo día
- * del mismo local solo se distingan por la extensión.
- */
-export function planExportFileName(
-  branchName: string,
-  format: PlanExportFormat,
-  now: Date = new Date(),
-): string {
-  return `plano-${slugifyBranch(branchName)}-${stampDate(now)}.${format}`
-}
-
-/** Minúsculas sin acentos ni símbolos; nunca deja el nombre vacío. */
-export function slugifyBranch(value: string): string {
-  return (
-    value
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '') || 'sucursal'
-  )
-}
-
-/** Estampa compacta de la fecha local: 20261201. */
-export function stampDate(now: Date = new Date()): string {
-  const pad = (value: number) => String(value).padStart(2, '0')
-  return `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`
-}
-
-/**
- * Rectángulo del local en coordenadas del stage. `pan` es el origen del local en px
- * de pantalla (`Group x={pan.x}` en `FloorPlanCanvas`), así que el rect sale directo
- * de la cámara y sirve tanto para recortar la instantánea como para testear el encuadre.
- */
-export function roomRectInStage(
-  room: { ancho_cm: number; alto_cm: number },
-  camera: ExportCamera,
-): StageRect {
-  return {
-    x: camera.pan.x,
-    y: camera.pan.y,
-    width: cmToPx(room.ancho_cm, camera.zoom),
-    height: cmToPx(room.alto_cm, camera.zoom),
-  }
-}
-
-/** Descarga un `Blob` liberando la URL temporal cuando el navegador ya la tomó. */
-export function downloadBlob(blob: Blob, fileName: string): void {
-  const url = URL.createObjectURL(blob)
-  try {
-    downloadUrl(url, fileName)
-  } finally {
-    window.setTimeout(() => URL.revokeObjectURL(url), 0)
-  }
 }
 
 /** Descarga un `data:`/`blob:` URL con `<a download>` (§6.6). */
@@ -98,20 +31,28 @@ export function downloadUrl(url: string, fileName: string): void {
   link.remove()
 }
 
+/** Descarga un `Blob` liberando la URL temporal cuando el navegador ya la tomó. */
+export function downloadBlob(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob)
+  try {
+    downloadUrl(url, fileName)
+  } finally {
+    window.setTimeout(() => URL.revokeObjectURL(url), 0)
+  }
+}
+
 export interface ExportStageOptions {
   /**
-   * PDF: el documento tiene que contener el local **completo**, así que la cámara se
-   * encuadra en el local siempre (aunque ya entre en el viewport) y así la instantánea
-   * sale centrada y con la mayor resolución posible. El PNG conserva su comportamiento
-   * histórico: solo encuadra si el local se salía.
+   * Encuadra el local aunque ya entre en el viewport. El PNG no lo usa: conserva el
+   * comportamiento histórico de solo ajustar si el local se salía.
    */
   alwaysFit?: boolean
 }
 
 /**
- * Prepara el stage para exportar y restaura todo al terminar: oculta grilla y
- * selección (§6.6) y, si hace falta, encuadra el local esperando dos frames a que
- * Konva redibuje. Devuelve lo que produzca `task`.
+ * Prepara el stage para el export PNG y restaura todo al terminar: oculta grilla y
+ * selección (§6.6) y, si hace falta, encuadra el local esperando dos frames a que Konva
+ * redibuje. Devuelve lo que produzca `task`.
  */
 export async function withExportStage<T>(
   stage: KonvaStage,

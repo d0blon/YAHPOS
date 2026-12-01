@@ -1,29 +1,22 @@
 /**
- * Exportación compartida (PNG §6.6 y PDF D-05): nombre de archivo, rectángulo del
- * local en el stage y el envoltorio que limpia/restaura el escenario.
+ * Exportación del plano: helper de nombre compartido por PNG y PDF (§6.6) y el
+ * envoltorio que limpia/restaura el stage para el PNG.
  */
 import type { Stage as KonvaStage } from 'konva/lib/Stage'
 
 import { useFloorPlanStore } from '@/lib/floorplan/store'
 
-import {
-  planExportFileName,
-  roomRectInStage,
-  slugifyBranch,
-  stampDate,
-  withExportStage,
-} from '../planExport'
+import { withExportStage } from '../planExport'
+import { planExportFileName } from '../planRender'
 
 interface FakeStage {
   stage: KonvaStage
   layers: { grid: boolean; selection: boolean }
   batchDraw: jest.Mock
-  setSize: (width: number, height: number) => void
 }
 
 function makeStage(width = 800, height = 600): FakeStage {
   const layers = { grid: true, selection: true }
-  let size = { width, height }
 
   const layerNode = (key: 'grid' | 'selection') => ({
     visible: (next?: boolean) => {
@@ -34,8 +27,8 @@ function makeStage(width = 800, height = 600): FakeStage {
   })
 
   const stage = {
-    width: () => size.width,
-    height: () => size.height,
+    width: () => width,
+    height: () => height,
     findOne: (selector: string) => {
       if (selector === '#grid-layer') return layerNode('grid')
       if (selector === '#selection-layer') return layerNode('selection')
@@ -44,17 +37,15 @@ function makeStage(width = 800, height = 600): FakeStage {
     batchDraw: jest.fn(),
   } as unknown as KonvaStage
 
-  return {
-    stage,
-    layers,
-    batchDraw: (stage as unknown as { batchDraw: jest.Mock }).batchDraw,
-    setSize: (nextWidth, nextHeight) => {
-      size = { width: nextWidth, height: nextHeight }
-    },
-  }
+  return { stage, layers, batchDraw: (stage as unknown as { batchDraw: jest.Mock }).batchDraw }
 }
 
-function setCamera(zoom: number, panX: number, panY: number, room = { ancho_cm: 500, alto_cm: 400 }) {
+function setCamera(
+  zoom: number,
+  panX: number,
+  panY: number,
+  room = { ancho_cm: 500, alto_cm: 400 },
+) {
   useFloorPlanStore.setState({ zoom, pan: { x: panX, y: panY }, room })
 }
 
@@ -69,33 +60,15 @@ beforeAll(() => {
 describe('planExportFileName', () => {
   const fecha = new Date(2026, 11, 1)
 
-  it('arma plano-<sucursal>-<YYYYMMDD>.<ext> igual para PNG y PDF', () => {
-    expect(planExportFileName('Sucursal Ñuñoa Centro', 'png', fecha)).toBe(
+  it('da el mismo nombre al PNG y al PDF, cambiando solo la extensión', () => {
+    const sucursal = 'Sucursal Ñuñoa Centro'
+
+    expect(planExportFileName({ sucursal, fecha, ext: 'png' })).toBe(
       'plano-sucursal-nunoa-centro-20261201.png',
     )
-    expect(planExportFileName('Sucursal Ñuñoa Centro', 'pdf', fecha)).toBe(
+    expect(planExportFileName({ sucursal, fecha, ext: 'pdf' })).toBe(
       'plano-sucursal-nunoa-centro-20261201.pdf',
     )
-  })
-
-  it('cae en "sucursal" cuando el nombre queda vacío', () => {
-    expect(planExportFileName('  ***  ', 'pdf', fecha)).toBe('plano-sucursal-20261201.pdf')
-    expect(slugifyBranch('')).toBe('sucursal')
-  })
-
-  it('estampa la fecha local con ceros a la izquierda', () => {
-    expect(stampDate(new Date(2026, 0, 5))).toBe('20260105')
-  })
-})
-
-describe('roomRectInStage', () => {
-  it('traduce la cámara a un rectángulo en px del stage', () => {
-    expect(roomRectInStage({ ancho_cm: 400, alto_cm: 300 }, { zoom: 2, pan: { x: 10, y: 20 } })).toEqual({
-      x: 10,
-      y: 20,
-      width: 800,
-      height: 600,
-    })
   })
 })
 
@@ -140,7 +113,7 @@ describe('withExportStage', () => {
     expect(after.pan).toEqual({ x: 10, y: 20 })
   })
 
-  it('no mueve la cámara si el local ya entra (PNG histórico)', async () => {
+  it('no mueve la cámara si el local ya entra (comportamiento histórico del PNG)', async () => {
     const { stage } = makeStage(800, 600)
     setCamera(1, 10, 20, { ancho_cm: 300, alto_cm: 200 })
 
@@ -149,26 +122,5 @@ describe('withExportStage', () => {
     const after = useFloorPlanStore.getState()
     expect(after.zoom).toBe(1)
     expect(after.pan).toEqual({ x: 10, y: 20 })
-  })
-
-  it('con alwaysFit encuadra y centra el local aunque ya entre (PDF completo)', async () => {
-    const { stage } = makeStage(800, 600)
-    setCamera(1, 10, 20, { ancho_cm: 300, alto_cm: 200 })
-
-    let cameraDuringTask = { zoom: 0, pan: { x: 0, y: 0 } }
-    await withExportStage(
-      stage,
-      () => {
-        const state = useFloorPlanStore.getState()
-        cameraDuringTask = { zoom: state.zoom, pan: { ...state.pan } }
-      },
-      { alwaysFit: true },
-    )
-
-    // (800-32)/300 = 2.56 y (600-32)/200 = 2.84: manda el ancho.
-    expect(cameraDuringTask.zoom).toBeCloseTo(2.56, 5)
-    expect(cameraDuringTask.pan.x).toBeCloseTo((800 - 300 * 2.56) / 2, 5)
-    expect(cameraDuringTask.pan.y).toBeCloseTo((600 - 200 * 2.56) / 2, 5)
-    expect(useFloorPlanStore.getState().pan).toEqual({ x: 10, y: 20 })
   })
 })
