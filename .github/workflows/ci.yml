@@ -1,11 +1,17 @@
 name: CI
 
-# Se ejecuta en cada push a las ramas estables y en cada pull request.
-# Cualquier paso roto deja el check en rojo: PRs no se mergean sin CI verde
-# (ver docs/operacion/CI.md → branch protection).
+# Se ejecuta en cada push (cualquier rama) y en cada pull request a las ramas
+# estables. Cualquier paso roto deja el check en rojo: PRs no se mergean sin CI
+# verde (ver docs/operacion/CI.md → branch protection).
+#
+# Por qué push en TODAS las ramas y no sólo en main/master (t_3e781c35): un gate
+# que no corre en la rama donde vive el bug no sirve. En este repo el trabajo se
+# hace en ramas `infra/*`, `frontend/*`, etc. que casi nunca tenían un PR abierto,
+# así que el CI no las veía nunca y el trabajo aprobado quedaba sólo en local.
+# `concurrency.cancel-in-progress` cancela los runs obsoletos para no acumular.
 on:
   push:
-    branches: [main, master]
+    branches: ["**"]
   pull_request:
     branches: [main, master]
 
@@ -94,6 +100,22 @@ jobs:
         id: install
         run: npm ci --no-audit --no-fund
 
+      # Gate de imports colgantes (t_3e781c35). Va antes del typecheck para que
+      # el diagnóstico sea explícito: `tsc` diría "Cannot find module", este paso
+      # dice "tracked -> untracked" + el importador y el archivo que falta.
+      # Atrapa el caso que `tsc`/`jest`/`next build` NO ven en local: un archivo
+      # versionado que importa algo que existe en el árbol de trabajo pero nunca
+      # se commiteó (por eso el build sólo rompía en un clon limpio).
+      - name: Gate — imports colgantes (tracked -> untracked)
+        id: dangling-imports
+        run: npm run check:imports
+
+      # Tests del propio gate y del check de publicación de ramas (node --test).
+      # Viven en scripts/**, así que Jest no los recoge.
+      - name: Tests de scripts (node --test)
+        id: scripts-tests
+        run: npm run test:scripts
+
       - name: Typecheck (tsc --noEmit)
         id: typecheck
         run: npm run typecheck
@@ -120,6 +142,8 @@ jobs:
         env:
           OUTCOMES: >-
             install=${{ steps.install.outcome }}
+            dangling-imports=${{ steps.dangling-imports.outcome }}
+            scripts-tests=${{ steps.scripts-tests.outcome }}
             typecheck=${{ steps.typecheck.outcome }}
             test=${{ steps.test.outcome }}
             build=${{ steps.build.outcome }}
@@ -131,6 +155,8 @@ jobs:
             echo "| Paso | Resultado |"
             echo "|---|---|"
             echo "| Install | ${{ steps.install.outcome }} |"
+            echo "| Gate imports colgantes | ${{ steps.dangling-imports.outcome }} |"
+            echo "| Tests de scripts | ${{ steps.scripts-tests.outcome }} |"
             echo "| Typecheck | ${{ steps.typecheck.outcome }} |"
             echo "| Unit tests | ${{ steps.test.outcome }} |"
             echo "| Build | ${{ steps.build.outcome }} |"
