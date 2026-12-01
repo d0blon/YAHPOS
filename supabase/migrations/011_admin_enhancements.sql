@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS public.admin_finances (
 ALTER TABLE public.admin_finances ENABLE ROW LEVEL SECURITY;
 
 -- Solo el dueño del sistema (o desarrolladores) pueden ver/editar finanzas
+DROP POLICY IF EXISTS "Admins can manage finances" ON public.admin_finances;
 CREATE POLICY "Admins can manage finances" ON public.admin_finances
     FOR ALL USING (
         EXISTS (

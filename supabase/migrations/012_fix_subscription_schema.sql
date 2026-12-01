@@ -18,6 +18,10 @@ CREATE TABLE IF NOT EXISTS public.subscription_tiers (
 -- Habilitar RLS para tiers (Lectura pública, Escritura Admin/Developer)
 ALTER TABLE public.subscription_tiers ENABLE ROW LEVEL SECURITY;
 
+-- DROP IF EXISTS antes de cada CREATE POLICY: la migración debe poder re-ejecutarse
+-- (db reset parcial / reparación de drift) sin abortar con 42710.
+DROP POLICY IF EXISTS "Allow public read on subscription tiers" ON public.subscription_tiers;
+
 CREATE POLICY "Allow public read on subscription tiers" 
 ON public.subscription_tiers FOR SELECT USING (true);
 
@@ -36,6 +40,8 @@ CREATE TABLE IF NOT EXISTS public.subscriptions (
 
 -- Habilitar RLS para subscriptions
 ALTER TABLE public.subscriptions ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Stores can see their own subscription" ON public.subscriptions;
 
 CREATE POLICY "Stores can see their own subscription" 
 ON public.subscriptions FOR SELECT 

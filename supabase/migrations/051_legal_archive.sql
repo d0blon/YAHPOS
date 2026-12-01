@@ -919,13 +919,22 @@ alter table public.legal_archive_outbox force row level security;
 alter table public.legal_archive_events enable row level security;
 alter table public.legal_archive_events force row level security;
 
-revoke all on table public.legal_documents from public, anon, authenticated;
-revoke all on table public.legal_archive_outbox from public, anon, authenticated;
-revoke all on table public.legal_archive_events from public, anon, authenticated;
+-- Supabase concede ALL a las tablas NUEVAS de public para anon, authenticated **y
+-- service_role** (alter default privileges for role postgres in schema public). Con
+-- el modelo de default privileges, revocar sólo a public/anon/authenticated deja
+-- UPDATE/DELETE/TRUNCATE en service_role y la post-condición §10.3 aborta la
+-- migración COMPLETA (051 es una sola transacción: no queda tabla ni bucket).
+-- Revocar el ALL de service_role y re-otorgar explícito es el patrón de 050:170-171.
+revoke all on table public.legal_documents from public, anon, authenticated, service_role;
+revoke all on table public.legal_archive_outbox from public, anon, authenticated, service_role;
+revoke all on table public.legal_archive_events from public, anon, authenticated, service_role;
 
--- Sin DELETE en legal_documents: el borrado no existe como operación de la app.
+-- Sin UPDATE/DELETE en legal_documents: el borrado no existe como operación de la app.
 grant select, insert on table public.legal_documents to service_role;
+-- outbox: la cola SÍ muta a propósito (pending → uploaded/failed, reintentos), por eso
+-- conserva select/insert/update/delete. No es una tabla de evidencia.
 grant select, insert, update, delete on table public.legal_archive_outbox to service_role;
+-- events: append-only, igual que legal_documents (la auditoría no se corrige ni se borra).
 grant select, insert on table public.legal_archive_events to service_role;
 
 -- ---------------------------------------------------------------------------
@@ -954,29 +963,59 @@ begin
     end if;
   end loop;
 
-  -- 10.2 anon/authenticated sin ningún privilegio.
+  -- 10.2 anon/authenticated sin ningún privilegio (TRUNCATE incluido: el default
+  -- privilege de Supabase también lo concede, y vaciar la evidencia es un borrado).
   for r in select unnest(array['legal_documents', 'legal_archive_outbox', 'legal_archive_events']) as t
   loop
     if has_table_privilege('anon', 'public.' || r.t, 'select')
        or has_table_privilege('anon', 'public.' || r.t, 'insert')
        or has_table_privilege('anon', 'public.' || r.t, 'update')
        or has_table_privilege('anon', 'public.' || r.t, 'delete')
+       or has_table_privilege('anon', 'public.' || r.t, 'truncate')
        or has_table_privilege('authenticated', 'public.' || r.t, 'select')
        or has_table_privilege('authenticated', 'public.' || r.t, 'insert')
        or has_table_privilege('authenticated', 'public.' || r.t, 'update')
-       or has_table_privilege('authenticated', 'public.' || r.t, 'delete') then
+       or has_table_privilege('authenticated', 'public.' || r.t, 'delete')
+       or has_table_privilege('authenticated', 'public.' || r.t, 'truncate') then
       raise exception '051 POST: anon/authenticated conservan privilegios sobre public.%', r.t;
     end if;
   end loop;
 
-  -- 10.3 service_role: escribe evidencia, no la borra.
+  -- 10.3 service_role: escribe evidencia, no la borra. Se verifica tabla por tabla
+  -- porque el default privilege de Supabase le da ALL a cada tabla nueva; lo que
+  -- hace pasar esta comprobación es el REVOKE ALL explícito de §9 (con sólo
+  -- public/anon/authenticated, service_role conserva UPDATE/DELETE y esto aborta).
   if not has_table_privilege('service_role', 'public.legal_documents', 'insert')
      or not has_table_privilege('service_role', 'public.legal_documents', 'select') then
     raise exception '051 POST: service_role no puede leer/insertar legal_documents';
   end if;
   if has_table_privilege('service_role', 'public.legal_documents', 'update')
-     or has_table_privilege('service_role', 'public.legal_documents', 'delete') then
-    raise exception '051 POST: service_role conserva UPDATE/DELETE sobre legal_documents';
+     or has_table_privilege('service_role', 'public.legal_documents', 'delete')
+     or has_table_privilege('service_role', 'public.legal_documents', 'truncate') then
+    raise exception '051 POST: service_role conserva UPDATE/DELETE/TRUNCATE sobre legal_documents';
+  end if;
+
+  -- legal_archive_events: append-only, misma regla que legal_documents.
+  if not has_table_privilege('service_role', 'public.legal_archive_events', 'insert')
+     or not has_table_privilege('service_role', 'public.legal_archive_events', 'select') then
+    raise exception '051 POST: service_role no puede leer/insertar legal_archive_events';
+  end if;
+  if has_table_privilege('service_role', 'public.legal_archive_events', 'update')
+     or has_table_privilege('service_role', 'public.legal_archive_events', 'delete')
+     or has_table_privilege('service_role', 'public.legal_archive_events', 'truncate') then
+    raise exception '051 POST: service_role conserva UPDATE/DELETE/TRUNCATE sobre legal_archive_events';
+  end if;
+
+  -- legal_archive_outbox: la cola muta a propósito (select/insert/update/delete);
+  -- TRUNCATE no, porque perder la cola es perder escrituras pendientes.
+  if not (has_table_privilege('service_role', 'public.legal_archive_outbox', 'select')
+          and has_table_privilege('service_role', 'public.legal_archive_outbox', 'insert')
+          and has_table_privilege('service_role', 'public.legal_archive_outbox', 'update')
+          and has_table_privilege('service_role', 'public.legal_archive_outbox', 'delete')) then
+    raise exception '051 POST: service_role sin select/insert/update/delete sobre legal_archive_outbox';
+  end if;
+  if has_table_privilege('service_role', 'public.legal_archive_outbox', 'truncate') then
+    raise exception '051 POST: service_role conserva TRUNCATE sobre legal_archive_outbox';
   end if;
 
   -- 10.4 Triggers de inmutabilidad presentes.
