@@ -32,8 +32,9 @@ dueño y tiene un default propuesto para que solo tenga que confirmar.
    un índice único parcial que garantiza **un solo plano publicado por sucursal**, versión optimista y auditoría (§3).
 3. La RLS reutiliza los helpers que ya existen: `public.get_store_id()` (`025:10-18`) y
    `public.has_store_role(text[])` (`043:78-92`). No se inventa un helper nuevo (§4).
-4. Lectura: todo el staff de la tienda activa. Escritura: `owner`/`admin`/`manager` — la misma matriz que ya usan
-   `branches` y el catálogo (`043:566-604`) y el mismo `MANAGEMENT_ROLES` de `src/lib/api-utils.ts:10` (§4.5, §4.8).
+4. Lectura: todo el staff de la tienda activa. Escritura: **`owner`/`admin`** (decisión del dueño D-02, 2026-12-01;
+   `manager`, `cashier` y `warehouse` solo leen). Es una matriz **más estricta** que `MANAGEMENT_ROLES` de
+   `src/lib/api-utils.ts:10`: la feature declara su propia constante `FLOOR_PLAN_WRITE_ROLES` (§4.5, §4.8).
 5. La API es la única puerta de escritura: `withAuth({ roles })` + `parseBody()` + zod en servidor
    (`src/lib/api-utils.ts:41-68`, `src/lib/validations/http.ts:20-35`). El cliente Supabase directo del navegador no
    escribe layouts (§5).
@@ -44,10 +45,11 @@ dueño y tiene un default propuesto para que solo tenga que confirmar.
 8. Tests: **Jest**, no Vitest. `package.json:13` define `"test": "jest"`, no hay `vitest` en dependencias y
    `jest.config.ts` ya cubre `src/**/*.test.ts(x)` (§6.9, §11 C-05).
 9. Nada se aplica: el DDL/RLS/RPC de este documento se probó en un PostgreSQL 18 embebido (24/24) y el contrato con
-   el zod del repo (10/10); el rollback lo escribe backend y no existe todavía. Deploy y migraciones en vivo requieren
-   autorización explícita del dueño (§3.9, §14).
-10. De las 6 decisiones abiertas, las 6 tienen default propuesto y ninguna bloquea empezar: si el dueño no responde,
-    se implementa el default y se revisa después (§9).
+   el zod del repo (10/10). La migración real `057_store_floor_plans.sql` y su rollback ya existen en
+   `supabase/migrations` y `supabase/rollbacks`, con lab propio 93/93 (`supabase/verify/057/run_local.mjs`); **no se
+   aplicaron** a ningún entorno. Deploy y migraciones en vivo requieren autorización explícita del dueño (§3.9, §14).
+10. Las 6 decisiones abiertas fueron **respondidas por el dueño el 2026-12-01**; el acta está en §9 y las respuestas ya
+    están aplicadas en el contrato, el DDL y el código de esta rama.
 
 ---
 
@@ -650,7 +652,7 @@ as $fn$
 declare
   v_plan public.store_floor_plans;
 begin
-  if not public.has_store_role(array['owner', 'admin', 'manager']) then
+  if not public.has_store_role(array['owner', 'admin']) then
     raise exception 'FORBIDDEN' using errcode = '42501';
   end if;
 
@@ -755,16 +757,17 @@ invariante "una sesión = una tienda activa" y se cita el patrón existente.
 | Comando | Rol | `USING` / `WITH CHECK` |
 |---|---|---|
 | `SELECT` | `authenticated` | `store_id = get_store_id()` **y** `has_store_role([owner, admin, manager, cashier, warehouse, developer])` |
-| `INSERT` | `authenticated` | `store_id = get_store_id()` **y** `has_store_role([owner, admin, manager])` |
+| `INSERT` | `authenticated` | `store_id = get_store_id()` **y** `has_store_role([owner, admin])` |
 | `UPDATE` | `authenticated` | ídem INSERT en `USING` y `WITH CHECK` |
 | `DELETE` | `authenticated` | ídem INSERT |
 | `ALL` | `anon` | sin política (deny) |
 
 La lectura es **más estricta** que la de `branches` a propósito: un `customer` de la tienda no tiene por qué ver el
-plano de la sala. La escritura replica exactamente la matriz de `MANAGEMENT_ROLES` (`src/lib/api-utils.ts:10`). La
-implementación usa **una sola policy `FOR ALL`** para escritura (el mismo patrón que `branches` en `043:595-602`), que
-cubre las filas INSERT/UPDATE/DELETE de la tabla; no se crean tres policies separadas para no arriesgar un `OR` que
-reabra la escritura.
+plano de la sala. La escritura sigue la decisión D-02 del dueño (`owner`/`admin`), **más estricta** que
+`MANAGEMENT_ROLES` (`src/lib/api-utils.ts:10`), que además incluye `manager`. La implementación usa **una sola policy
+`FOR ALL`** para escritura (el mismo patrón que `branches` en `043:595-602`), que cubre las filas
+INSERT/UPDATE/DELETE de la tabla; no se crean tres policies separadas para no arriesgar un `OR` que reabra la
+escritura.
 
 ### 4.3 DDL RLS
 
@@ -788,11 +791,11 @@ create policy rls_store_floor_plans_write_management
   for all to authenticated
   using (
     store_id = (select public.get_store_id())
-    and public.has_store_role(array['owner', 'admin', 'manager'])
+    and public.has_store_role(array['owner', 'admin'])
   )
   with check (
     store_id = (select public.get_store_id())
-    and public.has_store_role(array['owner', 'admin', 'manager'])
+    and public.has_store_role(array['owner', 'admin'])
   );
 ```
 
@@ -825,7 +828,7 @@ La post-condición fail-closed (patrón `043:823-870`) debe verificar, al final 
 |---|---|---|---|
 | `owner` | sí | sí | sí |
 | `admin` | sí | sí | sí |
-| `manager` | sí | sí | sí |
+| `manager` | sí | no | no |
 | `cashier` | sí | no | no |
 | `warehouse` | sí | no | no |
 | `customer` | no | no | no |
@@ -855,6 +858,7 @@ Casos mínimos (los 4 de la tarjeta + 4 de contrato):
 | 4 | Segundo `published` en la misma sucursal | `23505` por el índice parcial |
 | 5 | `branch_id` de tienda B con `store_id` de A | `23503` por la FK compuesta |
 | 6 | `cashier` intenta INSERT | `42501` |
+| 6b | `manager` intenta INSERT o publicar | `42501` (D-02: encargado de turno solo lee) |
 | 7 | UPDATE válido | `version` +1 y `updated_at` > anterior |
 | 8 | `publish_store_floor_plan` | el publicado anterior queda `draft`; el nuevo `published`; ≤1 oficial |
 
@@ -876,8 +880,8 @@ autorización intra-tenant. Esta feature **no** la sustituye: cada ruta no-GET d
 | Ruta | Roles (`withAuth`) |
 |---|---|
 | `GET /api/floor-plans` y `GET /api/floor-plans/[id]` | `['owner','admin','manager','cashier','warehouse','developer']` (const local `FLOOR_PLAN_READ_ROLES`) |
-| `POST`, `PATCH`, `DELETE` | `MANAGEMENT_ROLES` (`src/lib/api-utils.ts:10`) |
-| `POST .../publish` | `MANAGEMENT_ROLES` + RPC |
+| `POST`, `PATCH`, `DELETE` | `FLOOR_PLAN_WRITE_ROLES` = `['owner','admin','developer']` (D-02 + bypass de soporte) |
+| `POST .../publish` | `FLOOR_PLAN_WRITE_ROLES` + RPC (staff: owner/admin) |
 
 La RLS es la segunda barrera, no la primera: aunque la API tuviera un bug de scoping, la DB no devuelve filas de otra
 tienda. Y al revés: aunque la RLS estuviera laxa, la API no expone escritura a `cashier`.
@@ -1165,19 +1169,23 @@ como paquetes, no se copian.
 
 ---
 
-## 9. Decisiones que requieren al dueño
+## 9. Decisiones del dueño (ratificadas 2026-12-01)
 
-Cada una tiene **default propuesto**: si el dueño no responde, se implementa el default y se revisa después. Ninguna
-bloquea empezar.
+El dueño respondió las 6 decisiones en la tarjeta raíz `t_9a2f034d` el 2026-12-01. Esta tabla es el acta y sustituye
+los defaults que este documento proponía; el código de la rama `merge/floorplan-mvp` ya las implementa.
 
-| ID | Decisión | **Default propuesto** | Si el dueño elige otra cosa | Marca |
-|---|---|---|---|---|
-| D-01 | ¿Plano por sucursal o solo por tienda? | **Por sucursal**: `branch_id NOT NULL`; la tienda es el techo de aislamiento y la sucursal la unidad de dibujo | Si es solo por tienda: `branch_id` nullable y el índice parcial pasa a `(store_id) where status='published'`; se pierde el plano por local | **[REQUIERE DUEÑO]** |
-| D-02 | ¿Quién edita? | **`owner`, `admin`, `manager`**. Leen `cashier` y `warehouse`; `customer` no ve el plano | Cambiar la lista en 3 lugares: RLS (§4.3), `MANAGEMENT_ROLES` del API (§4.8) y gate de UI; el resto no cambia | **[REQUIERE DUEÑO]** |
-| D-03 | ¿Draft/publicado? | **Sí**: `draft`/`published`, máximo un publicado por sucursal; publicar desmarca el anterior; editar un publicado **no** lo despublica | Si no se quiere "oficial": se quita `status`/índice y toda fila vale; si se quiere snapshot inmutable al publicar: tabla de revisiones (§3.10) y más costo | **[REQUIERE DUEÑO]** |
-| D-04 | ¿Importar imagen/PDF de fondo? | **No en MVP**. Fase B: subir a Storage/R2, `background` en `layout.version: 2`, calibración de escala | Si entra ahora: +1 dependencia, +bucket, +pantalla de calibración y +permisos; el layout cambia de versión antes del primer release | **[REQUIERE DUEÑO]** |
-| D-05 | ¿Qué exportación? | **JSON** (contrato, round-trip) + **PNG** (imagen). PDF en Fase B | PDF ahora suma una dependencia de render server-side y una plantilla; no cambia el layout | **[REQUIERE DUEÑO]** |
-| D-06 | ¿Plantillas por rubro desde el inicio? | **No**. Sí hay catálogo de 6 tipos con tamaños default (§2.7). Plantillas minimarket/almacén/botillería/farmacia en Fase B | Si entran ahora: 4 JSON de plantilla + selector + tests; no cambia el contrato | **[REQUIERE DUEÑO]** |
+| ID | Decisión | Respuesta del dueño | Estado en el MVP |
+|---|---|---|---|
+| D-01 | ¿Plano por sucursal o solo por tienda? | **Por tienda y sucursal**: `store` = negocio/dueño, `branch` = local físico; el plano se dibuja por sucursal | IMPLEMENTADO (`branch_id NOT NULL`, FK compuesta y único parcial por sucursal) |
+| D-02 | ¿Quién edita? | **`owner` y `admin` editan; los trabajadores solo ven.** Sin rol intermedio con escritura | IMPLEMENTADO en RLS 057, RPC `publish_store_floor_plan` y `FLOOR_PLAN_WRITE_ROLES` = `['owner','admin']`; `manager`, `cashier` y `warehouse` leen y reciben 403/42501 al escribir o publicar |
+| D-03 | ¿Draft/publicado? | **Sí: borrador + publicado** | IMPLEMENTADO: `status`, índice único parcial, RPC atómica y botón Publicar en el editor |
+| D-04 | ¿Importar imagen/PDF de fondo? | **No en el MVP** | NO IMPLEMENTADO por diseño (Fase B) |
+| D-05 | ¿Qué exportación? | **PNG + PDF recomendado**; JSON es formato interno | PNG IMPLEMENTADO (2×, sin grilla ni selección); **PDF pendiente (Fase B)**; JSON ya existe como contrato interno |
+| D-06 | ¿Plantillas por rubro? | **No**; cada dueño recrea su local. A futuro, opcional: duplicar un plano entre sucursales del mismo dueño | NO IMPLEMENTADO por diseño; el catálogo de 6 tipos con tamaños default sí existe |
+
+Consecuencias registradas en ADR-014 (centímetros + AABB, estado ACEPTADA) y ADR-015 (matriz de edición
+`owner`/`admin`) de `docs/arquitectura/DECISIONES.md`. El alcance excluye 3D, planograma frontal, auditoría por
+cámara/IA y colaboración en tiempo real, tal como pidió el dueño.
 
 ---
 

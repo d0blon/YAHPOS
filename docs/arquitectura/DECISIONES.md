@@ -349,3 +349,47 @@ cierra con `052` (ADR-012), y `subscription_tiers.price` queda sin CHECK a prop�
 `050-A` y el comentario de `dinero.ts:15` repiten "12 dígitos" para `MontoType`, que en realidad es de 18
 (`SiiTypes_v10.xsd:563-569`): corregir al tocar cualquiera de las dos. Propuesta y comparación completa:
 `docs/propuestas/dinero-columnas-contrato.md` §0.1 y §1.4.
+
+---
+
+## ADR-014 — El plano 2D guarda centímetros y una sola fuente de dimensión
+
+**Fecha:** 2026-12-01 · **Estado:** ACEPTADA (ratificada por el dueño el 2026-12-01) · **Origen:** `t_512b3341`
+
+**Contexto.** El doc `docs/operacion/futuro/floor-plan-2d-review.md` proponía guardar el layout con columnas
+`width_cm`/`depth_cm`, `x`/`y` como esquina **sin rotar** y una grilla de 25 cm. Eso obliga a convertir coordenadas en
+cada hit-test y deja dos fuentes de dimensión (columnas + JSON) que pueden divergir. Además, la tarjeta de geometría
+(`t_af81bd1e`) describía `rotate90` como "intercambia ancho/alto", que con un render que rota el nodo duplica la
+transformación: el fixture no cambia de huella.
+
+**Decisión.** El contrato canónico es `layout JSONB` en **centímetros enteros** con `room.ancho_cm`/`room.alto_cm` como
+única fuente de dimensión. `x_cm`/`y_cm` son la esquina del **AABB ya rotado**; `ancho_cm`/`alto_cm` son dimensiones
+locales y **no** se intercambian al rotar (el AABB se deriva con `rotacion_deg ∈ {90,270}`). La grilla del MVP es
+**10 cm**. `store_floor_plans` usa `branch_id NOT NULL`, FK compuesta `(branch_id, store_id)`, un índice único parcial
+para un solo plano publicado por sucursal, versión optimista y RLS con `get_store_id()` + `has_store_role()`.
+
+**Consecuencias.** Los tipos en inglés del doc base quedan superados. Cualquier consumidor que necesite la esquina sin
+rotar la calcula desde el centro; no se agregan `width_cm`/`depth_cm`/`grid_cm`. Contrato completo, esquema zod,
+DDL/RLS/RPC y evidencia de laboratorio (zod 4.6.7 10/10; PostgreSQL 18 embebido 24/24 en el contrato y 95/95 en la
+migración real) en `docs/operacion/futuro/floor-plan-2d-mvp-spec.md`. Nada se aplicó en ningún entorno.
+
+---
+
+## ADR-015 — El plano 2D lo editan solo `owner` y `admin`
+
+**Fecha:** 2026-12-01 · **Estado:** ACEPTADA · **Origen:** `t_9a2f034d` (D-02 del acta de decisiones)
+
+**Contexto.** El contrato de la feature había nacido con la matriz de `MANAGEMENT_ROLES`
+(`owner`/`admin`/`manager`, `src/lib/api-utils.ts:10`), mientras el dueño respondió que "owner y admin editan,
+trabajadores solo ven". `manager` es *encargado de turno* (`src/lib/constants/roles.ts`), es decir, un trabajador: la
+matriz `owner`/`admin`/`manager` le daba escritura y publicación sobre el plano del local.
+
+**Decisión.** La escritura y la publicación del plano usan `owner`/`admin` (más `developer` por el bypass de
+plataforma de `has_store_role`, que es soporte, no staff de tienda). `manager`, `cashier` y `warehouse` leen; `customer`
+no ve el plano. Se aplica en tres capas con la misma lista: policy `FOR ALL` de `057_store_floor_plans.sql`, guard de la
+RPC `publish_store_floor_plan` y `FLOOR_PLAN_WRITE_ROLES` de `src/lib/floorplan/access.ts`.
+
+**Consecuencias.** Es una matriz **más estricta** que la de `branches` y el catálogo: no se puede reutilizar
+`MANAGEMENT_ROLES` para esta feature. Si el dueño quiere devolver la escritura a `manager`, hay que cambiar los tres
+lugares en el mismo commit (la migración 057 todavía no se aplicó en ningún entorno, así que el cambio es gratis).
+
