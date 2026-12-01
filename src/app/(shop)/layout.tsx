@@ -3,6 +3,7 @@ import Header from '@/components/layout/Header'
 import BottomNav from '@/components/layout/BottomNav'
 import EcommerceUpgradePage from '@/components/saas/EcommerceUpgradePage'
 import RouteTransition from '@/components/gsap/RouteTransition'
+import { ConsentBoundary } from '@/components/consent'
 
 export default async function ShopLayout({
   children,
@@ -16,7 +17,7 @@ export default async function ShopLayout({
   // Caso 1: Dominio Raíz (Plataforma YAHPOS!)
   // Si no hay storeId, estamos en el landing corporativo
   if (!storeId) {
-    return <>{children}</>
+    return <ConsentBoundary>{children}</ConsentBoundary>
   }
 
   // Caso 2: Tiendas con Ecommerce (Archipiélago, Patagonia, Premium)
@@ -24,19 +25,23 @@ export default async function ShopLayout({
   const hasEcommerce = currentTier === 'archipielago' || currentTier === 'patagonia' || currentTier === 'premium'
 
   if (!hasEcommerce) {
-    return <EcommerceUpgradePage />
+    return (
+      <ConsentBoundary>
+        <EcommerceUpgradePage />
+      </ConsentBoundary>
+    )
   }
 
   // Plan Archipiélago / Patagonia: mostrar el ecommerce completo
   return (
-    <>
+    <ConsentBoundary>
       <RouteTransition />
       <Header />
       <main className="relative z-10 min-h-screen flex flex-col pt-0">
         {children}
       </main>
       <BottomNav />
-    </>
+    </ConsentBoundary>
   )
 }
 

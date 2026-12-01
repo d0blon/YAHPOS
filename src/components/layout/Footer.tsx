@@ -7,6 +7,7 @@ import {
   Headphones, Zap, Star, Crown, ArrowRight
 } from 'lucide-react'
 import { useSaaS } from '@/providers/SaaSProvider'
+import { CookiePreferencesLink } from '@/components/consent/CookiePreferencesLink'
 import { useRef, type RefObject } from 'react'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
@@ -197,9 +198,10 @@ function FooterPremium({ storeName }: { storeName: string }) {
               </p>
             </div>
             
-            <div className="flex items-center gap-8">
+            <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 md:gap-8">
               <Link href="/terminos" className="text-[10px] font-black text-gray-500 hover:text-white uppercase tracking-widest transition-colors">Legal</Link>
               <Link href="/privacidad" className="text-[10px] font-black text-gray-500 hover:text-white uppercase tracking-widest transition-colors">Privacidad</Link>
+              <CookiePreferencesLink className="text-[10px] font-black text-gray-500 hover:text-white uppercase tracking-widest transition-colors" />
               <div className="flex items-center gap-3 bg-white/5 px-4 py-2 rounded-full border border-white/5">
                 <div className="w-1.5 h-1.5 bg-green-500 rounded-full shadow-[0_0_10px_rgba(34,197,94,0.5)]" />
                 <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Network Active</span>
@@ -287,9 +289,10 @@ function FooterAustral() {
             </div>
           </div>
           
-          <div className="flex items-center gap-8">
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 md:justify-end md:gap-8">
             <Link href="/terminos" className="text-[10px] font-black text-gray-500 hover:text-white uppercase tracking-widest transition-colors">Términos</Link>
             <Link href="/privacidad" className="text-[10px] font-black text-gray-500 hover:text-white uppercase tracking-widest transition-colors">Privacidad</Link>
+            <CookiePreferencesLink className="text-[10px] font-black text-gray-500 hover:text-white uppercase tracking-widest transition-colors" />
             <p className="text-[10px] font-bold text-gray-600 uppercase tracking-widest">© 2026 YAHPOS! Tech</p>
           </div>
         </div>

@@ -1,7 +1,8 @@
 'use client'
 
 import React from 'react'
-import { ShieldCheck, Eye, Database, Share2, Bell, Mail } from 'lucide-react'
+import { ShieldCheck, Eye, Database, Share2, Bell, Mail, Cookie } from 'lucide-react'
+import { openConsentPreferences } from '@/components/consent/consent-store'
 
 export default function PrivacidadPage() {
   return (
@@ -74,6 +75,25 @@ export default function PrivacidadPage() {
             <p className="text-gray-600 dark:text-gray-400 leading-relaxed">
               Usted tiene derecho a acceder, rectificar o eliminar sus datos personales en cualquier momento. Para ejercer estos derechos, puede contactarnos a través de los canales oficiales.
             </p>
+          </section>
+
+          <section id="cookies" className="space-y-4 scroll-mt-28">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-brand-500/10 flex items-center justify-center">
+                <Cookie className="w-5 h-5 text-brand-500 dark:text-brand-300" />
+              </div>
+              <h2 className="text-xl font-black uppercase italic tracking-tight">5. Cookies y Consentimiento</h2>
+            </div>
+            <p className="text-gray-600 dark:text-gray-400 leading-relaxed">
+              Usamos cookies necesarias para que la tienda funcione: carrito, sesión, seguridad y preferencia de tema. La analítica y el marketing solo se activan si nos das tu consentimiento expreso; nada está premarcado y puedes cambiarlo cuando quieras.
+            </p>
+            <button
+              type="button"
+              onClick={() => openConsentPreferences()}
+              className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface-150 px-4 py-2 text-xs font-black uppercase tracking-widest text-foreground transition-colors hover:bg-surface-200"
+            >
+              <Cookie className="w-4 h-4" aria-hidden="true" /> Preferencias de cookies
+            </button>
           </section>
 
           <div className="pt-8 border-t border-gray-100 dark:border-gray-800 flex flex-col md:flex-row justify-between items-center gap-6">
