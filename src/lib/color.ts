@@ -1,4 +1,4 @@
-export function hexToHsl(hex: string): { h: number; s: number; l: number } {
+function hexToHsl(hex: string): { h: number; s: number; l: number } {
   let r = 0, g = 0, b = 0
   const clean = hex.replace('#', '')
   if (clean.length === 3) {
@@ -44,19 +44,6 @@ export function generateShades(hex: string): Record<number, string> {
     50: 97, 100: 90, 200: 80, 300: 65,
     400: 50, 500: l,
     600: 35, 700: 25, 800: 15, 900: 8,
-  }
-  for (const [key, lightness] of Object.entries(lightnessMap)) {
-    shades[Number(key)] = hslToHex(h, s, Math.max(0, Math.min(100, lightness)))
-  }
-  return shades
-}
-
-export function generateSurfaceShades(hex: string): Record<number, string> {
-  const { h } = hexToHsl(hex)
-  const shades: Record<number, string> = {}
-  const s = 6
-  const lightnessMap: Record<number, number> = {
-    50: 98, 100: 100, 150: 93, 200: 85, 250: 75,
   }
   for (const [key, lightness] of Object.entries(lightnessMap)) {
     shades[Number(key)] = hslToHex(h, s, Math.max(0, Math.min(100, lightness)))

@@ -28,35 +28,9 @@ export function getContrastRatio(hex1: string, hex2: string) {
   return (lighter + 0.05) / (darker + 0.05)
 }
 
-export function meetsAA(ratio: number, large: boolean = false) {
-  return large ? ratio >= 3 : ratio >= 4.5
-}
-
-export function meetsAAA(ratio: number, large: boolean = false) {
-  return large ? ratio >= 4.5 : ratio >= 7
-}
-
 export function getContrastRating(ratio: number): 'fail' | 'AA-large' | 'AA' | 'AAA' {
   if (ratio >= 7) return 'AAA'
   if (ratio >= 4.5) return 'AA'
   if (ratio >= 3) return 'AA-large'
   return 'fail'
-}
-
-export function getTextColorForBg(bgHex: string) {
-  const ratioWhite = getContrastRatio(bgHex, '#ffffff')
-  const ratioBlack = getContrastRatio(bgHex, '#000000')
-  return ratioWhite > ratioBlack ? '#ffffff' : '#000000'
-}
-
-export function findAccessibleColors(
-  targetHex: string,
-  candidates: string[],
-  largeText: boolean = false
-): { hex: string; ratio: number; passes: boolean }[] {
-  return candidates.map(hex => ({
-    hex,
-    ratio: getContrastRatio(targetHex, hex),
-    passes: meetsAA(getContrastRatio(targetHex, hex), largeText),
-  })).sort((a, b) => b.ratio - a.ratio)
 }

@@ -14,19 +14,6 @@ export function formatPrice(price: number): string {
   }).format(price)
 }
 
-export function formatDate(date: string | Date): string {
-  return new Intl.DateTimeFormat('es-CL', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  }).format(new Date(date))
-}
-
-export function truncateText(text: string, maxLength: number): string {
-  if (text.length <= maxLength) return text
-  return text.slice(0, maxLength) + '...'
-}
-
 export function generateSlug(text: string): string {
   return text
     .toLowerCase()
@@ -36,19 +23,6 @@ export function generateSlug(text: string): string {
     .replace(/\s+/g, '-')
     .replace(/--+/g, '-')
     .trim()
-}
-
-export function calculateDiscount(originalPrice: number, discountPercentage: number): number {
-  return Math.round(originalPrice * (1 - discountPercentage / 100))
-}
-
-export function getInitials(name: string): string {
-  return name
-    .split(' ')
-    .map(n => n[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2)
 }
 
 export function cleanRut(rut: string): string {

@@ -2,38 +2,26 @@ import crypto from 'crypto'
 import { verifySync } from 'otplib'
 
 /**
- * Utilidades de seguridad para YAHPOS!.
- * Administra el cifrado del Secreto Maestro y la validación de Authy.
+ * Verificación del Secreto Maestro (TOTP) del panel developer.
+ *
+ * El cifrado de datos persistidos (PFX/CAF, settings) vive en `src/lib/crypto.ts`
+ * y usa `SII_ENCRYPTION_KEY`. Acá solo se descifra el secreto maestro con la
+ * contraseña que ingresa el operador: no se exporta un `encrypt` local para que
+ * no existan dos implementaciones con claves distintas bajo el mismo nombre.
  */
 
 const ALGORITHM = 'aes-256-cbc'
-const IV_LENGTH = 16
 
-// Un único getter para encrypt/decrypt: antes encrypt usaba un salt hardcodeado
-// y decrypt leía env, por lo que con SECURITY_SALT seteado todo lo cifrado fallaba.
+// Un único getter para el salt: antes encrypt y decrypt podían discrepar
+// (salt hardcodeado vs env) y con SECURITY_SALT seteado todo fallaba.
 function getSecuritySalt(): string {
   return process.env.SECURITY_SALT || 'patagonia-salt'
 }
 
 /**
- * Encripta un texto usando una contraseña.
- */
-export function encrypt(text: string, password: string): string {
-  const salt = crypto.scryptSync(password, getSecuritySalt(), 32)
-  const iv = crypto.randomBytes(IV_LENGTH)
-  const cipher = crypto.createCipheriv(ALGORITHM, salt, iv)
-  
-  let encrypted = cipher.update(text, 'utf8', 'hex')
-  encrypted += cipher.final('hex')
-  
-  // Guardamos el IV junto al texto encriptado para poder desencriptar luego
-  return iv.toString('hex') + ':' + encrypted
-}
-
-/**
  * Desencripta un texto usando una contraseña.
  */
-export function decrypt(encryptedText: string, password: string): string {
+function decrypt(encryptedText: string, password: string): string {
   try {
     const textParts = encryptedText.split(':')
     const ivRaw = textParts.shift()

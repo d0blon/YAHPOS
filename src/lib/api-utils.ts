@@ -37,10 +37,3 @@ export async function withAuth() {
 
   return { user, profile, supabase, storeId: profile.store_id }
 }
-
-export function requireStoreAccess(
-  profile: { store_id: string | null },
-  targetStoreId: string
-) {
-  return profile.store_id === targetStoreId
-}
