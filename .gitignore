@@ -72,7 +72,10 @@ playwright.config.ts
 .obsidian/
 
 # graphify generated cache/AST output
+# graphify-out/ cubre la caché raíz y graphify-out/_legacy-src-*/ (movida desde
+# src/graphify-out el 2026-12-01, t_49b6a7d7, para que tsc/eslint no la recorran)
 graphify-out/
+.graphify/
 src/graphify-out/
 
 # temp reports

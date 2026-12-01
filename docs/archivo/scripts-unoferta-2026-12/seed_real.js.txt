@@ -1,9 +1,12 @@
 import { createClient } from '@supabase/supabase-js';
 
-const SUPABASE_URL = 'https://bddpzqayurvhgpllykku.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_Dvh4RG7t_QbWO-TZbayn6w_JKptnORq';
-// Usually we'd use the service role key to insert, but since RLS might be disabled or auth allows it, we'll try with the anon key and service role key if needed. 
-// Given the .env.local, SUPABASE_SERVICE_ROLE_KEY is the same as ANON_KEY right now (or RLS is off).
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+if (!SUPABASE_URL || !SUPABASE_KEY) {
+  throw new Error('Faltan NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY');
+}
+// Archivado: tenía URL y anon key hardcodeadas (claves públicas por diseño, pero
+// la regla del repo es no hardcodear). Ver README.md de este directorio.
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
