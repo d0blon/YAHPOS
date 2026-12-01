@@ -40,9 +40,8 @@ const PlatformHeader = () => {
 
   const navLinks = [
     { name: 'Funcionalidades', href: '#features' },
-    { name: 'POS', href: '#pos' },
     { name: 'Precios', href: '#pricing' },
-    { name: 'Contacto', href: '#contact' },
+    { name: 'Contacto', href: '/contacto' },
   ]
 
   return (

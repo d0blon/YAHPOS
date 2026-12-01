@@ -13,13 +13,7 @@ import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import { ensureGsapRegistered, toArray } from '@/lib/gsap'
 import { getRootOriginSafe } from '@/lib/config/root-origin'
-
-function getSupportEmail(): string | null {
-  const configured = process.env.NEXT_PUBLIC_SUPPORT_EMAIL
-  if (typeof configured !== 'string') return null
-  const email = configured.trim()
-  return email.length > 0 ? email : null
-}
+import { getSupportEmail } from './supportContact'
 
 // ────────────────────────────────────────────────────
 // Footer Premium (Archipielago / Patagonia)
@@ -41,13 +35,10 @@ function FooterPremium({ storeName }: { storeName: string }) {
     company: [
       { href: '/nosotros', label: 'Sobre Nosotros' },
       { href: '/contacto', label: 'Contacto' },
-      { href: '/trabaja-con-nosotros', label: 'Trabaja con Nosotros' },
     ],
     support: [
-      { href: '/ayuda', label: 'Centro de Ayuda' },
-      { href: '/envios', label: 'Envíos y Entregas' },
-      { href: '/devoluciones', label: 'Devoluciones' },
-      { href: '/terminos', label: 'Términos' },
+      { href: '/terminos', label: 'Términos y Condiciones' },
+      { href: '/privacidad', label: 'Política de Privacidad' },
       { href: '/politica-de-cookies', label: 'Cookies' },
     ],
   }
@@ -69,7 +60,7 @@ function FooterPremium({ storeName }: { storeName: string }) {
             { icon: Truck, title: 'ENVÍO ELITE', sub: 'Mismo día garantizado', color: 'text-brand-accent-400' },
             { icon: CreditCard, title: 'PAGO BLINDADO', sub: 'Seguridad nivel bancario', color: 'text-brand-400' },
             { icon: ShieldCheck, title: 'GARANTÍA TOTAL', sub: 'Satisfacción certificada', color: 'text-emerald-400' },
-            { icon: Headphones, title: 'SOPORTE 24/7', sub: 'Línea prioritaria miembros', color: 'text-amber-400' },
+            { icon: Headphones, title: 'SOPORTE', sub: 'Atención del equipo', color: 'text-amber-400' },
           ].map(({ icon: Icon, title, sub, color }) => (
             <div 
               key={title} 
@@ -159,28 +150,32 @@ function FooterPremium({ storeName }: { storeName: string }) {
                   <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center shrink-0">
                     <MapPin className="w-5 h-5 text-gray-400" />
                   </div>
-                  <p className="text-sm text-gray-400 leading-relaxed">
-                    Avenida Costanera 1234, <br />Castro, Chiloé
+                  <p className="text-sm text-gray-400">
+                    <Link href="/contacto" className="hover:text-white transition-colors">
+                      Formulario de contacto
+                    </Link>
                   </p>
                 </div>
-                {supportEmail !== null && (
-                  <div className="flex gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center shrink-0">
-                      <Mail className="w-5 h-5 text-gray-400" />
-                    </div>
-                    <p className="text-sm text-gray-400">
-                      {supportEmail}
-                    </p>
+                <div className="flex gap-4">
+                  <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center shrink-0">
+                    <Mail className="w-5 h-5 text-gray-400" />
                   </div>
-                )}
+                  <p className="text-sm text-gray-400">
+                    <a href={`mailto:${supportEmail}`} className="hover:text-white transition-colors break-all">
+                      {supportEmail}
+                    </a>
+                  </p>
+                </div>
                 <div className="flex gap-4">
                   <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center shrink-0">
                     <Clock className="w-5 h-5 text-gray-400" />
                   </div>
-                  <div>
-                    <p className="text-sm text-gray-400">Lun - Sab</p>
-                    <p className="text-sm font-bold">09:00 - 20:00</p>
-                  </div>
+                  <p className="text-sm text-gray-400">
+                    Horario de atención publicado en{' '}
+                    <Link href="/contacto" className="hover:text-white transition-colors">
+                      /contacto
+                    </Link>
+                  </p>
                 </div>
               </div>
             </div>

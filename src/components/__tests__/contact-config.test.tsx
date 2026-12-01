@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import Footer from '@/components/layout/Footer'
 import EcommerceUpgradePage from '@/components/saas/EcommerceUpgradePage'
+import { PLATFORM_CONTACT_EMAIL } from '@/components/layout/supportContact'
 import { EditorProvider, useEditor } from '@/providers/EditorProvider'
 import { useSaaS } from '@/providers/SaaSProvider'
 
@@ -145,7 +146,12 @@ describe('configuración de contacto en componentes', () => {
 
     const upgrade = render(<EcommerceUpgradePage />)
     expectNoLegacyDomains(upgrade.container)
-    expect(screen.queryByRole('link', { name: /Activar Plan Archipiélago/i })).not.toBeInTheDocument()
+    // Contrato nuevo (t_03445b90): sin NEXT_PUBLIC_SUPPORT_EMAIL el correo cae al
+    // buzón publicado en docs/legal; el CTA sigue visible con ese destino.
+    expect(screen.getByRole('link', { name: /Activar Plan Archipiélago/i })).toHaveAttribute(
+      'href',
+      `mailto:${PLATFORM_CONTACT_EMAIL}?subject=${encodeURIComponent(SUBJECT)}`,
+    )
     upgrade.unmount()
 
     const editor = render(

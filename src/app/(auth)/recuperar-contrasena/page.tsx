@@ -110,7 +110,7 @@ export default function RecuperarContrasenaPage() {
         </div>
 
         <p className="text-center mt-8 text-xs text-gray-400 font-medium">
-          AustralMarket Security System v3.1
+          YAHPOS! Security System
         </p>
       </div>
     </div>

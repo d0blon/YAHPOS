@@ -1,10 +1,13 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { Award, Users, Heart, TrendingUp, MapPin, Phone, Clock } from 'lucide-react';
+import { Award, Users, Heart, TrendingUp, Building2, Mail, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { PLATFORM_LEGAL_NAME, PLATFORM_LEGAL_RUT, getSupportEmail } from '@/components/layout/supportContact';
 
 export default function About() {
+  const supportEmail = getSupportEmail();
+
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 pt-20">
       {/* Hero */}
@@ -132,108 +135,49 @@ export default function About() {
           </div>
         </section>
 
-        {/* Stats */}
-        <section className="mb-16">
-          <div className="bg-gradient-to-br from-brand-primary to-brand-700 rounded-[3rem] p-8 md:p-12 shadow-2xl">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center text-white">
-              <div>
-                <p className="text-4xl md:text-5xl font-black tracking-tighter">29+</p>
-                <p className="text-brand-accent-100 mt-2 font-bold uppercase text-xs tracking-widest">Años de experiencia</p>
-              </div>
-              <div>
-                <p className="text-4xl md:text-5xl font-black tracking-tighter">50+</p>
-                <p className="text-brand-accent-100 mt-2 font-bold uppercase text-xs tracking-widest">Trabajadores</p>
-              </div>
-              <div>
-                <p className="text-4xl md:text-5xl font-black tracking-tighter">10k+</p>
-                <p className="text-brand-accent-100 mt-2 font-bold uppercase text-xs tracking-widest">Clientes felices</p>
-              </div>
-              <div>
-                <p className="text-4xl md:text-5xl font-black tracking-tighter">5k+</p>
-                <p className="text-brand-accent-100 mt-2 font-bold uppercase text-xs tracking-widest">Productos</p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Team */}
-        <section className="mb-16">
-          <h2 className="text-3xl font-black text-gray-900 dark:text-white text-center mb-12 uppercase tracking-tighter">
-            Nuestro Equipo
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {[
-              {
-                name: 'Rodrigo Nuñez',
-                role: 'Desarrollador Principal',
-                image: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=300&auto=format&fit=crop',
-              },
-              {
-                name: 'María González',
-                role: 'Gerente General',
-                image: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=300&auto=format&fit=crop',
-              },
-              {
-                name: 'Carlos Rodríguez',
-                role: 'Jefe de Operaciones',
-                image: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=300&auto=format&fit=crop',
-              },
-            ].map((member) => (
-              <div key={member.name} className="text-center group">
-                <div className="relative w-32 h-32 mx-auto mb-4">
-                    <Image
-                      src={member.image}
-                      alt={member.name}
-                      width={128}
-                      height={128}
-                      unoptimized
-                      className="w-full h-full rounded-2xl object-cover shadow-lg group-hover:scale-105 transition-transform duration-300"
-                    />
-                    <div className="absolute inset-0 rounded-2xl bg-brand-primary/20 opacity-0 group-hover:opacity-100 transition-opacity" />
-                </div>
-                <h3 className="text-xl font-black dark:text-white uppercase tracking-tighter">{member.name}</h3>
-                <p className="text-gray-500 dark:text-gray-400 font-bold uppercase text-[10px] tracking-widest">{member.role}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
+        {/* Datos institucionales y de contacto: la sección anterior publicaba
+            "29+ años", "50+ trabajadores" y un equipo con nombres y fotos de
+            stock (hardcodes A-05/A-07). Sin fuente verificable no se publica. */}
         {/* Contact Info */}
         <section>
           <h2 className="text-3xl font-black text-gray-900 dark:text-white text-center mb-12 uppercase tracking-tighter">
-            Visítanos
+            Contacto
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <Card className="rounded-[2rem] border-none shadow-lg">
               <CardContent className="p-6 flex items-center gap-4">
                 <div className="w-12 h-12 bg-brand-primary/10 rounded-2xl flex items-center justify-center shrink-0">
-                  <MapPin className="h-6 w-6 text-brand-primary" />
+                  <Building2 className="h-6 w-6 text-brand-primary" />
                 </div>
                 <div>
-                  <h3 className="font-black dark:text-white uppercase tracking-tighter text-sm">Dirección</h3>
-                  <p className="text-gray-500 text-xs font-medium">Calle Principal 456, Castro, Chiloé</p>
+                  <h3 className="font-black dark:text-white uppercase tracking-tighter text-sm">Titular</h3>
+                  <p className="text-gray-500 text-xs font-medium">{PLATFORM_LEGAL_NAME} — RUT {PLATFORM_LEGAL_RUT}</p>
                 </div>
               </CardContent>
             </Card>
             <Card className="rounded-[2rem] border-none shadow-lg">
               <CardContent className="p-6 flex items-center gap-4">
                 <div className="w-12 h-12 bg-brand-primary/10 rounded-2xl flex items-center justify-center shrink-0">
-                  <Phone className="h-6 w-6 text-brand-primary" />
+                  <Mail className="h-6 w-6 text-brand-primary" />
                 </div>
                 <div>
-                  <h3 className="font-black dark:text-white uppercase tracking-tighter text-sm">Teléfono</h3>
-                  <p className="text-gray-500 text-xs font-medium">+56 2 2345 6789</p>
+                  <h3 className="font-black dark:text-white uppercase tracking-tighter text-sm">Correo</h3>
+                  <p className="text-gray-500 text-xs font-medium">
+                    <a href={`mailto:${supportEmail}`} className="hover:text-brand-primary underline underline-offset-2">
+                      {supportEmail}
+                    </a>
+                  </p>
                 </div>
               </CardContent>
             </Card>
             <Card className="rounded-[2rem] border-none shadow-lg">
               <CardContent className="p-6 flex items-center gap-4">
                 <div className="w-12 h-12 bg-brand-primary/10 rounded-2xl flex items-center justify-center shrink-0">
-                  <Clock className="h-6 w-6 text-brand-primary" />
+                  <MessageCircle className="h-6 w-6 text-brand-primary" />
                 </div>
                 <div>
-                  <h3 className="font-black dark:text-white uppercase tracking-tighter text-sm">Horario</h3>
-                  <p className="text-gray-500 text-xs font-medium">Lun-Dom: 8:00 - 21:00</p>
+                  <h3 className="font-black dark:text-white uppercase tracking-tighter text-sm">Canales</h3>
+                  <p className="text-gray-500 text-xs font-medium">Formulario y horarios en /contacto</p>
                 </div>
               </CardContent>
             </Card>

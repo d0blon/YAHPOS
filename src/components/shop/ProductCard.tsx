@@ -95,7 +95,7 @@ export default function ProductCard({ product }: { product: Product }) {
       {/* Image Section */}
       <Link href={`/producto/${product.slug || product.id}`} className="block relative aspect-[4/5] overflow-hidden bg-gray-50 dark:bg-gray-900/50">
         <Image
-          src={product.image || 'https://placehold.co/400x500/003399/FFFFFF?text=Producto'}
+          src={product.image || '/images/products/placeholder.png'}
           alt={product.name}
           fill
           className="object-cover group-hover:scale-110 transition-transform duration-1000 ease-out p-4 group-hover:p-0"

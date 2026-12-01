@@ -1,7 +1,10 @@
 import { CheckCircle2, Rocket, ShieldCheck, Zap, MessageCircle } from 'lucide-react'
 import Link from 'next/link'
+import { getContactLink } from '@/components/layout/supportContact'
 
 export default function SalesLanding() {
+  const contact = getContactLink('Hola! Quiero hablar con un asesor de YAHPOS!')
+
   return (
     <div className="bg-slate-50 min-h-screen">
       {/* Hero Section */}
@@ -21,7 +24,8 @@ export default function SalesLanding() {
                 </p>
                 <div className="flex flex-col sm:flex-row gap-4">
                   <Link 
-                    href="https://wa.me/tu_numero" 
+                    href={contact.href}
+                    {...(contact.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                     className="inline-flex items-center justify-center px-8 py-4 font-bold text-white bg-brand-accent-600 rounded-xl hover:bg-brand-accent-700 transition duration-200"
                   >
                     <MessageCircle className="mr-2" /> Hablar con un Asesor
@@ -62,7 +66,7 @@ export default function SalesLanding() {
           <div className="flex flex-wrap -mx-4">
             {[ 
               { title: 'Boletas Ilimitadas', desc: 'No cobramos por documento. Emite todas las boletas que necesites sin pagar extra.', icon: Zap },
-              { title: 'Independencia Total', desc: 'Sin intermediarios como SimpleAPI. Tú eres el dueño de tu facturación.', icon: ShieldCheck },
+              { title: 'Independencia Total', desc: 'Sin intermediarios: tú eres el dueño de tu facturación.', icon: ShieldCheck },
               { title: 'Fácil de Usar', desc: 'Capacitamos a tu personal en 15 minutos. Interfaz intuitiva y moderna.', icon: CheckCircle2 },
               { title: 'Soporte Local', desc: 'Estamos en Chiloé. Soporte rápido y en tu mismo idioma.', icon: Rocket },
             ].map((f, i) => (
@@ -91,7 +95,8 @@ export default function SalesLanding() {
                 <li className="flex items-center"><CheckCircle2 className="text-green-500 mr-2" size={20} /> Club de Puntos (Fidelización)</li>
               </ul>
               <Link 
-                href="https://wa.me/tu_numero" 
+                href={contact.href}
+                {...(contact.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                 className="block w-full py-4 bg-brand-accent-600 text-white font-bold rounded-xl hover:bg-brand-accent-700 transition"
               >
                 ¡Quiero empezar hoy!

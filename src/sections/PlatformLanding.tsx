@@ -3,12 +3,15 @@
 import React, { useRef } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowRight, Check, Shield, Zap, Globe, Smartphone, BarChart3, Cloud, ChevronRight, Store } from 'lucide-react'
+import { ArrowRight, Check, Shield, Zap, Globe, Smartphone, BarChart3, Cloud, Store } from 'lucide-react'
 import { useGSAP } from '@gsap/react'
 import gsap from '@/lib/gsap'
 import PlatformHeader from '@/components/layout/PlatformHeader'
+import { getContactLink } from '@/components/layout/supportContact'
 
 const PlatformLanding = () => {
+  const contact = getContactLink('Hola! Quiero saber más sobre YAHPOS!')
+
   const mainRef = useRef<HTMLDivElement>(null)
   const heroRef = useRef<HTMLDivElement>(null)
   const featuresRef = useRef<HTMLDivElement>(null)
@@ -136,7 +139,7 @@ const PlatformLanding = () => {
     },
     {
       title: 'Facturación SII',
-      desc: 'Emisión de boletas y facturas electrónicas automatizada y legalmente válida.',
+      desc: 'Emisión de boletas y facturas electrónicas automatizada, en proceso de certificación con el SII.',
       icon: Shield,
       color: 'blue'
     },
@@ -179,7 +182,7 @@ const PlatformLanding = () => {
       name: 'Plan Patagonia',
       price: '$59.990',
       desc: 'Potencia máxima para empresas consolidadas.',
-      features: ['Todo en Archipiélago', 'Multi-sucursal', 'API de Integración', 'Soporte Prioritario 24/7', 'Usuarios Ilimitados'],
+      features: ['Todo en Archipiélago', 'Multi-sucursal', 'API de Integración', 'Soporte prioritario', 'Usuarios Ilimitados'],
       highlight: false
     }
   ]
@@ -282,11 +285,7 @@ const PlatformLanding = () => {
                   <f.icon className="w-10 h-10" />
                 </div>
                 <h4 className="text-3xl font-black text-brand-900 mb-6 tracking-tight">{f.title}</h4>
-                <p className="text-gray-500 leading-relaxed font-medium text-lg mb-8">{f.desc}</p>
-                
-                <Link href="/login" className="flex items-center gap-2 text-brand-primary font-black text-sm uppercase tracking-widest group/link">
-                  Saber más <ChevronRight className="w-4 h-4 group-hover/link:translate-x-1 transition-transform" />
-                </Link>
+                <p className="text-gray-500 leading-relaxed font-medium text-lg">{f.desc}</p>
 
                 <div className="absolute -bottom-12 -right-12 opacity-[0.03] group-hover:opacity-[0.08] transition-opacity duration-700 pointer-events-none">
                   <f.icon size={250} />
@@ -380,19 +379,26 @@ const PlatformLanding = () => {
             >
               Crear mi Cuenta <ArrowRight className="group-hover:translate-x-2 transition-transform" />
             </Link>
-            <Link 
-              href="https://wa.me/569XXXXXXXX" 
-              className="magnetic-btn px-16 py-8 bg-gray-100 text-brand-900 rounded-[2rem] font-black text-2xl hover:bg-gray-200 transition-all"
-            >
-              Hablemos
-            </Link>
+            {contact.external ? (
+              <a
+                href={contact.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="magnetic-btn px-16 py-8 bg-gray-100 text-brand-900 rounded-[2rem] font-black text-2xl hover:bg-gray-200 transition-all"
+              >
+                Hablemos
+              </a>
+            ) : (
+              <Link
+                href={contact.href}
+                className="magnetic-btn px-16 py-8 bg-gray-100 text-brand-900 rounded-[2rem] font-black text-2xl hover:bg-gray-200 transition-all"
+              >
+                Hablemos
+              </Link>
+            )}
           </div>
-
-          <p className="mt-16 text-gray-400 font-black text-xs uppercase tracking-[0.4em]">
-            Ya son más de 500 comercios en el sur de Chile.
-          </p>
         </div>
-        
+
         {/* Abstract Background Element */}
         <div className="absolute -bottom-40 left-1/2 -translate-x-1/2 w-full max-w-7xl h-[1px] bg-gradient-to-r from-transparent via-gray-200 to-transparent"></div>
       </section>
@@ -408,8 +414,12 @@ const PlatformLanding = () => {
               <span className="text-2xl font-black tracking-tighter text-brand-900">YAHPOS<span className="text-brand-accent">!</span></span>
             </div>
             <div className="flex gap-8">
-              {['Privacidad', 'Términos', 'Ayuda', 'Blog'].map(link => (
-                <Link key={link} href="#" className="text-[10px] font-black uppercase tracking-widest text-gray-400 hover:text-brand-primary transition-colors">{link}</Link>
+              {[
+                { label: 'Privacidad', href: '/privacidad' },
+                { label: 'Términos', href: '/terminos' },
+                { label: 'Contacto', href: '/contacto' },
+              ].map(link => (
+                <Link key={link.label} href={link.href} className="text-[10px] font-black uppercase tracking-widest text-gray-400 hover:text-brand-primary transition-colors">{link.label}</Link>
               ))}
             </div>
           </div>

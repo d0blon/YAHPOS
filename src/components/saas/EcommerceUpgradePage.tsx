@@ -3,13 +3,7 @@
 import Link from 'next/link'
 import { Monitor, Star, Crown, ArrowRight, Lock, Zap, Globe, BarChart3, Truck, Building2 } from 'lucide-react'
 import { getRootHostSafe } from '@/lib/config/root-domain'
-
-function getSupportEmail(): string | null {
-  const configured = process.env.NEXT_PUBLIC_SUPPORT_EMAIL
-  if (typeof configured !== 'string') return null
-  const email = configured.trim()
-  return email.length > 0 ? email : null
-}
+import { getSupportEmail } from '@/components/layout/supportContact'
 
 export default function EcommerceUpgradePage() {
   const supportEmail = getSupportEmail()
@@ -96,7 +90,7 @@ export default function EcommerceUpgradePage() {
         </Link>
 
         {/* CTA secundario — contactar para upgrade */}
-        {supportEmail !== null && (
+        {supportEmail.length > 0 && (
           <a
             href={`mailto:${supportEmail}?subject=${encodeURIComponent('Quiero activar el Plan Archipiélago')}`}
             className="flex-1 flex items-center justify-center gap-3 py-4 px-6 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-black uppercase tracking-widest text-sm rounded-2xl transition-all duration-200 group"
@@ -109,7 +103,7 @@ export default function EcommerceUpgradePage() {
 
       {/* Footer */}
       <p className="mt-12 text-xs text-gray-600 font-medium">
-        © 2026 YAHPOS! Tech{rootHost !== null ? ` · ${rootHost}` : ''} · +56 9 1234 5678
+        © 2026 YAHPOS! Tech{rootHost !== null ? ` · ${rootHost}` : ''} · {supportEmail}
       </p>
     </div>
   )

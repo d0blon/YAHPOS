@@ -1,12 +1,18 @@
 "use client";
 
 import { useState } from 'react';
-import { MapPin, Phone, Mail, Clock, Send, MessageCircle, Check } from 'lucide-react';
+import { Building2, Mail, Send, MessageCircle, Check, MailCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  PLATFORM_LEGAL_NAME,
+  PLATFORM_LEGAL_RUT,
+  getSupportEmail,
+  getSupportWhatsAppUrl,
+} from '@/components/layout/supportContact';
 
 export default function Contact() {
   const [formData, setFormData] = useState({
@@ -18,14 +24,30 @@ export default function Contact() {
   });
   const [isSubmitted, setIsSubmitted] = useState(false);
 
+  // Canales reales: el correo publicado en las políticas legales y WhatsApp
+  // solo si está configurado. Antes esta página mostraba dirección, teléfonos
+  // y correos de un tercero, y simulaba el envío del formulario.
+  const supportEmail = getSupportEmail();
+  const whatsappUrl = getSupportWhatsAppUrl('Hola! Te escribo desde la página de contacto de YAHPOS!');
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // Simulate form submission
+    const subject = `[Contacto web] ${formData.subject}`.trim();
+    const body = [
+      `Nombre: ${formData.name}`,
+      `Correo: ${formData.email}`,
+      formData.phone.trim().length > 0 ? `Teléfono: ${formData.phone}` : null,
+      '',
+      formData.message,
+    ]
+      .filter((line) => line !== null)
+      .join('\n');
+
+    // No existe backend de contacto: el envío abre el cliente de correo del
+    // visitante con el mensaje redactado. Antes se mostraba "¡Mensaje enviado!"
+    // sin enviar nada.
+    window.location.href = `mailto:${supportEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     setIsSubmitted(true);
-    setTimeout(() => {
-      setIsSubmitted(false);
-      setFormData({ name: '', email: '', phone: '', subject: '', message: '' });
-    }, 3000);
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -54,30 +76,13 @@ export default function Contact() {
               <CardContent className="p-6">
                 <div className="flex items-start gap-4">
                   <div className="w-12 h-12 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center flex-shrink-0">
-                    <MapPin className="h-6 w-6 text-red-600" />
+                    <Building2 className="h-6 w-6 text-red-600" />
                   </div>
                   <div>
-                    <h3 className="font-semibold text-lg dark:text-white">Dirección</h3>
+                    <h3 className="font-semibold text-lg dark:text-white">Titular de la plataforma</h3>
                     <p className="text-gray-600 dark:text-gray-400">
-                      Av. Los Pinos 1234<br />
-                      Santiago, Chile
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardContent className="p-6">
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center flex-shrink-0">
-                    <Phone className="h-6 w-6 text-red-600" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-lg dark:text-white">Teléfono</h3>
-                    <p className="text-gray-600 dark:text-gray-400">
-                      +56 2 2345 6789<br />
-                      +56 9 1234 5678
+                      {PLATFORM_LEGAL_NAME}<br />
+                      RUT {PLATFORM_LEGAL_RUT}
                     </p>
                   </div>
                 </div>
@@ -93,48 +98,33 @@ export default function Contact() {
                   <div>
                     <h3 className="font-semibold text-lg dark:text-white">Correo</h3>
                     <p className="text-gray-600 dark:text-gray-400">
-                      contacto@supermercadosf.cl<br />
-                      ventas@supermercadosf.cl
+                      <a href={`mailto:${supportEmail}`} className="hover:text-red-600 underline underline-offset-2">
+                        {supportEmail}
+                      </a>
                     </p>
                   </div>
                 </div>
               </CardContent>
             </Card>
 
-            <Card>
-              <CardContent className="p-6">
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center flex-shrink-0">
-                    <Clock className="h-6 w-6 text-red-600" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-lg dark:text-white">Horario</h3>
-                    <div className="text-gray-600 dark:text-gray-400">
-                      <p>Lunes a Viernes: 8:00 - 21:00</p>
-                      <p>Sábado: 8:00 - 22:00</p>
-                      <p>Domingo: 9:00 - 20:00</p>
+            {/* CTA de WhatsApp: solo se renderiza si hay número configurado */}
+            {whatsappUrl !== null && (
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Card className="bg-green-600 text-white hover:bg-green-700 transition-colors cursor-pointer">
+                  <CardContent className="p-6 flex items-center gap-4">
+                    <MessageCircle className="h-8 w-8" />
+                    <div>
+                      <h3 className="font-semibold text-lg">Escríbenos por WhatsApp</h3>
+                      <p className="text-green-100">Respuesta inmediata</p>
                     </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* WhatsApp CTA */}
-            <a 
-              href="https://wa.me/56912345678" 
-              target="_blank" 
-              rel="noopener noreferrer"
-            >
-              <Card className="bg-green-600 text-white hover:bg-green-700 transition-colors cursor-pointer">
-                <CardContent className="p-6 flex items-center gap-4">
-                  <MessageCircle className="h-8 w-8" />
-                  <div>
-                    <h3 className="font-semibold text-lg">Escríbenos por WhatsApp</h3>
-                    <p className="text-green-100">Respuesta inmediata</p>
-                  </div>
-                </CardContent>
-              </Card>
-            </a>
+                  </CardContent>
+                </Card>
+              </a>
+            )}
           </div>
 
           {/* Contact Form */}
@@ -150,11 +140,20 @@ export default function Contact() {
                       <Check className="h-8 w-8 text-green-600" />
                     </div>
                     <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-                      ¡Mensaje enviado!
+                      Se abrió tu cliente de correo
                     </h3>
                     <p className="text-gray-600 dark:text-gray-400">
-                      Te responderemos a la brevedad.
+                      Revisa el borrador y envíalo a {supportEmail}. Si no se abrió, escríbenos directo a ese correo.
                     </p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="mt-6"
+                      onClick={() => setIsSubmitted(false)}
+                    >
+                      <MailCheck className="h-4 w-4 mr-2" />
+                      Volver al formulario
+                    </Button>
                   </div>
                 ) : (
                   <form onSubmit={handleSubmit} className="space-y-6">
@@ -226,21 +225,11 @@ export default function Contact() {
                       <Send className="h-4 w-4 mr-2" />
                       Enviar Mensaje
                     </Button>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 text-center">
+                      El mensaje se envía desde tu cliente de correo a {supportEmail}.
+                    </p>
                   </form>
                 )}
-              </CardContent>
-            </Card>
-
-            {/* Map */}
-            <Card className="mt-6">
-              <CardContent className="p-0">
-                <div className="aspect-video bg-gray-200 dark:bg-gray-700 flex items-center justify-center">
-                  <div className="text-center">
-                    <MapPin className="h-12 w-12 text-gray-400 mx-auto mb-2" />
-                    <p className="text-gray-500">Mapa de ubicación</p>
-                    <p className="text-sm text-gray-400">Av. Los Pinos 1234, Santiago</p>
-                  </div>
-                </div>
               </CardContent>
             </Card>
           </div>

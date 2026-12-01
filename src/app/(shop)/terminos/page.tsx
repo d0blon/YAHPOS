@@ -30,7 +30,7 @@ export default function TerminosPage() {
               <h2 className="text-xl font-black uppercase italic tracking-tight">1. Aceptación de los Términos</h2>
             </div>
             <p className="text-gray-600 dark:text-gray-400 leading-relaxed">
-              Al acceder y utilizar este sitio web y los servicios de YAHPOS! (AustralMarket), usted acepta cumplir y estar sujeto a los siguientes términos y condiciones. Si no está de acuerdo con alguna parte de estos términos, no debe utilizar nuestros servicios.
+              Al acceder y utilizar este sitio web y los servicios de YAHPOS!, usted acepta cumplir y estar sujeto a los siguientes términos y condiciones. Si no está de acuerdo con alguna parte de estos términos, no debe utilizar nuestros servicios.
             </p>
           </section>
 

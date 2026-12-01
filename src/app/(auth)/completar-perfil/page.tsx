@@ -53,7 +53,7 @@ function CompletarPerfilForm() {
         if (profileError) throw profileError
       }
 
-      toast.success('¡Perfil completado! Bienvenido a AustralMarket.')
+      toast.success('¡Perfil completado! Bienvenido a YAHPOS!.')
       router.push('/')
     } catch {
       toast.error('Error al guardar el perfil. Intenta nuevamente.')
@@ -164,7 +164,7 @@ function CompletarPerfilForm() {
                         <path d="M21 12a9 9 0 1 1-6.219-8.56" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
                       </svg>
                     ) : (
-                      <>Ir a AustralMarket <ArrowRight className="w-4 h-4" /></>
+                      <>Ir a la tienda <ArrowRight className="w-4 h-4" /></>
                     )}
                   </button>
                 </form>

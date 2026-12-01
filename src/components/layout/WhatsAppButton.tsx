@@ -1,11 +1,13 @@
 "use client";
 
 import { MessageCircle } from 'lucide-react';
+import { getSupportWhatsAppUrl } from './supportContact';
 
 export default function WhatsAppButton() {
-  const phoneNumber = process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP || "56912345678";
-  const message = "Hola! Vengo desde el E-commerce y necesito ayuda.";
-  const url = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
+  // Sin número configurado no se renderiza nada: antes caía en
+  // `56912345678`, un número de prueba publicado en producción (C-04).
+  const url = getSupportWhatsAppUrl("Hola! Vengo desde el E-commerce y necesito ayuda.");
+  if (url === null) return null;
 
   return (
     <a
