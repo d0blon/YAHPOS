@@ -52,8 +52,9 @@ scripts/render-set-*.ts
 scripts/take_screenshots.js
 scripts/generate-simulation-report.ts
 tests/
-test_order.mjs
-test-supabase.mjs
+scripts/test_order.mjs
+scripts/test-supabase.mjs
+scripts/supabase_setup.sql
 
 # Config de agentes / tooling local
 AGENTS.md
