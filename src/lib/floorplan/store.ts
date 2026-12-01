@@ -35,6 +35,7 @@ import {
   type Layout,
   type Room,
 } from './types'
+import type { PlanStatus } from './persistence'
 
 /** Límites de cámara en px/cm (solo render). */
 export const MIN_ZOOM = 0.05
@@ -52,6 +53,8 @@ export interface DocumentMeta {
   planName: string
   branchName: string
   planVersion: number
+  /** `draft` hasta que la API confirma la publicación (RPC 057). */
+  planStatus: PlanStatus
 }
 
 export interface EditorState extends DocumentMeta {
@@ -85,6 +88,8 @@ export interface EditorState extends DocumentMeta {
   setSaving: (saving: SavingState) => void
   setCanEdit: (canEdit: boolean) => void
   markSaved: (version?: number) => void
+  /** Consagra la publicación (draft → published) sin recargar el plano. */
+  markPublished: (version?: number) => void
   setMessage: (message: string | null) => void
   toLayout: () => Layout
 }
@@ -124,6 +129,7 @@ const DEFAULTS: DocumentMeta = {
   planName: 'Plano sin título',
   branchName: 'Sucursal',
   planVersion: 0,
+  planStatus: 'draft',
 }
 
 /**
@@ -376,6 +382,13 @@ export const useFloorPlanStore = create<EditorState>((set, get) => ({
   markSaved: (version) =>
     set((state) => ({
       dirty: false,
+      saving: 'saved',
+      planVersion: version ?? state.planVersion,
+    })),
+
+  markPublished: (version) =>
+    set((state) => ({
+      planStatus: 'published',
       saving: 'saved',
       planVersion: version ?? state.planVersion,
     })),

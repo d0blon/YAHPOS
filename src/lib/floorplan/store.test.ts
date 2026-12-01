@@ -266,3 +266,27 @@ describe('canEdit=false', () => {
     useFloorPlanStore.getState().setCanEdit(true)
   })
 })
+
+describe('markPublished', () => {
+  it('loadLayout deja el plano en draft por defecto', () => {
+    resetWith()
+    expect(useFloorPlanStore.getState().planStatus).toBe('draft')
+  })
+
+  it('loadLayout toma el status que devuelve la API', () => {
+    useFloorPlanStore.getState().loadLayout({ version: 1, room: ROOM, fixtures: [] }, { planStatus: 'published' })
+    expect(useFloorPlanStore.getState().planStatus).toBe('published')
+  })
+
+  it('markPublished pasa a published, actualiza la versión y deja el guardado en verde', () => {
+    resetWith()
+    useFloorPlanStore.getState().setSaving('error')
+
+    useFloorPlanStore.getState().markPublished(4)
+
+    const state = useFloorPlanStore.getState()
+    expect(state.planStatus).toBe('published')
+    expect(state.planVersion).toBe(4)
+    expect(state.saving).toBe('saved')
+  })
+})

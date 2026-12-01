@@ -111,6 +111,8 @@ export class PlanPersistenceError extends Error {
 export interface PlanPersistence {
   loadPlan: (planId: string) => Promise<PlanRecord>
   savePlan: (planId: string, layout: Layout, version: number) => Promise<SavePlanResult>
+  /** `POST /api/floor-plans/[id]/publish` — draft → published (§5.1). */
+  publishPlan: (planId: string, version: number) => Promise<SavePlanResult>
 }
 
 interface ApiErrorBody {
@@ -196,6 +198,21 @@ export const floorPlansPersistence: PlanPersistence = {
       {
         method: 'PATCH',
         body: JSON.stringify({ layout, expected_version: version }),
+      },
+    )
+    return {
+      version: payload.plan.version,
+      updatedAt: payload.plan.updated_at,
+      status: payload.plan.status,
+    }
+  },
+
+  async publishPlan(planId, version) {
+    const payload = await requestJson<{ plan: FloorPlanRow }>(
+      `/api/floor-plans/${encodeURIComponent(planId)}/publish`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ expected_version: version }),
       },
     )
     return {

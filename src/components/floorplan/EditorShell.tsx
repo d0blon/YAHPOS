@@ -62,6 +62,8 @@ export function EditorShell({ planId, persistence, onReloadPlan }: EditorShellPr
   const canvasRef = useRef<FloorPlanCanvasRef | null>(null)
   const [versionConflict, setVersionConflict] = useState<{ currentVersion?: number } | null>(null)
   const [permissionError, setPermissionError] = useState<string | null>(null)
+  const [publishing, setPublishing] = useState(false)
+  const [publishNotice, setPublishNotice] = useState<{ message: string; details: string[] } | null>(null)
 
   const planName = useFloorPlanStore((state) => state.planName)
   const branchName = useFloorPlanStore((state) => state.branchName)
@@ -69,6 +71,7 @@ export function EditorShell({ planId, persistence, onReloadPlan }: EditorShellPr
   const dirty = useFloorPlanStore((state) => state.dirty)
   const saving = useFloorPlanStore((state) => state.saving)
   const canEdit = useFloorPlanStore((state) => state.canEdit)
+  const planStatus = useFloorPlanStore((state) => state.planStatus)
   const selectedId = useFloorPlanStore((state) => state.selectedId)
   const fixtures = useFloorPlanStore((state) => state.fixtures)
 
@@ -95,6 +98,7 @@ export function EditorShell({ planId, persistence, onReloadPlan }: EditorShellPr
     store.setSaving('saving')
     setVersionConflict(null)
     setPermissionError(null)
+    setPublishNotice(null)
     try {
       const result = await persistence.savePlan(planId, store.toLayout(), store.planVersion)
       useFloorPlanStore.getState().markSaved(result.version)
@@ -127,6 +131,53 @@ export function EditorShell({ planId, persistence, onReloadPlan }: EditorShellPr
       toast.error('No se pudo guardar el plano')
     }
   }, [persistence, planId])
+
+  const handlePublish = useCallback(async () => {
+    const store = useFloorPlanStore.getState()
+    if (!store.canEdit || publishing) return
+    if (store.dirty) {
+      toast.error('Guarda los cambios antes de publicar')
+      return
+    }
+
+    setPublishing(true)
+    setVersionConflict(null)
+    setPermissionError(null)
+    setPublishNotice(null)
+
+    try {
+      const result = await persistence.publishPlan(planId, store.planVersion)
+      useFloorPlanStore.getState().markPublished(result.version)
+      toast.success('Plano publicado')
+    } catch (error) {
+      if (error instanceof PlanPersistenceError) {
+        if (error.code === 'VERSION_CONFLICT') {
+          setVersionConflict({ currentVersion: error.currentVersion })
+          toast.error('Otra sesión modificó el plano')
+          return
+        }
+        if (error.code === 'FORBIDDEN' || error.code === 'UNAUTHORIZED') {
+          setPermissionError(error.message)
+          toast.error(error.message)
+          return
+        }
+        if (error.code === 'GEOMETRY_INVALID') {
+          setPublishNotice({
+            message: error.message,
+            details: error.details.map((detail) => detail.message).slice(0, 6),
+          })
+          toast.error('No se puede publicar un plano con solapes o fuera del local')
+          return
+        }
+        toast.error(error.message)
+        return
+      }
+
+      toast.error('No se pudo publicar el plano')
+    } finally {
+      setPublishing(false)
+    }
+  }, [persistence, planId, publishing])
 
   const handleExport = useCallback(async () => {
     const stage = stageRef.current
@@ -261,9 +312,12 @@ export function EditorShell({ planId, persistence, onReloadPlan }: EditorShellPr
         zoom={zoom}
         dirty={dirty}
         saving={saving}
+        publishing={publishing}
+        planStatus={planStatus}
         canEdit={canEdit}
         hasSelection={selectedFixture !== null}
         onSave={() => void handleSave()}
+        onPublish={() => void handlePublish()}
         onExport={handleExport}
         onRotate={handleRotate}
         onDelete={handleDelete}
@@ -307,6 +361,31 @@ export function EditorShell({ planId, persistence, onReloadPlan }: EditorShellPr
           </span>
           <Button variant="glass" size="sm" onClick={onReloadPlan}>
             Recargar
+          </Button>
+        </div>
+      )}
+
+      {publishNotice && (
+        <div
+          role="alert"
+          data-testid="plan-publish-banner"
+          className="flex flex-wrap items-start justify-between gap-2 border-b border-red-500/30 bg-red-500/10 px-4 py-2 text-xs text-red-200"
+        >
+          <div className="flex min-w-0 flex-col gap-1">
+            <span className="inline-flex items-center gap-1.5 font-medium">
+              <AlertTriangle className="size-3.5 shrink-0" />
+              {publishNotice.message}
+            </span>
+            {publishNotice.details.length > 0 && (
+              <ul className="list-inside list-disc space-y-0.5 text-red-300">
+                {publishNotice.details.map((detail, index) => (
+                  <li key={`${index}-${detail}`}>{detail}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <Button variant="ghost" size="sm" onClick={() => setPublishNotice(null)}>
+            Cerrar
           </Button>
         </div>
       )}

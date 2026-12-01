@@ -3,7 +3,12 @@
 /**
  * Barra de acciones del editor. No hace fetch ni conoce el contrato: solo dispara
  * callbacks que `EditorShell` resuelve contra el store y el adapter de persistencia.
+ *
+ * Publicar es una confirmación inline de dos pasos: el botón abre "¿Publicar este
+ * plano?" y recién el "Sí, publicar" llama `onPublish`. Publicar exige el plano
+ * guardado (sin cambios locales), porque la API publica el layout que está en la DB.
  */
+import { useState } from 'react'
 import Link from 'next/link'
 import {
   ArrowLeft,
@@ -12,12 +17,14 @@ import {
   RotateCw,
   Save,
   Trash2,
+  Upload,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import type { PlanStatus } from '@/lib/floorplan/persistence'
 import { cn } from '@/lib/utils'
 
 import { formatScale } from './planRender'
@@ -26,12 +33,15 @@ import type { SavingState } from '@/lib/floorplan/store'
 interface ToolbarProps {
   planName: string
   branchName: string
+  planStatus: PlanStatus
   zoom: number
   dirty: boolean
   saving: SavingState
+  publishing: boolean
   canEdit: boolean
   hasSelection: boolean
   onSave: () => void
+  onPublish: () => void
   onExport: () => void
   onRotate: () => void
   onDelete: () => void
@@ -50,12 +60,15 @@ const SAVING_LABEL: Record<SavingState, string> = {
 export function Toolbar({
   planName,
   branchName,
+  planStatus,
   zoom,
   dirty,
   saving,
+  publishing,
   canEdit,
   hasSelection,
   onSave,
+  onPublish,
   onExport,
   onRotate,
   onDelete,
@@ -63,6 +76,14 @@ export function Toolbar({
   onZoomIn,
   onZoomOut,
 }: ToolbarProps) {
+  const [confirmingPublish, setConfirmingPublish] = useState(false)
+  const publishBlocked = !canEdit || dirty || saving === 'saving' || publishing
+
+  const handleConfirmPublish = () => {
+    setConfirmingPublish(false)
+    onPublish()
+  }
+
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-black/40 px-4 py-3 backdrop-blur-xl">
       <div className="flex min-w-0 items-center gap-3">
@@ -75,6 +96,13 @@ export function Toolbar({
           <h1 className="truncate text-sm font-semibold text-white">{planName}</h1>
           <p className="truncate text-[11px] text-zinc-400">{branchName}</p>
         </div>
+        <Badge
+          variant={planStatus === 'published' ? 'success' : 'warning'}
+          className="shrink-0"
+          data-testid="plan-status-badge"
+        >
+          {planStatus === 'published' ? 'Publicado' : 'Borrador'}
+        </Badge>
         <Badge
           variant={saving === 'error' ? 'destructive' : dirty ? 'warning' : 'success'}
           className="shrink-0"
@@ -122,6 +150,36 @@ export function Toolbar({
           <Download />
           Exportar PNG
         </Button>
+
+        {canEdit && planStatus !== 'published' && (
+          confirmingPublish ? (
+            <div
+              data-testid="plan-publish-confirm"
+              className="flex items-center gap-1 rounded-md border border-brand-accent/40 bg-brand-accent/10 px-2 py-1"
+            >
+              <span className="text-[11px] text-brand-accent-300">¿Publicar este plano?</span>
+              <Button variant="glass-primary" size="sm" onClick={handleConfirmPublish} disabled={publishing}>
+                Sí, publicar
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setConfirmingPublish(false)} disabled={publishing}>
+                Cancelar
+              </Button>
+            </div>
+          ) : (
+            <Button
+              variant="glass"
+              size="sm"
+              onClick={() => setConfirmingPublish(true)}
+              disabled={publishBlocked}
+              isLoading={publishing}
+              title={dirty ? 'Guarda los cambios antes de publicar' : 'Publicar el plano para el equipo'}
+            >
+              <Upload />
+              Publicar
+            </Button>
+          )
+        )}
+
         <Button
           variant="glass-primary"
           size="sm"

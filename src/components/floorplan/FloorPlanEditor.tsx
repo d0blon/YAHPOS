@@ -93,6 +93,7 @@ export default function FloorPlanEditor({
           planName: plan.name,
           branchName: plan.branch.name,
           planVersion: plan.version,
+          planStatus: plan.status,
           canEdit: canEdit ?? plan.canEdit,
         })
         setReady(true)
