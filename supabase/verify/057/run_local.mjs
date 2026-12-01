@@ -14,7 +14,8 @@
  *      published_at, nombre vacío, version 0, status inválido, 301 fixtures,
  *      > 1 MiB.
  *   4. FK compuesta: sucursal de otra tienda -> 23503.
- *   5. RLS (spec §4.7): owner A lee y escribe; cashier A lee y NO escribe;
+ *   5. RLS (spec §4.7): owner A lee y escribe; manager y cashier A leen y NO
+ *      escriben (D-02);
  *      customer A no ve; owner B no ve ni escribe en A y sí en B; anon no lee
  *      ni escribe (42501).
  *   6. Trigger: UPDATE sube `version` exactamente en +1 y `updated_at` avanza.
@@ -56,6 +57,7 @@ const BRANCH_A1 = 'a1a1a1a1-0000-4000-8000-0000000000a1'
 const BRANCH_A2 = 'a2a2a2a2-0000-4000-8000-0000000000a2'
 const BRANCH_B1 = 'b1b1b1b1-0000-4000-8000-0000000000b1'
 const OWNER_A = '11111111-1111-4111-8111-111111111111'
+const MANAGER_A = '66666666-6666-4666-8666-666666666666'
 const CASHIER_A = '22222222-2222-4222-8222-222222222222'
 const CUSTOMER_A = '33333333-3333-4333-8333-333333333333'
 const OWNER_B = '44444444-4444-4444-8444-444444444444'
@@ -311,6 +313,12 @@ try {
       `insert into public.store_floor_plans (store_id, branch_id, name) values ($1,$2,'Plano cashier')`, [STORE_A, BRANCH_A1]))
     check('cashier A NO escribe (42501)', cashierIns.err?.code === '42501', cashierIns.err?.code ?? 'NO FALLÓ')
 
+    const managerSel = await asUser(db, MANAGER_A, () => count(db, `select count(*)::int as n from public.store_floor_plans`))
+    check('manager A lee (2)', managerSel === 2, `n=${managerSel}`)
+    const managerIns = await asUser(db, MANAGER_A, () => db.try(
+      `insert into public.store_floor_plans (store_id, branch_id, name) values ($1,$2,'Plano manager')`, [STORE_A, BRANCH_A1]))
+    check('manager A NO escribe (42501, D-02)', managerIns.err?.code === '42501', managerIns.err?.code ?? 'NO FALLÓ')
+
     const customerSel = await asUser(db, CUSTOMER_A, () => count(db, `select count(*)::int as n from public.store_floor_plans`))
     check('customer A no ve planos (0 filas)', customerSel === 0, `n=${customerSel}`)
 
@@ -403,6 +411,10 @@ try {
     const cashierRpc = await asUser(db, CASHIER_A, () => db.try(
       `select * from public.publish_store_floor_plan($1)`, [plan2.id]))
     check('cashier NO publica (42501)', cashierRpc.err?.code === '42501', cashierRpc.err?.code ?? 'NO FALLÓ')
+
+    const managerRpc = await asUser(db, MANAGER_A, () => db.try(
+      `select * from public.publish_store_floor_plan($1)`, [plan2.id]))
+    check('manager NO publica (42501, D-02)', managerRpc.err?.code === '42501', managerRpc.err?.code ?? 'NO FALLÓ')
 
     const bRpc = await asUser(db, OWNER_B, () => db.try(
       `select * from public.publish_store_floor_plan($1)`, [p1.id]))

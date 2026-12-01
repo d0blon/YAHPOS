@@ -344,6 +344,19 @@ describe('/api/floor-plans', () => {
     expect(supabase.__plans()[0].version).toBe(1)
   })
 
+  it('manager tampoco escribe (D-02: owner y admin editan, trabajadores solo ven)', async () => {
+    const supabase = setup({ role: 'manager', plans: [seedPlan()] })
+
+    const response = await itemPatch(
+      jsonRequest('PATCH', ITEM_URL, { layout: makeLayout(), expected_version: 1 }),
+      planContext(PLAN_ID),
+    )
+
+    expect(response.status).toBe(403)
+    expect(((await response.json()) as { code: string }).code).toBe('FORBIDDEN')
+    expect(supabase.__plans()[0].version).toBe(1)
+  })
+
   it('un plano de otra tienda responde 404 (no se filtra su existencia)', async () => {
     setup({ storeId: OTHER_STORE_ID, plans: [seedPlan()] })
 

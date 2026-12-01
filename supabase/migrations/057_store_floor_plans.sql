@@ -310,7 +310,8 @@ $shape$;
 -- ----------------------------------------------------------------------------
 -- 6. RLS forzada + policies (spec §4.2 / §4.3)
 --    Lectura: staff de la tienda activa (misma matriz que branches/043).
---    Escritura: owner/admin/manager (MANAGEMENT_ROLES, src/lib/api-utils.ts:10).
+--    Escritura: owner/admin (decidido por el dueño el 2026-12-01, D-02; más
+--    estricta que MANAGEMENT_ROLES de src/lib/api-utils.ts:10, que incluye manager).
 --    anon no tiene policy ni grant. service_role bypassea por atributo (como en
 --    el resto del repo: 043:805).
 -- ----------------------------------------------------------------------------
@@ -335,11 +336,11 @@ create policy rls_store_floor_plans_write_management
   for all to authenticated
   using (
     store_id = (select public.get_store_id())
-    and public.has_store_role(array['owner', 'admin', 'manager'])
+    and public.has_store_role(array['owner', 'admin'])
   )
   with check (
     store_id = (select public.get_store_id())
-    and public.has_store_role(array['owner', 'admin', 'manager'])
+    and public.has_store_role(array['owner', 'admin'])
   );
 
 -- Grants (spec §4.4): en Supabase las default privileges dan ALL a anon en toda
@@ -365,7 +366,7 @@ as $fn$
 declare
   v_plan public.store_floor_plans;
 begin
-  if not public.has_store_role(array['owner', 'admin', 'manager']) then
+  if not public.has_store_role(array['owner', 'admin']) then
     raise exception 'FORBIDDEN' using errcode = '42501';
   end if;
 
