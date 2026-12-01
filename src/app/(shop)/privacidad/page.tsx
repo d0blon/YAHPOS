@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
+import { headers } from 'next/headers'
 import Link from 'next/link'
 import {
   Building2,
@@ -86,8 +87,7 @@ function Note({ children }: { children: ReactNode }) {
   )
 }
 
-const documentData: { label: string; value: ReactNode }[] = [
-  { label: 'Responsable del tratamiento', value: <>Austral Market SpA — RUT 21012281-8</> },
+const documentDataBase: { label: string; value?: ReactNode }[] = [
   { label: 'Domicilio legal', value: <PendingMarker /> },
   {
     label: 'Correo de privacidad',
@@ -329,7 +329,28 @@ const versionRows: ReactNode[][] = [
   ],
 ]
 
-export default function PrivacidadPage() {
+export default async function PrivacidadPage() {
+  const headersList = await headers()
+  const storeId = headersList.get('x-store-id')
+  const storeName = headersList.get('x-store-name')
+  const isStore = Boolean(storeId)
+
+  const documentData = [
+    {
+      label: 'Responsable del tratamiento',
+      value: isStore ? (
+        <>
+          <Strong>{storeName || 'el comercio'}</Strong> — RUT <PendingMarker />
+        </>
+      ) : (
+        <>
+          <Strong>YAHPOS!</Strong> — Rodrigo Alejandro Núñez Chaura, RUT 21.012.281-8
+        </>
+      ),
+    },
+    ...documentDataBase,
+  ]
+
   return (
     <div className="min-h-screen bg-gray-50 pt-32 pb-20 dark:bg-gray-950">
       <div className="mx-auto max-w-4xl px-6">
@@ -366,20 +387,38 @@ export default function PrivacidadPage() {
           </p>
 
           <Section icon={Building2} title="1. Quién es el responsable">
-            <p className="leading-relaxed text-gray-600 dark:text-gray-400">
-              El responsable del tratamiento de sus datos personales es{' '}
-              <Strong>Austral Market SpA</Strong>, RUT 21012281-8, que opera esta tienda.
-            </p>
-            <p className="leading-relaxed text-gray-600 dark:text-gray-400">
-              La plataforma tecnológica es provista por <Strong>YAHPOS! Tech</Strong>, que actúa como{' '}
-              <Strong>encargado del tratamiento</Strong>: trata los datos por cuenta y orden del
-              responsable, solo para operar el servicio y bajo obligación de confidencialidad.
-            </p>
-            <Note>
-              <Strong>Si usted está comprando en otra tienda de la plataforma</Strong>, el
-              responsable es el comercio dueño de esa tienda, no Austral Market SpA. Cada tienda
-              tiene su propio RUT y su propia política.
-            </Note>
+            {isStore ? (
+              <>
+                <p className="leading-relaxed text-gray-600 dark:text-gray-400">
+                  El responsable del tratamiento de sus datos personales es{' '}
+                  <Strong>{storeName || 'el comercio'}</Strong>, RUT <PendingMarker />, que opera esta
+                  tienda.
+                </p>
+                <p className="leading-relaxed text-gray-600 dark:text-gray-400">
+                  La plataforma tecnológica es provista por <Strong>YAHPOS! Tech</Strong>, que actúa
+                  como <Strong>encargado del tratamiento</Strong>: trata los datos por cuenta y orden
+                  del responsable, solo para operar el servicio y bajo obligación de confidencialidad.
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="leading-relaxed text-gray-600 dark:text-gray-400">
+                  El responsable del tratamiento de sus datos personales es <Strong>YAHPOS!</Strong>{' '}
+                  (Rodrigo Alejandro Núñez Chaura, RUT 21.012.281-8), que opera la plataforma.
+                </p>
+                <p className="leading-relaxed text-gray-600 dark:text-gray-400">
+                  Las tiendas que usan YAHPOS! son responsables de los datos de sus propios clientes.
+                  YAHPOS! actúa como <Strong>encargado del tratamiento</Strong>: trata esos datos por
+                  cuenta y orden de cada tienda, solo para operar el servicio y bajo obligación de
+                  confidencialidad.
+                </p>
+                <Note>
+                  <Strong>Si usted está comprando en una tienda de la plataforma</Strong>, el
+                  responsable es el comercio dueño de esa tienda. Cada tienda tiene su propio RUT y su
+                  propia política de privacidad en su subdominio.
+                </Note>
+              </>
+            )}
           </Section>
 
           <Section icon={Database} title="2. Qué datos tratamos">
