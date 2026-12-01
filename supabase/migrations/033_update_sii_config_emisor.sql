@@ -19,20 +19,39 @@ ALTER TABLE public.sii_config
     ADD COLUMN IF NOT EXISTS nro_resol INTEGER;
 
 -- Actualizar fila del store master
-UPDATE public.sii_config
-SET
-    rut_emisor = '21012281-8',
-    dv_emisor  = '8',
-    razon_social = 'RODRIGO ALEJANDRO NUNEZ CHAURA',
-    acteco = 620200,
-    nro_resol = 0,
-    fch_resol = '2024-01-01',
-    environment = 'certification',
-    updated_at = now()
-WHERE store_id = 'c828f16e-4572-4700-97e6-66b6180d6a9d';
+-- [infra/t_7eb8ff02] El comentario de abajo era falso: un UPDATE sobre una columna que no
+-- existe NO se ignora, aborta con 42703. En el esquema vivo faltan `dv_emisor` y también
+-- `updated_at`, así que 033 nunca se pudo aplicar tal cual. El SET se arma según lo que exista.
+DO $emisor$
+DECLARE
+    v_sets text := $q$rut_emisor = '21012281-8',
+            razon_social = 'RODRIGO ALEJANDRO NUNEZ CHAURA',
+            acteco = 620200,
+            nro_resol = 0,
+            fch_resol = '2024-01-01',
+            environment = 'certification'$q$;
+BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.columns
+                WHERE table_schema = 'public' AND table_name = 'sii_config' AND column_name = 'dv_emisor') THEN
+        v_sets := v_sets || $q$, dv_emisor = '8'$q$;
+    ELSE
+        RAISE NOTICE '033: sii_config.dv_emisor no existe (esquema vivo); UPDATE sin esa columna';
+    END IF;
 
--- Nota: dv_emisor es columna adicional que algunos endpoints esperan.
--- Si no existe, el UPDATE la ignora silenciosamente. Se puede agregar con:
--- ALTER TABLE public.sii_config ADD COLUMN IF NOT EXISTS dv_emisor VARCHAR(1);
+    IF EXISTS (SELECT 1 FROM information_schema.columns
+                WHERE table_schema = 'public' AND table_name = 'sii_config' AND column_name = 'updated_at') THEN
+        v_sets := v_sets || $q$, updated_at = now()$q$;
+    ELSE
+        RAISE NOTICE '033: sii_config.updated_at no existe (esquema vivo); UPDATE sin esa columna';
+    END IF;
+
+    EXECUTE format('update public.sii_config set %s where store_id = %L',
+                   v_sets, 'c828f16e-4572-4700-97e6-66b6180d6a9d');
+END
+$emisor$;
+
+-- Nota: dv_emisor es una columna adicional que algunos endpoints esperan.
+-- NO se crea acá: en la DB viva no existe y agregarla cambiaría el esquema.
+-- Si un día se necesita: ALTER TABLE public.sii_config ADD COLUMN IF NOT EXISTS dv_emisor VARCHAR(1);
 
 COMMIT;

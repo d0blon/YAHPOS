@@ -1,0 +1,4450 @@
+{
+  "fetchedAt": "2026-12-01",
+  "fetchedFrom": "GET /rest/v1/ (PostgREST OpenAPI, service_role)",
+  "host": "bddpzqayurvhgpllykku.supabase.co:443",
+  "specVersion": "swagger 2.0",
+  "postgrestVersion": "14.18",
+  "sourceSha256": "19c8cfe466407208d72e3e9396106ea690db525dce0e8e31699b5f9f1ce94037",
+  "tableCount": 39,
+  "tableOrder": [
+    "cash_movements",
+    "terminals",
+    "payments",
+    "master_catalog_submissions",
+    "ai_usage_logs",
+    "user_stores",
+    "orders",
+    "subscriptions",
+    "store_supervisor_pin_attempts",
+    "subscription_tiers",
+    "catalogo_global",
+    "store_settings",
+    "sii_config",
+    "sii_folios",
+    "merchants",
+    "profiles",
+    "settings",
+    "shifts",
+    "sii_documents",
+    "pos_drafts",
+    "store_api_keys",
+    "branches",
+    "products",
+    "sii_document_events",
+    "sii_logs",
+    "admin_finances",
+    "cash_sessions",
+    "master_catalog_products",
+    "order_items",
+    "cookie_consents",
+    "supplier_product_mappings",
+    "pending_inventory_adjustments",
+    "inventory",
+    "users",
+    "stores",
+    "sii_certification_cases",
+    "categories",
+    "security_audit_log",
+    "catalogo_global_distribuidores"
+  ],
+  "tables": {
+    "cash_movements": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": "extensions.uuid_generate_v4()",
+          "hasDefault": true
+        },
+        "session_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": false,
+          "pk": false,
+          "fk": {
+            "table": "cash_sessions",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        },
+        "type": {
+          "type": "string",
+          "format": "character varying",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false,
+          "maxLength": 10
+        },
+        "category": {
+          "type": "string",
+          "format": "character varying",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false,
+          "maxLength": 50
+        },
+        "amount": {
+          "type": "number",
+          "format": "numeric",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "reason": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "cashier_name": {
+          "type": "string",
+          "format": "character varying",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false,
+          "maxLength": 255
+        },
+        "created_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        },
+        "store_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": false,
+          "pk": false,
+          "fk": {
+            "table": "stores",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "category",
+        "amount",
+        "cashier_name"
+      ]
+    },
+    "terminals": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": "extensions.uuid_generate_v4()",
+          "hasDefault": true
+        },
+        "name": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "status": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "active",
+          "hasDefault": true
+        },
+        "last_ip": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "created_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": "timezone('utc'::text, now())",
+          "hasDefault": true
+        },
+        "store_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "current_user_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": false,
+          "pk": false,
+          "fk": {
+            "table": "profiles",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        },
+        "is_active": {
+          "type": "boolean",
+          "format": "boolean",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": true,
+          "hasDefault": true
+        },
+        "description": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "created_at"
+      ]
+    },
+    "payments": {
+      "columns": {
+        "id": {
+          "type": "integer",
+          "format": "int64",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "created_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        },
+        "order_id": {
+          "type": "integer",
+          "format": "int64",
+          "required": true,
+          "pk": false,
+          "fk": {
+            "table": "orders",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        },
+        "amount": {
+          "type": "number",
+          "format": "numeric",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "method": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "status": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": "pending",
+          "hasDefault": true
+        },
+        "transaction_id": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "paid_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "store_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": false,
+          "pk": false,
+          "fk": {
+            "table": "stores",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        }
+      },
+      "required": [
+        "id",
+        "created_at",
+        "order_id",
+        "amount",
+        "method",
+        "status"
+      ]
+    },
+    "master_catalog_submissions": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": "gen_random_uuid()",
+          "hasDefault": true
+        },
+        "sku": {
+          "type": "string",
+          "format": "character varying",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "name": {
+          "type": "string",
+          "format": "character varying",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "brand": {
+          "type": "string",
+          "format": "character varying",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "category": {
+          "type": "string",
+          "format": "character varying",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "description": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "image_url": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "submitted_by_store_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": false,
+          "pk": false,
+          "fk": {
+            "table": "stores",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        },
+        "status": {
+          "type": "string",
+          "format": "character varying",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": "pending",
+          "hasDefault": true
+        },
+        "created_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        },
+        "reviewed_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        }
+      },
+      "required": [
+        "id",
+        "sku",
+        "name",
+        "status"
+      ]
+    },
+    "ai_usage_logs": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": "gen_random_uuid()",
+          "hasDefault": true
+        },
+        "store_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": false,
+          "fk": {
+            "table": "stores",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        },
+        "user_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "prompt_tokens": {
+          "type": "integer",
+          "format": "int32",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": 0,
+          "hasDefault": true
+        },
+        "completion_tokens": {
+          "type": "integer",
+          "format": "int32",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": 0,
+          "hasDefault": true
+        },
+        "model_name": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "feature_name": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "cost_usd": {
+          "type": "number",
+          "format": "numeric",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": 0,
+          "hasDefault": true
+        },
+        "created_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        }
+      },
+      "required": [
+        "id",
+        "store_id"
+      ]
+    },
+    "user_stores": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": "gen_random_uuid()",
+          "hasDefault": true
+        },
+        "user_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "store_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": false,
+          "fk": {
+            "table": "stores",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        },
+        "role": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": "customer",
+          "hasDefault": true
+        },
+        "is_active": {
+          "type": "boolean",
+          "format": "boolean",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": true,
+          "hasDefault": true
+        },
+        "created_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        }
+      },
+      "required": [
+        "id",
+        "user_id",
+        "store_id",
+        "role"
+      ]
+    },
+    "orders": {
+      "columns": {
+        "id": {
+          "type": "integer",
+          "format": "int64",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "created_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        },
+        "user_id": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "total": {
+          "type": "number",
+          "format": "numeric",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "discount": {
+          "type": "number",
+          "format": "numeric",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "status": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": "pending",
+          "hasDefault": true
+        },
+        "address": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "payment_method": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "payment_status": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": "pending",
+          "hasDefault": true
+        },
+        "register_id": {
+          "type": "integer",
+          "format": "int32",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": 1,
+          "hasDefault": true
+        },
+        "shipping_type": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "pickup",
+          "hasDefault": true
+        },
+        "shipping_cost": {
+          "type": "number",
+          "format": "numeric",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": 0,
+          "hasDefault": true
+        },
+        "shipping_address_json": {
+          "type": null,
+          "format": "jsonb",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "fulfillment_status": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "pending",
+          "hasDefault": true
+        },
+        "tracking_id": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "service_fee": {
+          "type": "number",
+          "format": "numeric",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": 0,
+          "hasDefault": true
+        },
+        "picker_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "picker_incentive": {
+          "type": "number",
+          "format": "numeric",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": 0,
+          "hasDefault": true
+        },
+        "branch_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": false,
+          "pk": false,
+          "fk": {
+            "table": "branches",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        },
+        "store_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "metadata": {
+          "type": null,
+          "format": "jsonb",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "sii_document_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": false,
+          "pk": false,
+          "fk": {
+            "table": "sii_documents",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        },
+        "sii_status": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "folio": {
+          "type": "integer",
+          "format": "int64",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        }
+      },
+      "required": [
+        "id",
+        "created_at",
+        "user_id",
+        "total",
+        "discount",
+        "status",
+        "address",
+        "payment_method",
+        "payment_status"
+      ]
+    },
+    "subscriptions": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": "gen_random_uuid()",
+          "hasDefault": true
+        },
+        "store_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": false,
+          "fk": {
+            "table": "stores",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        },
+        "tier_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": false,
+          "fk": {
+            "table": "subscription_tiers",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        },
+        "status": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "active",
+          "hasDefault": true
+        },
+        "current_period_end": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "(now() + '1 mon'::interval)",
+          "hasDefault": true
+        },
+        "cancel_at_period_end": {
+          "type": "boolean",
+          "format": "boolean",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": false,
+          "hasDefault": true
+        },
+        "created_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        }
+      },
+      "required": [
+        "id",
+        "store_id",
+        "tier_id"
+      ]
+    },
+    "store_supervisor_pin_attempts": {
+      "columns": {
+        "store_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": true,
+          "fk": {
+            "table": "stores",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        },
+        "user_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "window_started_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        },
+        "failed_count": {
+          "type": "integer",
+          "format": "int32",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": 0,
+          "hasDefault": true
+        },
+        "lockout_count": {
+          "type": "integer",
+          "format": "int32",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": 0,
+          "hasDefault": true
+        },
+        "locked_until": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "last_attempt_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        }
+      },
+      "required": [
+        "store_id",
+        "user_id",
+        "window_started_at",
+        "failed_count",
+        "lockout_count",
+        "last_attempt_at"
+      ]
+    },
+    "subscription_tiers": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": "gen_random_uuid()",
+          "hasDefault": true
+        },
+        "name": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "slug": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "price": {
+          "type": "number",
+          "format": "numeric",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "features": {
+          "type": null,
+          "format": "jsonb",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "limit_products": {
+          "type": "integer",
+          "format": "int32",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "limit_users": {
+          "type": "integer",
+          "format": "int32",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "created_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        },
+        "price_clp": {
+          "type": "integer",
+          "format": "int32",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": 0,
+          "hasDefault": true
+        },
+        "max_terminals": {
+          "type": "integer",
+          "format": "int32",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": 1,
+          "hasDefault": true
+        },
+        "has_loyalty": {
+          "type": "boolean",
+          "format": "boolean",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": false,
+          "hasDefault": true
+        },
+        "has_ai_assistant": {
+          "type": "boolean",
+          "format": "boolean",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": false,
+          "hasDefault": true
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "slug",
+        "price",
+        "features"
+      ]
+    },
+    "catalogo_global": {
+      "columns": {
+        "sku": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "name": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "brand": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "",
+          "hasDefault": true
+        },
+        "volume": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "",
+          "hasDefault": true
+        },
+        "category": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "Abarrotes",
+          "hasDefault": true
+        },
+        "multipack": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "",
+          "hasDefault": true
+        },
+        "image_url": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "",
+          "hasDefault": true
+        },
+        "created_at": {
+          "type": "string",
+          "format": "timestamp without time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "timestamp without time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        }
+      },
+      "required": [
+        "sku",
+        "name"
+      ]
+    },
+    "store_settings": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": true,
+          "fk": {
+            "table": "stores",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        },
+        "store_name": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "tier": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "basico",
+          "hasDefault": true
+        },
+        "store_logo": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "white_label_enabled": {
+          "type": "boolean",
+          "format": "boolean",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": false,
+          "hasDefault": true
+        },
+        "accent_color": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "#003399",
+          "hasDefault": true
+        },
+        "created_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        },
+        "site_content": {
+          "type": null,
+          "format": "jsonb",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        }
+      },
+      "required": [
+        "id",
+        "created_at"
+      ]
+    },
+    "sii_config": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": "gen_random_uuid()",
+          "hasDefault": true
+        },
+        "store_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": false,
+          "fk": {
+            "table": "stores",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        },
+        "rut_emisor": {
+          "type": "string",
+          "format": "character varying",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false,
+          "maxLength": 12
+        },
+        "razon_social": {
+          "type": "string",
+          "format": "character varying",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false,
+          "maxLength": 100
+        },
+        "giro": {
+          "type": "string",
+          "format": "character varying",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false,
+          "maxLength": 80
+        },
+        "direccion": {
+          "type": "string",
+          "format": "character varying",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false,
+          "maxLength": 60
+        },
+        "comuna": {
+          "type": "string",
+          "format": "character varying",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false,
+          "maxLength": 20
+        },
+        "ciudad": {
+          "type": "string",
+          "format": "character varying",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false,
+          "maxLength": 20
+        },
+        "certificado_pfx_encrypted": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "certificado_password_encrypted": {
+          "type": "string",
+          "format": "character varying",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false,
+          "maxLength": 255
+        },
+        "environment": {
+          "type": "string",
+          "format": "character varying",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "certification",
+          "hasDefault": true,
+          "maxLength": 20
+        },
+        "certificado_expira": {
+          "type": "string",
+          "format": "date",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "created_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        },
+        "fch_resol": {
+          "type": "string",
+          "format": "date",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "nro_resol": {
+          "type": "integer",
+          "format": "int32",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "acteco": {
+          "type": "integer",
+          "format": "int32",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        }
+      },
+      "required": [
+        "id",
+        "store_id",
+        "rut_emisor",
+        "razon_social"
+      ]
+    },
+    "sii_folios": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": "gen_random_uuid()",
+          "hasDefault": true
+        },
+        "store_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "tipo_dte": {
+          "type": "integer",
+          "format": "int32",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "folio_desde": {
+          "type": "integer",
+          "format": "int32",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "folio_hasta": {
+          "type": "integer",
+          "format": "int32",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "folio_actual": {
+          "type": "integer",
+          "format": "int32",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "caf_xml": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "fecha_autorizacion": {
+          "type": "string",
+          "format": "date",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "activo": {
+          "type": "boolean",
+          "format": "boolean",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": true,
+          "hasDefault": true
+        },
+        "created_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        }
+      },
+      "required": [
+        "id",
+        "store_id",
+        "tipo_dte",
+        "folio_desde",
+        "folio_hasta",
+        "folio_actual",
+        "caf_xml"
+      ]
+    },
+    "merchants": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": "gen_random_uuid()",
+          "hasDefault": true
+        },
+        "user_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "config": {
+          "type": null,
+          "format": "jsonb",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "created_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        }
+      },
+      "required": [
+        "id",
+        "user_id"
+      ]
+    },
+    "profiles": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "email": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "first_name": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "last_name": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "phone": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "rut": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "role": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "customer",
+          "hasDefault": true
+        },
+        "current_area": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "Inactivo",
+          "hasDefault": true
+        },
+        "loyalty_points": {
+          "type": "integer",
+          "format": "int32",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": 0,
+          "hasDefault": true
+        },
+        "created_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": "timezone('utc'::text, now())",
+          "hasDefault": true
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": "timezone('utc'::text, now())",
+          "hasDefault": true
+        },
+        "identity_verified": {
+          "type": "boolean",
+          "format": "boolean",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": false,
+          "hasDefault": true
+        },
+        "store_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "is_full_account": {
+          "type": "boolean",
+          "format": "boolean",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": false,
+          "hasDefault": true
+        }
+      },
+      "required": [
+        "id",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "settings": {
+      "columns": {
+        "key": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "value": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        },
+        "store_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        }
+      },
+      "required": [
+        "key",
+        "store_id"
+      ]
+    },
+    "shifts": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": "gen_random_uuid()",
+          "hasDefault": true
+        },
+        "user_id": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "register_id": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "start_time": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        },
+        "end_time": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "status": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "active",
+          "hasDefault": true
+        },
+        "opening_cash": {
+          "type": "integer",
+          "format": "int32",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": 0,
+          "hasDefault": true
+        },
+        "closing_cash": {
+          "type": "integer",
+          "format": "int32",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": 0,
+          "hasDefault": true
+        },
+        "total_sales": {
+          "type": "integer",
+          "format": "int32",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": 0,
+          "hasDefault": true
+        },
+        "store_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": false,
+          "pk": false,
+          "fk": {
+            "table": "stores",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        }
+      },
+      "required": [
+        "id",
+        "user_id",
+        "register_id"
+      ]
+    },
+    "sii_documents": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": "gen_random_uuid()",
+          "hasDefault": true
+        },
+        "store_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "folio": {
+          "type": "integer",
+          "format": "int32",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "tipo_dte": {
+          "type": "integer",
+          "format": "int32",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "monto_total": {
+          "type": "integer",
+          "format": "int32",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "xml_content": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "track_id": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "estado": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "FIRMADO",
+          "hasDefault": true
+        },
+        "sii_response": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "created_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        },
+        "estado_sii": {
+          "type": "string",
+          "format": "character varying",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "PENDIENTE",
+          "hasDefault": true,
+          "maxLength": 20
+        },
+        "xml_envio": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "metadata": {
+          "type": null,
+          "format": "jsonb",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "storage_path": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "rut_emisor": {
+          "type": "string",
+          "format": "character varying",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false,
+          "maxLength": 20
+        },
+        "rut_receptor": {
+          "type": "string",
+          "format": "character varying",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false,
+          "maxLength": 20
+        },
+        "razon_social_receptor": {
+          "type": "string",
+          "format": "character varying",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false,
+          "maxLength": 200
+        },
+        "fecha_emision": {
+          "type": "string",
+          "format": "date",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "mnt_neto": {
+          "type": "integer",
+          "format": "int32",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "mnt_exe": {
+          "type": "integer",
+          "format": "int32",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "mnt_iva": {
+          "type": "integer",
+          "format": "int32",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "ted_xml": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "ambiente": {
+          "type": "string",
+          "format": "character varying",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false,
+          "maxLength": 20
+        },
+        "idempotency_key": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "intentos_envio": {
+          "type": "integer",
+          "format": "int32",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": 0,
+          "hasDefault": true
+        },
+        "enviado_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "aceptado_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "sii_glosa": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        }
+      },
+      "required": [
+        "id",
+        "store_id",
+        "folio",
+        "tipo_dte",
+        "monto_total",
+        "xml_content",
+        "intentos_envio"
+      ]
+    },
+    "pos_drafts": {
+      "columns": {
+        "id": {
+          "type": "integer",
+          "format": "int64",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "session_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": "gen_random_uuid()",
+          "hasDefault": true
+        },
+        "user_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "cart_data": {
+          "type": null,
+          "format": "jsonb",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "suspended_orders_data": {
+          "type": null,
+          "format": "jsonb",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        },
+        "store_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": false,
+          "pk": false,
+          "fk": {
+            "table": "stores",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        }
+      },
+      "required": [
+        "id",
+        "session_id",
+        "user_id"
+      ]
+    },
+    "store_api_keys": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": "gen_random_uuid()",
+          "hasDefault": true
+        },
+        "store_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": false,
+          "fk": {
+            "table": "stores",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        },
+        "name": {
+          "type": "string",
+          "format": "character varying",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false,
+          "maxLength": 255
+        },
+        "key_hash": {
+          "type": "string",
+          "format": "character varying",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false,
+          "maxLength": 64
+        },
+        "scopes": {
+          "type": "array",
+          "format": "text[]",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false,
+          "items": {
+            "type": "string",
+            "format": null
+          }
+        },
+        "created_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": "timezone('utc'::text, now())",
+          "hasDefault": true
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "is_active": {
+          "type": "boolean",
+          "format": "boolean",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": true,
+          "hasDefault": true
+        }
+      },
+      "required": [
+        "id",
+        "store_id",
+        "name",
+        "key_hash",
+        "scopes",
+        "created_at",
+        "is_active"
+      ]
+    },
+    "branches": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": "extensions.uuid_generate_v4()",
+          "hasDefault": true
+        },
+        "name": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "address": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "phone": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "is_active": {
+          "type": "boolean",
+          "format": "boolean",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": true,
+          "hasDefault": true
+        },
+        "created_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        },
+        "store_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "products": {
+      "columns": {
+        "id": {
+          "type": "integer",
+          "format": "int64",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "created_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        },
+        "name": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "description": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "price": {
+          "type": "number",
+          "format": "numeric",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "stock": {
+          "type": "integer",
+          "format": "int32",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": 0,
+          "hasDefault": true
+        },
+        "category": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "image": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "unit": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "un",
+          "hasDefault": true
+        },
+        "barcode": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "scale_plu": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "sold_by_weight": {
+          "type": "boolean",
+          "format": "boolean",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": false,
+          "hasDefault": true
+        },
+        "price_per_kg": {
+          "type": "integer",
+          "format": "int32",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "aisle_location": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "expiration_date": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "store_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "slug": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "is_exempt": {
+          "type": "boolean",
+          "format": "boolean",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": false,
+          "hasDefault": true
+        },
+        "sku": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "nutritional_seals": {
+          "type": "integer",
+          "format": "int32",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": 0,
+          "hasDefault": true
+        },
+        "is_realtime_tracked": {
+          "type": "boolean",
+          "format": "boolean",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": false,
+          "hasDefault": true
+        },
+        "brand": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "",
+          "hasDefault": true
+        },
+        "volume": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "",
+          "hasDefault": true
+        },
+        "supplier_name": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "supplier_metadata": {
+          "type": null,
+          "format": "jsonb",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "is_active": {
+          "type": "boolean",
+          "format": "boolean",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": true,
+          "hasDefault": true
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        }
+      },
+      "required": [
+        "id",
+        "created_at",
+        "name",
+        "description",
+        "price",
+        "stock",
+        "category",
+        "slug",
+        "is_active",
+        "updated_at"
+      ]
+    },
+    "sii_document_events": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": "gen_random_uuid()",
+          "hasDefault": true
+        },
+        "store_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": false,
+          "fk": {
+            "table": "stores",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        },
+        "document_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": false,
+          "fk": {
+            "table": "sii_documents",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        },
+        "tipo_evento": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "estado_anterior": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "estado_nuevo": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "track_id": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "origen": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": "motor",
+          "hasDefault": true
+        },
+        "detalle": {
+          "type": null,
+          "format": "jsonb",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "created_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        }
+      },
+      "required": [
+        "id",
+        "store_id",
+        "document_id",
+        "tipo_evento",
+        "origen",
+        "detalle",
+        "created_at"
+      ]
+    },
+    "sii_logs": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": "extensions.uuid_generate_v4()",
+          "hasDefault": true
+        },
+        "store_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": false,
+          "pk": false,
+          "fk": {
+            "table": "stores",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        },
+        "tipo_dte": {
+          "type": "integer",
+          "format": "int32",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "folio": {
+          "type": "integer",
+          "format": "int32",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "event_type": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "payload": {
+          "type": null,
+          "format": "jsonb",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "response": {
+          "type": null,
+          "format": "jsonb",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "error": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "created_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        },
+        "document_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": false,
+          "pk": false,
+          "fk": {
+            "table": "sii_documents",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        },
+        "operacion": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "endpoint": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "request_resumen": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "response_resumen": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "resultado": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "http_status": {
+          "type": "integer",
+          "format": "int32",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "duracion_ms": {
+          "type": "integer",
+          "format": "int32",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "ambiente": {
+          "type": "string",
+          "format": "character varying",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false,
+          "maxLength": 20
+        }
+      },
+      "required": [
+        "id",
+        "event_type"
+      ]
+    },
+    "admin_finances": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": "gen_random_uuid()",
+          "hasDefault": true
+        },
+        "store_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": false,
+          "pk": false,
+          "fk": {
+            "table": "stores",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        },
+        "amount": {
+          "type": "number",
+          "format": "numeric",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "type": {
+          "type": "string",
+          "format": "character varying",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false,
+          "maxLength": 10
+        },
+        "description": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "created_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        }
+      },
+      "required": [
+        "id",
+        "amount"
+      ]
+    },
+    "cash_sessions": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": "extensions.uuid_generate_v4()",
+          "hasDefault": true
+        },
+        "terminal_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": false,
+          "pk": false,
+          "fk": {
+            "table": "terminals",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        },
+        "cashier_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": false,
+          "pk": false,
+          "fk": {
+            "table": "profiles",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        },
+        "cashier_name": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "status": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "open",
+          "hasDefault": true
+        },
+        "opening_amount": {
+          "type": "integer",
+          "format": "int32",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": 0,
+          "hasDefault": true
+        },
+        "closing_amount": {
+          "type": "integer",
+          "format": "int32",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "opened_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": "timezone('utc'::text, now())",
+          "hasDefault": true
+        },
+        "closed_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "notes": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "user_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "store_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "total_cash_sales": {
+          "type": "integer",
+          "format": "int32",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": 0,
+          "hasDefault": true
+        },
+        "total_card_sales": {
+          "type": "integer",
+          "format": "int32",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": 0,
+          "hasDefault": true
+        },
+        "total_transfer_sales": {
+          "type": "integer",
+          "format": "int32",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": 0,
+          "hasDefault": true
+        },
+        "total_incomes": {
+          "type": "integer",
+          "format": "int32",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": 0,
+          "hasDefault": true
+        },
+        "total_expenses": {
+          "type": "integer",
+          "format": "int32",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": 0,
+          "hasDefault": true
+        }
+      },
+      "required": [
+        "id",
+        "opened_at"
+      ]
+    },
+    "master_catalog_products": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": "gen_random_uuid()",
+          "hasDefault": true
+        },
+        "sku": {
+          "type": "string",
+          "format": "character varying",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "name": {
+          "type": "string",
+          "format": "character varying",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "brand": {
+          "type": "string",
+          "format": "character varying",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "category": {
+          "type": "string",
+          "format": "character varying",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "description": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "image_url": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "reference_price": {
+          "type": "number",
+          "format": "numeric",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "created_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        }
+      },
+      "required": [
+        "id",
+        "sku",
+        "name"
+      ]
+    },
+    "order_items": {
+      "columns": {
+        "id": {
+          "type": "integer",
+          "format": "int64",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "created_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        },
+        "order_id": {
+          "type": "integer",
+          "format": "int64",
+          "required": true,
+          "pk": false,
+          "fk": {
+            "table": "orders",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        },
+        "product_id": {
+          "type": "integer",
+          "format": "int64",
+          "required": true,
+          "pk": false,
+          "fk": {
+            "table": "products",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        },
+        "quantity": {
+          "type": "integer",
+          "format": "int32",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": 1,
+          "hasDefault": true
+        },
+        "price": {
+          "type": "number",
+          "format": "numeric",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "store_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        }
+      },
+      "required": [
+        "id",
+        "created_at",
+        "order_id",
+        "product_id",
+        "quantity",
+        "price"
+      ]
+    },
+    "cookie_consents": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": "gen_random_uuid()",
+          "hasDefault": true
+        },
+        "store_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": false,
+          "pk": false,
+          "fk": {
+            "table": "stores",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        },
+        "domain": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "consent_version": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "categories": {
+          "type": null,
+          "format": "jsonb",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "accepted_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        },
+        "ip_hash": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "user_agent_hash": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        }
+      },
+      "required": [
+        "id",
+        "domain",
+        "consent_version",
+        "categories",
+        "accepted_at",
+        "ip_hash",
+        "user_agent_hash"
+      ]
+    },
+    "supplier_product_mappings": {
+      "columns": {
+        "id": {
+          "type": "integer",
+          "format": "int64",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "store_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": false,
+          "pk": false,
+          "fk": {
+            "table": "stores",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        },
+        "supplier_name": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "supplier_product_name": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "mapped_product_id": {
+          "type": "integer",
+          "format": "int64",
+          "required": false,
+          "pk": false,
+          "fk": {
+            "table": "products",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        },
+        "created_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": "timezone('utc'::text, now())",
+          "hasDefault": true
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": "timezone('utc'::text, now())",
+          "hasDefault": true
+        }
+      },
+      "required": [
+        "id",
+        "supplier_name",
+        "supplier_product_name",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "pending_inventory_adjustments": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": "gen_random_uuid()",
+          "hasDefault": true
+        },
+        "store_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": false,
+          "pk": false,
+          "fk": {
+            "table": "stores",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        },
+        "invoice_url": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "invoice_number": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "supplier_name": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "status": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": "pending",
+          "hasDefault": true
+        },
+        "items": {
+          "type": null,
+          "format": "jsonb",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "created_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": "timezone('utc'::text, now())",
+          "hasDefault": true
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": "timezone('utc'::text, now())",
+          "hasDefault": true
+        },
+        "supplier_metadata": {
+          "type": null,
+          "format": "jsonb",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        }
+      },
+      "required": [
+        "id",
+        "status",
+        "items",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "inventory": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": "extensions.uuid_generate_v4()",
+          "hasDefault": true
+        },
+        "product_id": {
+          "type": "integer",
+          "format": "int64",
+          "required": false,
+          "pk": false,
+          "fk": {
+            "table": "products",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        },
+        "branch_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": false,
+          "pk": false,
+          "fk": {
+            "table": "branches",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        },
+        "stock": {
+          "type": "integer",
+          "format": "int32",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": 0,
+          "hasDefault": true
+        },
+        "min_stock": {
+          "type": "integer",
+          "format": "int32",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": 5,
+          "hasDefault": true
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        },
+        "store_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "users": {
+      "columns": {
+        "id": {
+          "type": "integer",
+          "format": "int64",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "created_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        },
+        "email": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "name": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "last_name": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "phone": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "address": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "role": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": "customer",
+          "hasDefault": true
+        },
+        "avatar": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "loyalty_points": {
+          "type": "integer",
+          "format": "int32",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": 0,
+          "hasDefault": true
+        }
+      },
+      "required": [
+        "id",
+        "created_at",
+        "email",
+        "name",
+        "last_name",
+        "phone",
+        "address",
+        "role",
+        "loyalty_points"
+      ]
+    },
+    "stores": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": "gen_random_uuid()",
+          "hasDefault": true
+        },
+        "name": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "slug": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "tier": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": "basico",
+          "hasDefault": true
+        },
+        "is_active": {
+          "type": "boolean",
+          "format": "boolean",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": true,
+          "hasDefault": true
+        },
+        "created_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        },
+        "tier_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": false,
+          "pk": false,
+          "fk": {
+            "table": "subscription_tiers",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        },
+        "config": {
+          "type": null,
+          "format": "jsonb",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "next_payment_date": {
+          "type": "string",
+          "format": "date",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "payment_status": {
+          "type": "string",
+          "format": "character varying",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "paid",
+          "hasDefault": true,
+          "maxLength": 20
+        },
+        "merchant_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": false,
+          "pk": false,
+          "fk": {
+            "table": "merchants",
+            "column": "id"
+          },
+          "default": null,
+          "hasDefault": false
+        },
+        "owner_email": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "owner_name": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "contact_phone": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "address": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "city": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "payment_months": {
+          "type": "integer",
+          "format": "int32",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": 1,
+          "hasDefault": true
+        },
+        "subdomain": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "custom_domain": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "commune": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "region": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "is_demo": {
+          "type": "boolean",
+          "format": "boolean",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": false,
+          "hasDefault": true
+        },
+        "supervisor_pin_hash": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "domain_verified": {
+          "type": "boolean",
+          "format": "boolean",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": false,
+          "hasDefault": true
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "slug",
+        "tier",
+        "is_active",
+        "created_at",
+        "is_demo",
+        "domain_verified"
+      ]
+    },
+    "sii_certification_cases": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": "gen_random_uuid()",
+          "hasDefault": true
+        },
+        "store_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "case_number": {
+          "type": "integer",
+          "format": "int32",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "status": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "pending",
+          "hasDefault": true
+        },
+        "xml_sent": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "sii_track_id": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "sii_response": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "created_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        }
+      },
+      "required": [
+        "id",
+        "store_id",
+        "case_number"
+      ]
+    },
+    "categories": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": "extensions.uuid_generate_v4()",
+          "hasDefault": true
+        },
+        "name": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "slug": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "description": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "image": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "created_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": "timezone('utc'::text, now())",
+          "hasDefault": true
+        },
+        "store_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "slug",
+        "created_at"
+      ]
+    },
+    "security_audit_log": {
+      "columns": {
+        "id": {
+          "type": "integer",
+          "format": "int64",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "occurred_at": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        },
+        "actor": {
+          "type": "string",
+          "format": "uuid",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "actor_email": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "table_name": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "operation": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "record_id": {
+          "type": "string",
+          "format": "text",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "store_id": {
+          "type": "string",
+          "format": "uuid",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "changed_columns": {
+          "type": "array",
+          "format": "text[]",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false,
+          "items": {
+            "type": "string",
+            "format": null
+          }
+        },
+        "old_values": {
+          "type": null,
+          "format": "jsonb",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "new_values": {
+          "type": null,
+          "format": "jsonb",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        }
+      },
+      "required": [
+        "id",
+        "occurred_at",
+        "table_name",
+        "operation",
+        "changed_columns",
+        "old_values",
+        "new_values"
+      ]
+    },
+    "catalogo_global_distribuidores": {
+      "columns": {
+        "id": {
+          "type": "integer",
+          "format": "int64",
+          "required": true,
+          "pk": true,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "sku": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "distributor_name": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "city": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "commune": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "region": {
+          "type": "string",
+          "format": "text",
+          "required": true,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        },
+        "last_seen": {
+          "type": "string",
+          "format": "timestamp with time zone",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": "now()",
+          "hasDefault": true
+        },
+        "distributor_metadata": {
+          "type": null,
+          "format": "jsonb",
+          "required": false,
+          "pk": false,
+          "fk": null,
+          "default": null,
+          "hasDefault": false
+        }
+      },
+      "required": [
+        "id",
+        "sku",
+        "distributor_name",
+        "city",
+        "commune",
+        "region"
+      ]
+    }
+  }
+}

@@ -48,9 +48,12 @@ $$;
 
 DROP POLICY IF EXISTS "Allow all for authenticated" ON public.stores;
 
+-- [infra/t_7eb8ff02] drops previos: sin ellos la doble pasada aborta con 42710.
+DROP POLICY IF EXISTS "Merchants manage own stores - insert" ON public.stores;
 CREATE POLICY "Merchants manage own stores - insert" ON public.stores
 FOR INSERT WITH CHECK (merchant_id = public.get_merchant_id());
 
+DROP POLICY IF EXISTS "Merchants manage own stores - update" ON public.stores;
 CREATE POLICY "Merchants manage own stores - update" ON public.stores
 FOR UPDATE USING (merchant_id = public.get_merchant_id());
 
@@ -76,6 +79,9 @@ DROP POLICY IF EXISTS "Admins can manage finances" ON public.admin_finances;
 -- 5. cash_movements: acceso total sin restricción -> scope por tienda
 -- ============================================================
 DROP POLICY IF EXISTS "Permitir todo a cash_movements" ON public.cash_movements;
+-- [infra/t_7eb8ff02] 001 ya crea store_isolation_policy en cash_movements: sin este drop
+-- la migración aborta con 42710 (y con ella 039/040/047 en cascada).
+DROP POLICY IF EXISTS store_isolation_policy ON public.cash_movements;
 CREATE POLICY store_isolation_policy ON public.cash_movements
 FOR ALL USING (store_id = public.get_store_id());
 
@@ -99,6 +105,8 @@ DROP POLICY IF EXISTS "Allow all for authenticated" ON public.store_settings;
 -- ============================================================
 DROP POLICY IF EXISTS "Enable all actions for admin users" ON public.supplier_product_mappings;
 DROP POLICY IF EXISTS "Enable select for all authenticated users" ON public.supplier_product_mappings;
+-- [infra/t_7eb8ff02] misma razón que en cash_movements: 001 ya la crea.
+DROP POLICY IF EXISTS store_isolation_policy ON public.supplier_product_mappings;
 CREATE POLICY store_isolation_policy ON public.supplier_product_mappings
 FOR ALL USING (store_id = public.get_store_id());
 
