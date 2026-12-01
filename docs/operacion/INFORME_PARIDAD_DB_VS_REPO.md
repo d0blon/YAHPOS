@@ -18,7 +18,11 @@
 > (`043_get_next_folio` sigue sólo en `sii/t_92c29417`, número duplicado) y R-07 (`000_baseline.sql`
 > ausente: un replay desde cero sigue sin ser reproducible). Verificación post-merge en clon limpio
 > sobre PostgreSQL 18.7 efímero con default privileges de Supabase: `verify/051`, `verify/idempotencia`
-> y `verify/050` → **TODO OK**. La DB viva no se tocó.
+> y `verify/050` → **TODO OK**. La DB viva no se tocó. Sonda de sólo lectura 2026-12-01 08:22 HSP
+> (`service_role`, GET): `041` (`sii_document_events`), `042` (`stores.domain_verified`), `045`
+> (`products.is_active`/`updated_at`), `048` (`stores.supervisor_pin_hash`), `049`
+> (`store_supervisor_pin_attempts`) y `050` (`cookie_consents`) presentes; `051`
+> (`legal_documents`/`legal_archive_events`) ausentes. Confirma que el merge no cambió la DB.
 
 > **Declaración de alcance.** Esta tarjeta **no ejecutó nada contra la DB viva**: no hubo DDL, DML, ni
 > llamadas de escritura. No se aplicó ninguna migración, no se hizo commit, merge ni push. La
