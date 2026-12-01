@@ -7,6 +7,7 @@ import {
   MessageSquare, Megaphone, Share2, ShieldCheck, Plug, HelpCircle
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { roleLabel } from '@/lib/constants/roles'
 import { useSaaS } from '@/providers/SaaSProvider'
 import { useAuthStore } from '@/stores/authStore'
 
@@ -106,15 +107,6 @@ const sidebarSections: SidebarSection[] = [
   },
 ]
 
-const ROLE_LABELS: Record<string, string> = {
-  developer: 'Desarrollador',
-  owner:     'Propietario',
-  admin:     'Administrador',
-  manager:   'Encargado de Turno',
-  cajero:    'Cajero',
-  customer:  'Cliente',
-}
-
 export default function AdminSidebar({ activePath }: AdminSidebarProps) {
   const { config, isFeatureEnabled } = useSaaS()
   const { user, logout } = useAuthStore()
@@ -122,7 +114,7 @@ export default function AdminSidebar({ activePath }: AdminSidebarProps) {
   const role = user?.role || 'customer'
   const isDeveloper = role === 'developer'
   const isPrivileged = isDeveloper || role === 'admin' || role === 'owner'
-  const roleLabel = ROLE_LABELS[role] || role
+  const roleLabelText = roleLabel(user?.role)
   const hasEcommerce = isFeatureEnabled('ecommerce')
 
   const filteredSections = sidebarSections
@@ -166,7 +158,7 @@ export default function AdminSidebar({ activePath }: AdminSidebarProps) {
               <p className="text-sm font-medium truncate">
                 {user?.firstName} {user?.lastName}
               </p>
-              <p className="text-[11px] text-[var(--muted-foreground)]">{roleLabel}</p>
+              <p className="text-[11px] text-[var(--muted-foreground)]">{roleLabelText}</p>
             </div>
           </div>
 

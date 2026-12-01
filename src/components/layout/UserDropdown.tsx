@@ -9,14 +9,22 @@ import {
 } from 'lucide-react'
 import { useAuthStore } from '@/stores/authStore'
 import { cn } from '@/lib/utils'
+import { AppRole, normalizeRole, roleLabel } from '@/lib/constants/roles'
 
-const ROLE_LABELS: Record<string, { label: string; color: string; bg: string }> = {
-  owner:     { label: 'Propietario',      color: 'text-indigo-700', bg: 'bg-indigo-100' },
-  admin:    { label: 'Administrador',     color: 'text-rose-700',   bg: 'bg-rose-100'   },
-  developer: { label: 'Desarrollador',    color: 'text-brand-700', bg: 'bg-brand-100' },
-  manager:  { label: 'Encargado Turno',  color: 'text-brand-accent-700', bg: 'bg-brand-accent-100'   },
-  cashier:  { label: 'Colaborador',      color: 'text-green-700',  bg: 'bg-green-100'  },
-  customer: { label: 'Cliente',          color: 'text-gray-700',   bg: 'bg-gray-100'   },
+/**
+ * Presentación (color/fondo) por rol. Las etiquetas visibles NO viven acá:
+ * salen de `roleLabel()` en `@/lib/constants/roles`, la fuente única de verdad.
+ * Paleta permitida por la guía: brand-*, rose, green, slate y gray
+ * (indigo/purple/violet/sky/cyan están prohibidos).
+ */
+const ROLE_STYLES: Record<AppRole, { color: string; bg: string }> = {
+  [AppRole.OWNER]:     { color: 'text-brand-700',        bg: 'bg-brand-100' },
+  [AppRole.DEVELOPER]: { color: 'text-brand-700',        bg: 'bg-brand-100' },
+  [AppRole.MANAGER]:   { color: 'text-brand-accent-700', bg: 'bg-brand-accent-100' },
+  [AppRole.ADMIN]:     { color: 'text-rose-700',         bg: 'bg-rose-100' },
+  [AppRole.CASHIER]:   { color: 'text-green-700',        bg: 'bg-green-100' },
+  [AppRole.WAREHOUSE]: { color: 'text-slate-700',        bg: 'bg-slate-100' },
+  [AppRole.CUSTOMER]:  { color: 'text-gray-700',         bg: 'bg-gray-100' },
 }
 
 export function UserDropdown() {
@@ -37,7 +45,8 @@ export function UserDropdown() {
   if (!isAuthenticated || !user) return null
 
   const role = user.role || 'customer'
-  const roleInfo = ROLE_LABELS[role] || ROLE_LABELS.customer
+  const normalizedRole = normalizeRole(user.role)
+  const roleStyles = (normalizedRole && ROLE_STYLES[normalizedRole]) || ROLE_STYLES[AppRole.CUSTOMER]
   const isAdmin = role === 'admin' || role === 'owner'
   const isDeveloper = role === 'developer'
   const isManager = role === 'manager'
@@ -81,10 +90,10 @@ export function UserDropdown() {
                 </p>
                 <span className={cn(
                   "text-xs font-semibold px-2 py-0.5 rounded-full inline-flex items-center gap-1",
-                  roleInfo.bg, roleInfo.color
+                  roleStyles.bg, roleStyles.color
                 )}>
                   <BadgeCheck className="w-3 h-3" />
-                  {roleInfo.label}
+                  {roleLabel(user.role)}
                 </span>
               </div>
             </div>
