@@ -1,0 +1,52 @@
+diff --git a/supabase/migrations/043_rls_role_scoped_policies.sql b/supabase/migrations/043_rls_role_scoped_policies.sql
+index d24c87c..df7ceaa 100644
+--- a/supabase/migrations/043_rls_role_scoped_policies.sql
++++ b/supabase/migrations/043_rls_role_scoped_policies.sql
+@@ -27,6 +27,11 @@
+ --
+ -- Prerrequisitos: Supabase (roles anon/authenticated/service_role) y
+ -- public.get_store_id() (migración 025). Falla explícito si faltan.
++--
++-- HOTFIX t_2f0116c2 (2026-11-26): en producción `orders.user_id` es TEXT (guarda
++-- ids legacy tipo "1"), no UUID. Las comparaciones con auth.uid() (uuid) de las
++-- policies de orders/order_items se castean a text; sin el cast la policy falla
++-- al crearse con `operator does not exist: text = uuid` y 043 no se aplica.
+ -- ============================================================================
+ 
+ begin;
+@@ -215,7 +220,7 @@ begin
+ 
+   create policy rls043_orders_select_own on public.orders
+     for select to authenticated
+-    using (user_id = (select auth.uid())
++    using (user_id = (select auth.uid())::text
+            and store_id = (select public.get_store_id()));
+ 
+   -- el comprador online inserta su propio pedido; nunca a nombre de otro.
+@@ -223,7 +228,7 @@ begin
+   create policy rls043_orders_insert_self on public.orders
+     for insert to authenticated
+     with check (store_id = (select public.get_store_id())
+-                and user_id = (select auth.uid()));
++                and user_id = (select auth.uid())::text);
+ 
+   -- transición de estado/pago: solo staff (o service_role desde el PSP)
+   create policy rls043_orders_update_staff on public.orders
+@@ -261,7 +266,7 @@ begin
+            and (public.has_store_role(array['owner', 'admin', 'manager', 'cashier', 'warehouse', 'developer'])
+                 or exists (select 1 from public.orders o
+                             where o.id = order_items.order_id
+-                              and o.user_id = (select auth.uid()))));
++                              and o.user_id = (select auth.uid())::text)));
+ 
+   create policy rls043_order_items_write_staff on public.order_items
+     for all to authenticated
+@@ -276,7 +281,7 @@ begin
+     with check (store_id = (select public.get_store_id())
+                 and exists (select 1 from public.orders o
+                              where o.id = order_items.order_id
+-                               and o.user_id = (select auth.uid())));
++                               and o.user_id = (select auth.uid())::text));
+ end
+ $order_items$;
+ 
