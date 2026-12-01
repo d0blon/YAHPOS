@@ -19,6 +19,11 @@
 --     triggers, ACL/grants, CHECKs, índices y unicidad distinta de la PK, escala de
 --     numeric(p,s), collation, y si los PK enteros son identity/serial.
 --     Para esos objetos la fuente de verdad son las migraciones 001..051.
+--   * Dos cosas que el OpenAPI no expone se INFIEREN y se crean con guarda de catálogo
+--     (no-op si ya existen): unicidades que necesitan 004/017 y las funciones que 039
+--     exige por firma y que ningún archivo del repo crea (ver la sección "OBJETOS QUE
+--     EL OPENAPI NO EXPONE"). Los cuerpos se infirieron del nombre y del uso: NO están
+--     verificados contra la DB viva.
 --   * Sin DML: ni un insert/update/delete. Sin drop table/column ni alter type.
 --     En la DB viva (donde ya existe todo) la única acción posible es un NOTICE.
 --

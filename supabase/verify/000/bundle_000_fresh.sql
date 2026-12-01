@@ -10,7 +10,7 @@
 --
 -- Preflight fail-closed: si `public` ya tiene tablas, este bundle NO corre (para eso está
 -- bundle_000_live.sql o el runner normal). Todo el contenido es aditivo e idempotente.
---   f8e3a8b4eaa1a690c0dc4dfb7f13436e819ce30d2f651a86d71ed50d77ddb853  000_baseline.sql
+--   2372fbf33cc9129005ddd2bb4912a689483da8383a514405611fe7a8532738cd  000_baseline.sql
 --   10918c9bc67681d222b645b06809354a6d81d1c43e839cc8c8ed46e3c55cd205  001_fix_multitenancy_rls.sql
 --   fbc458703adb7b17639c5f1bf1d00d6e36ce1e0eb504b4292f6f571416d2ee80  002_ai_infrastructure.sql
 --   fc3ac973a5434e525c7f14165044ddca09ed89db4994c2b9e3bc48f16540a52a  003_hierarchy_and_plans.sql
@@ -118,6 +118,11 @@ $pre$;
 --     triggers, ACL/grants, CHECKs, índices y unicidad distinta de la PK, escala de
 --     numeric(p,s), collation, y si los PK enteros son identity/serial.
 --     Para esos objetos la fuente de verdad son las migraciones 001..051.
+--   * Dos cosas que el OpenAPI no expone se INFIEREN y se crean con guarda de catálogo
+--     (no-op si ya existen): unicidades que necesitan 004/017 y las funciones que 039
+--     exige por firma y que ningún archivo del repo crea (ver la sección "OBJETOS QUE
+--     EL OPENAPI NO EXPONE"). Los cuerpos se infirieron del nombre y del uso: NO están
+--     verificados contra la DB viva.
 --   * Sin DML: ni un insert/update/delete. Sin drop table/column ni alter type.
 --     En la DB viva (donde ya existe todo) la única acción posible es un NOTICE.
 --

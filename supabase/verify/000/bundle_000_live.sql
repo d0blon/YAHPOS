@@ -15,7 +15,7 @@
 --
 -- Preflight fail-closed: si falta alguna de las 39 tablas, NO corre (esa DB no es la viva).
 -- Requiere autorización del dueño + respaldo confirmado (docs/operacion/DEPLOY.md §7).
---   f8e3a8b4eaa1a690c0dc4dfb7f13436e819ce30d2f651a86d71ed50d77ddb853  000_baseline.sql
+--   2372fbf33cc9129005ddd2bb4912a689483da8383a514405611fe7a8532738cd  000_baseline.sql
 
 -- sha256 de las migraciones incluidas:
 
@@ -109,6 +109,11 @@ $pre$;
 --     triggers, ACL/grants, CHECKs, índices y unicidad distinta de la PK, escala de
 --     numeric(p,s), collation, y si los PK enteros son identity/serial.
 --     Para esos objetos la fuente de verdad son las migraciones 001..051.
+--   * Dos cosas que el OpenAPI no expone se INFIEREN y se crean con guarda de catálogo
+--     (no-op si ya existen): unicidades que necesitan 004/017 y las funciones que 039
+--     exige por firma y que ningún archivo del repo crea (ver la sección "OBJETOS QUE
+--     EL OPENAPI NO EXPONE"). Los cuerpos se infirieron del nombre y del uso: NO están
+--     verificados contra la DB viva.
 --   * Sin DML: ni un insert/update/delete. Sin drop table/column ni alter type.
 --     En la DB viva (donde ya existe todo) la única acción posible es un NOTICE.
 --

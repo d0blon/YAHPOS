@@ -108,6 +108,11 @@ out.push(`--   * NO VERIFICABLE desde el OpenAPI (queda declarado, no adivinado)
 out.push(`--     triggers, ACL/grants, CHECKs, índices y unicidad distinta de la PK, escala de`);
 out.push(`--     numeric(p,s), collation, y si los PK enteros son identity/serial.`);
 out.push(`--     Para esos objetos la fuente de verdad son las migraciones 001..051.`);
+out.push(`--   * Dos cosas que el OpenAPI no expone se INFIEREN y se crean con guarda de catálogo`);
+out.push(`--     (no-op si ya existen): unicidades que necesitan 004/017 y las funciones que 039`);
+out.push(`--     exige por firma y que ningún archivo del repo crea (ver la sección "OBJETOS QUE`);
+out.push(`--     EL OPENAPI NO EXPONE"). Los cuerpos se infirieron del nombre y del uso: NO están`);
+out.push(`--     verificados contra la DB viva.`);
 out.push(`--   * Sin DML: ni un insert/update/delete. Sin drop table/column ni alter type.`);
 out.push(`--     En la DB viva (donde ya existe todo) la única acción posible es un NOTICE.`);
 out.push(`--`);
