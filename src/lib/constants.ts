@@ -1,7 +1,7 @@
 export const DEVELOPER_EMAILS = [
   'al3alts@gmail.com',
   'rodrigoa.nunez1@gmail.com',
-  'soporte@yahpos.com'
+  'soporte@yahpos.cl'
 ];
 
 export const SUBSCRIPTION_TIERS = {
