@@ -21,7 +21,6 @@ export interface CashSession {
 export interface PosSettings {
   blindClosureEnabled: boolean;
   pinRequiredForDelete: boolean;
-  supervisorPin: string;
   loyaltyEnabled: boolean;
   loyalty?: {
     accumulationRate: number; // e.g. 1% -> 0.01
@@ -224,7 +223,6 @@ const initialPosState = {
   settings: {
     blindClosureEnabled: true,
     pinRequiredForDelete: true,
-    supervisorPin: '',
     loyaltyEnabled: true,
     loyalty: {
       accumulationRate: 0.01,
@@ -268,7 +266,8 @@ export const usePosStore = create<PosState>()(
               set((state) => ({
                 settings: {
                   ...state.settings,
-                  supervisorPin: config.supervisorPin || '',
+                  // A-05: el PIN de supervisor ya no vive en `stores.config`
+                  // (se guarda hasheado y se opera solo vía RPC). No se mapea.
                   // Load other settings if needed
                   blindClosureEnabled: config.blindClosureEnabled ?? state.settings.blindClosureEnabled,
                   pinRequiredForDelete: config.pinRequiredForDelete ?? state.settings.pinRequiredForDelete,
@@ -636,6 +635,15 @@ export const usePosStore = create<PosState>()(
         if (!stored || !active || stored.__storeId !== active) return current
         const safe: Record<string, unknown> = { ...stored }
         delete safe[TENANT_MARKER_KEY]
+        // A-05: sesiones persistidas por versiones anteriores guardaban el PIN
+        // de supervisor en texto plano dentro de `settings`. Se descarta al
+        // rehidratar para que no vuelva ni a la UI ni a `stores.config`.
+        const storedSettings = safe.settings
+        if (storedSettings && typeof storedSettings === 'object') {
+          const cleanSettings = { ...(storedSettings as Record<string, unknown>) }
+          delete cleanSettings.supervisorPin
+          safe.settings = cleanSettings
+        }
         return { ...current, ...(safe as Partial<PosState>) }
       }
     }

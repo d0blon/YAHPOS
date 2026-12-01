@@ -27,6 +27,12 @@ import { usePosStore, PosSettings } from '@/stores/posStore'
 import { useHardwareStore } from '@/lib/hardware/hardwareStore'
 import { TERMINALS_WITH_DTE } from '@/lib/hardware/types'
 import { toast } from 'sonner'
+import {
+  SUPERVISOR_PIN_MAX_LENGTH,
+  SUPERVISOR_PIN_MIN_LENGTH,
+  isValidSupervisorPinFormat,
+  setSupervisorPin,
+} from './supervisorPin'
 
 interface PosSettingsModalProps {
   isOpen: boolean
@@ -45,7 +51,7 @@ export function PosSettingsModal({ isOpen, onClose }: PosSettingsModalProps) {
   const connectScanner = useHardwareStore(s => s.connectScanner)
   const disconnectScanner = useHardwareStore(s => s.disconnectScanner)
   const [isSaving, setIsSaving] = React.useState(false)
-  const [newPin, setNewPin] = React.useState(settings.supervisorPin || '')
+  const [newPin, setNewPin] = React.useState('')
   const [showPinInput, setShowPinInput] = React.useState(false)
 
   if (!isOpen) return null
@@ -68,22 +74,29 @@ export function PosSettingsModal({ isOpen, onClose }: PosSettingsModalProps) {
   }
 
   const handlePinChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value.replace(/\D/g, '').slice(0, 6)
+    const val = e.target.value.replace(/\D/g, '').slice(0, SUPERVISOR_PIN_MAX_LENGTH)
     setNewPin(val)
   }
 
   const savePin = async () => {
-    if (newPin.length < 4) {
-      toast.error('El PIN debe tener al menos 4 dígitos')
+    if (!isValidSupervisorPinFormat(newPin)) {
+      toast.error(`El PIN debe tener entre ${SUPERVISOR_PIN_MIN_LENGTH} y ${SUPERVISOR_PIN_MAX_LENGTH} dígitos`)
       return
     }
     setIsSaving(true)
     try {
-      await updateSettings({ supervisorPin: newPin })
-      toast.success('PIN de Supervisor actualizado')
-      setShowPinInput(false)
-    } catch {
-      toast.error('Error al actualizar PIN')
+      const result = await setSupervisorPin(newPin)
+      if (result.ok) {
+        toast.success('PIN de Supervisor actualizado')
+        setNewPin('')
+        setShowPinInput(false)
+      } else if (result.reason === 'unavailable') {
+        toast.error('No se pudo guardar el PIN: la verificación segura no está disponible')
+      } else if (result.reason === 'forbidden') {
+        toast.error('No tenés permisos para cambiar el PIN de supervisor')
+      } else {
+        toast.error('Error al actualizar PIN')
+      }
     } finally {
       setIsSaving(false)
     }
@@ -177,7 +190,10 @@ export function PosSettingsModal({ isOpen, onClose }: PosSettingsModalProps) {
                           type="password"
                           value={newPin}
                           onChange={handlePinChange}
-                          placeholder="****"
+                          placeholder="4 a 8 dígitos"
+                          inputMode="numeric"
+                          autoComplete="new-password"
+                          maxLength={SUPERVISOR_PIN_MAX_LENGTH}
                           className="h-10 pl-10 bg-slate-50 dark:bg-surface-50 border-slate-200 dark:border-gray-800 font-black tracking-[0.3em] text-center"
                         />
                       </div>
@@ -193,7 +209,7 @@ export function PosSettingsModal({ isOpen, onClose }: PosSettingsModalProps) {
                         <Button 
                           size="sm" 
                           onClick={savePin}
-                          disabled={isSaving || newPin.length < 4}
+                          disabled={isSaving || !isValidSupervisorPinFormat(newPin)}
                           className="flex-1 bg-rose-500 hover:bg-rose-600 text-white text-[10px] font-black uppercase"
                         >
                           Guardar

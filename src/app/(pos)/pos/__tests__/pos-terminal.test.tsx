@@ -110,7 +110,6 @@ jest.mock('@/stores/posStore', () => {
   const settings: PosSettings = {
     blindClosureEnabled: true,
     pinRequiredForDelete: false,
-    supervisorPin: '',
     loyaltyEnabled: true,
     loyalty: { accumulationRate: 0.01, redemptionRate: 2, redemptionMultiple: 100 },
     siiEmission: 'always',

@@ -6,7 +6,6 @@ import type { OrderRecord, PosSettings } from '@/stores/posStore'
 const mockSettings: PosSettings = {
   blindClosureEnabled: false,
   pinRequiredForDelete: false,
-  supervisorPin: '',
   loyaltyEnabled: false,
   siiEmission: 'always',
 }
