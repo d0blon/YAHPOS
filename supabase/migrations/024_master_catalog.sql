@@ -37,6 +37,8 @@ CREATE INDEX IF NOT EXISTS idx_master_catalog_submissions_status ON public.maste
 
 -- Lectura del catálogo maestro: cualquier usuario autenticado puede leer (autocompletado)
 ALTER TABLE public.master_catalog_products ENABLE ROW LEVEL SECURITY;
+-- DROP IF EXISTS: re-ejecutar 024 no debe abortar con 42710.
+DROP POLICY IF EXISTS master_catalog_read_all ON public.master_catalog_products;
 CREATE POLICY master_catalog_read_all ON public.master_catalog_products
   FOR SELECT USING (auth.role() = 'authenticated');
 

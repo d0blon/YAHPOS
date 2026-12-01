@@ -27,6 +27,11 @@ CREATE TABLE IF NOT EXISTS public.user_stores (
 ALTER TABLE public.user_stores ENABLE ROW LEVEL SECURITY;
 
 -- 5. Políticas RLS para user_stores
+-- DROP IF EXISTS antes de cada CREATE POLICY: re-ejecutar la migración no debe
+-- abortar con 42710 policy already exists.
+DROP POLICY IF EXISTS "Users can view their own store memberships" ON public.user_stores;
+DROP POLICY IF EXISTS "Admins can view all memberships in their store" ON public.user_stores;
+
 CREATE POLICY "Users can view their own store memberships" 
 ON public.user_stores FOR SELECT 
 USING (auth.uid() = user_id);

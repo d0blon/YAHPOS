@@ -24,6 +24,12 @@
  *
  * Requiere `embedded-postgres` (ya en node_modules del repo). Base efímera:
  * se borra al terminar.
+ *
+ * PRE autocontenido: `supabase/verify/050/00_baseline.sql` (roles Supabase, auth.uid(),
+ * public.stores, pgcrypto en `extensions` y los DEFAULT PRIVILEGES de Supabase que
+ * conceden ALL a anon/authenticated/service_role sobre cada tabla nueva). No depende
+ * de ningún baseline de otro lab: antes leía `supabase/verify/047/00_baseline.sql`,
+ * que no existe en la rama y rompía el harness en un clon limpio.
  */
 import EmbeddedPostgres from 'embedded-postgres'
 import { readFileSync } from 'node:fs'
@@ -35,17 +41,11 @@ const here = dirname(fileURLToPath(import.meta.url))
 const repo = resolve(here, '../../..')
 const read = (...p) => readFileSync(resolve(...p), 'utf8')
 
-const baseline047 = read(repo, 'supabase/verify/047/00_baseline.sql')
+const baseline = read(repo, 'supabase/verify/050/00_baseline.sql')
 const mig050 = read(repo, 'supabase/migrations/050_cookie_consents.sql')
 const down050 = read(repo, 'supabase/rollbacks/050_cookie_consents.down.sql')
 
 const STORE1 = '11111111-0000-4000-8000-000000000001'
-
-// Baseline 047 (forma viva) + pgcrypto en `extensions` como Supabase.
-const baseline = baseline047.replace(
-  'create extension if not exists pgcrypto;',
-  'create schema if not exists extensions;\ncreate extension if not exists pgcrypto with schema extensions;'
-)
 
 const seed = `
 insert into public.stores (id, name, slug, tier, config) values
@@ -127,7 +127,7 @@ try {
   await client.connect()
 
   console.log('\n== 0. baseline con forma Supabase + seed ==')
-  await run(client, baseline, 'baseline 047 (roles, auth.uid, stores)')
+  await run(client, baseline, 'baseline 050 (roles, auth.uid, stores, default privileges)')
   await run(client, seed, 'seed (1 tienda para la FK)')
 
   console.log('\n== 1. aplicar 050 (post-condiciones incluidas) ==')

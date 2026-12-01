@@ -29,10 +29,12 @@ END $$;
 ALTER TABLE public.stores ADD COLUMN IF NOT EXISTS config JSONB DEFAULT '{"share_inventory": false, "consolidate_reports": false, "max_terminals": 2}'::jsonb;
 
 -- 5. Actualizar RLS de Stores (Aislamiento Nivel 1: Merchant vs Merchant)
--- Eliminamos políticas antiguas si existen
+-- Eliminamos políticas antiguas si existen (DROP IF EXISTS = re-ejecutable: sin esto
+-- la segunda pasada aborta con 42710 policy already exists)
 DROP POLICY IF EXISTS "Merchants manage their own stores" ON public.stores;
 DROP POLICY IF EXISTS "Public read active stores" ON public.stores;
 DROP POLICY IF EXISTS "Developers can manage all stores" ON public.stores;
+DROP POLICY IF EXISTS "Developers see all stores" ON public.stores;
 
 -- Nota: La política principal se redefine en 004 después de vincular el merchant_id real.
 

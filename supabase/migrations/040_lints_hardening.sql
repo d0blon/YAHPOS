@@ -87,13 +87,16 @@ begin
   foreach v_fn in array array['is_platform_role', 'protect_profile_insert'] loop
     v_sig := 'public.' || v_fn || '()';
 
+    -- proargtypes = ''::oidvector = función sin argumentos. El literal '{}'::oidvector
+    -- funciona en PG <=17 pero en PG18 aborta con 22P02 ("invalid input syntax for
+    -- type oid: \"{}\""): oidvector_in() ya no acepta llaves. '' sí es el vector vacío.
     if not exists (
       select 1
         from pg_proc p
         join pg_namespace n on n.oid = p.pronamespace
        where n.nspname = 'public'
          and p.proname = v_fn
-         and p.proargtypes = '{}'::oidvector
+         and p.proargtypes = ''::oidvector
     ) then
       raise notice '040 §2: % no existe en public; skip (fail-closed)', v_sig;
       continue;
@@ -331,7 +334,7 @@ begin
     join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public'
      and p.proname = 'audit_sensitive_changes'
-     and p.proargtypes = '{}'::oidvector;
+     and p.proargtypes = ''::oidvector;
 
   if v_oid is null then
     raise notice '040 §6: audit_sensitive_changes() no existe en public; skip';
