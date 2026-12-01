@@ -55,13 +55,16 @@ task.md
 # scratch / sandbox
 scratch/
 
+# git worktrees de agentes/ramas (locales, nunca versionar)
+.worktrees/
+
 # test output
 /coverage
 /playwright-report/
 /test-results/
 
-# playwright
-playwright.config.ts
+# playwright — el config SÍ se versiona: `npm run test:e2e` y tests/e2e/*.spec.ts
+# (ambos trackeados) lo necesitan para baseURL/webServer en un clon limpio.
 
 # jest (config y setup deben versionarse para que CI pueda correr `npm test`)
 
@@ -97,3 +100,12 @@ docs/operacion/CONTEXT_FOR_CLAUDE.md
 *.p7b
 *.caf
 pruebas-local/certificado/
+
+# Antecedentes societarios del SII: contienen datos personales (RUT, domicilio,
+# nombres). Su propio README prohíbe `git add` sin decisión explícita del dueño.
+docs/certificacion/documentos-sii/
+
+# volcados de herramientas (ruido generado, no documentación)
+eslint_output*.json
+eslint_output*.txt
+

@@ -1,0 +1,72 @@
+name: SII env check (manual)
+
+# Verificación del ambiente SII sin exponer secretos.
+# Se ejecuta a mano porque requiere repository secrets con el certificado real.
+# Los CAF no se versionan: en CI se omite su validación con --allow-empty-caf.
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Ambiente SII a verificar'
+        required: true
+        default: certification
+        type: choice
+        options:
+          - certification
+          - production
+      network:
+        description: 'Probar semilla SOAP contra el SII'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  sii-env-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      # Sólo se necesitan node-forge y fast-xml-parser: sin scripts nativos.
+      - name: Instalar dependencias
+        run: npm ci --ignore-scripts
+
+      - name: Escribir certificado desde el secreto
+        env:
+          SII_CERT_PFX_BASE64: ${{ secrets.SII_CERT_PFX_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SII_CERT_PFX_BASE64:-}" ]; then
+            echo "::error::Falta el repository secret SII_CERT_PFX_BASE64"
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/sii"
+          printf '%s' "$SII_CERT_PFX_BASE64" | base64 -d > "$RUNNER_TEMP/sii/emisor.pfx"
+          chmod 600 "$RUNNER_TEMP/sii/emisor.pfx"
+
+      - name: Verificar ambiente SII
+        env:
+          SII_ENV: ${{ inputs.environment }}
+          SII_CERT_PATH: ${{ runner.temp }}/sii/emisor.pfx
+          SII_CERT_PASSWORD: ${{ secrets.SII_CERT_PASSWORD }}
+          SII_RUT_EMISOR: ${{ secrets.SII_RUT_EMISOR }}
+          SII_ENCRYPTION_KEY: ${{ secrets.SII_ENCRYPTION_KEY }}
+          SII_CAF_DIR: ${{ runner.temp }}/sii/caf
+          SII_TIMEOUT_MS: '30000'
+        run: |
+          set -euo pipefail
+          args=(--allow-empty-caf)
+          if [ "${{ inputs.network }}" = "true" ]; then
+            args+=(--network)
+          fi
+          node scripts/sii-env-check.mjs "${args[@]}"
