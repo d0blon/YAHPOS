@@ -114,3 +114,9 @@ docs/certificacion/ejemplos/*.pdf
 eslint_output*.json
 eslint_output*.txt
 
+# CAF sintéticos de las fixtures DTE: llevan una llave privada RSA embebida
+# (`<RSASK>` en PEM o componentes `<M><E><D>`), aunque no sirvan ante el SII.
+# Material de clave => fuera de git; se regeneran con `npm run sii:dev:fixtures`.
+fixtures/dte/caf*.xml
+
+

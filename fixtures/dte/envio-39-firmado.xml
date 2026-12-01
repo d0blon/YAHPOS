@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<EnvioBOLETA xmlns="http://www.sii.cl/SiiDte" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.sii.cl/SiiDte EnvioBOLETA_v11.xsd" version="1.0">
+    <SetDTE ID="SET_1793534400">
+        <Caratula version="1.0">
+            <RutEmisor>76123456-0</RutEmisor>
+            <RutEnvia>76123456-0</RutEnvia>
+            <RutReceptor>66666666-6</RutReceptor>
+            <FchResol>2014-08-22</FchResol>
+            <NroResol>0</NroResol>
+            <TmstFirmaEnv>2026-11-01T09:00:00</TmstFirmaEnv>
+            <SubTotDTE><TpoDTE>39</TpoDTE><NroDTE>1</NroDTE></SubTotDTE>
+        </Caratula>
+        <DTE xmlns="http://www.sii.cl/SiiDte" version="1.0">
+    <Documento ID="F101T39">
+        <Encabezado>
+            <IdDoc>
+                <TipoDTE>39</TipoDTE>
+                <Folio>101</Folio>
+                <FchEmis>2026-11-01</FchEmis>
+                <IndServicio>3</IndServicio>
+                
+            </IdDoc>
+            <Emisor>
+                <RUTEmisor>76123456-0</RUTEmisor>
+                <RznSocEmisor>Comercial Muñoz y Ávila Ltda.</RznSocEmisor>
+                <GiroEmisor>Venta al por menor de alimentos</GiroEmisor>
+                <DirOrigen>Av. Siempre Viva 123</DirOrigen>
+                <CmnaOrigen>Ñuñoa</CmnaOrigen>
+                <CiudadOrigen>Santiago</CiudadOrigen>
+            </Emisor>
+            <Receptor>
+                <RUTRecep>66666666-6</RUTRecep>
+                <RznSocRecep>Consumidor Final</RznSocRecep>
+            </Receptor>
+            <Totales>
+                
+                
+                
+                <MntTotal>0</MntTotal>
+            </Totales>
+        </Encabezado>
+        
+    <Detalle>
+        <NroLinDet>1</NroLinDet>
+        
+        <NmbItem>Harina de trigo 1 kg</NmbItem>
+        <QtyItem>1</QtyItem>
+        
+        <PrcItem>1000</PrcItem>
+        <MontoItem>1000</MontoItem>
+    </Detalle>
+    <Detalle>
+        <NroLinDet>2</NroLinDet>
+        
+        <NmbItem>Aceite vegetal 900 ml</NmbItem>
+        <QtyItem>1</QtyItem>
+        
+        <PrcItem>1000</PrcItem>
+        <MontoItem>1000</MontoItem>
+    </Detalle>
+    <Detalle>
+        <NroLinDet>3</NroLinDet>
+        
+        <NmbItem>Arroz grado 2 1 kg</NmbItem>
+        <QtyItem>1</QtyItem>
+        
+        <PrcItem>500</PrcItem>
+        <MontoItem>500</MontoItem>
+    </Detalle>
+        <TED version="1.0">
+<DD><RE>76123456-0</RE><TD>39</TD><F>101</F><FE>2026-11-01</FE><RR>66666666-6</RR><RSR>Consumidor Final</RSR><MNT>0</MNT><IT1>Harina de trigo 1 kg</IT1><CAF version="1.0"><DA><RE>76123456-0</RE><RS>EMISOR DE PRUEBA</RS><TD>39</TD><RNG><D>1</D><H>100</H></RNG><FA>2026-09-01</FA><RSAPK><M>roA9eYauoBiOltJT20WX05YKUW5vOJteqy1rnRhix27mcd3ifUK8YSfYzwGbNizRYyMGiL7teR7bo4WUx0scIBNB7SvioO/+wBkXdBoIGVMtsL5LsSUfIZODR0vFAG3zslIVSK/qEtwtNUhvCVR0WNyYFY2VDjiIyH9lDSBsYtU=</M><E>AQAB</E></RSAPK><IDK>100</IDK></DA><FRMA algoritmo="SHA1withRSA">hniRjloKDiwGZOuhaG/NqMtCqQsKkVGXAHmintnmLJRJMnVpf7JbTsYF5I74D0UI53nBUQ1B5OUX0QjMEak9bzqJj99ddT4yb62jZPGrUrC/1rKABj8kldctL2xn8ArEivREt0KvbAJL0lQs/Rv1DkejtTPtKSKznjUXxJ9L3Ig=</FRMA></CAF><TSTED>2026-11-01T09:00:00</TSTED></DD>
+<FRMT algoritmo="SHA1withRSA">pfVAHtDkpHpJnx9xr9jQfgm9De/bfiOYQnkSquGaDU3bhfoCAYAJGI5n8FwkbTbnUiMrPZgYO1ULNFF4faMFOzS0RkLwcdr47u08Y50YCCoAJlkDcjUYxnDdZwJOcbCMfd7475mNXev3TBUvIBvXIw9vce9nF/1Z1IggOEC4EWw=</FRMT>
+</TED>
+        <TmstFirma>2026-11-01T09:00:00</TmstFirma>
+    </Documento>
+</DTE>
+    </SetDTE><Signature xmlns="http://www.w3.org/2000/09/xmldsig#"><SignedInfo><CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/><SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/><Reference URI="#SET_1793534400"><Transforms><Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/></Transforms><DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/><DigestValue>ycliK0eGfmndmWFMNzahMYgSqrA=</DigestValue></Reference></SignedInfo><SignatureValue>FConhgryaIChONC5T95Uw9WmD3UVvnvI1tuzLyF5wFKJp7DCgEjiDvfoMemnUjyy+oibHmiykseFdVL3ZOpLlNMd8I0+HVlzrp43EFDHl1S5L5z+K0JltqKJUj+5dRPcD+V8q7C06l1fZPkyGEqeA7LnlXBEJIW6y1QGzKoKuGGU1sXnhao4PKIhGAdfNu4/PNUXA2BU5je1AaNF1q4lzLe5DRn7/E+SBLHY/JDMzR+i2acZElqBE+77pq18+1XRDemZeMlNQh+f25sx6nv4cudVdNgYhDBHfmi/M2vxar2hc0pQ234Y/KHDs0MtweDzIcL7fKXTCQeGFMsRd3w97Q==</SignatureValue><KeyInfo><KeyValue><RSAKeyValue><Modulus>nxLDruRlRaKLe1xPaMbHyc4YwtO1q8WAyReLbWthkNsXpKc9jtnVK+NhIbPTMCrN4CNlMCDFdKAA3WxO82/HRUcP9zIP4yGoi7AGyFA9bF8zmZxda6hASKwwxbW1C2UnkT+Gm8CoyhKO3aEAwqI8MqQhwkt93rn+jpwjfgqHPO/C7NPEzCJcv9LjjhMnzFptmwc5aXMtgN/HL3RIO28jNF8HEy27IEAP/05MFcBAHNHgUTs7wBeTY2J9fVbpBjU9zC87kTErFRaRRRlWn8FxAbT8iyHzMsVFh5Ug/TcResCjYgq+t9geli6L6XN2RW+B0TlXejdOfCaySoQNZsTM4Q==</Modulus><Exponent>AQAB</Exponent></RSAKeyValue></KeyValue><X509Data><X509Certificate>MIIDyzCCArOgAwIBAgIHICYRAQAAATANBgkqhkiG9w0BAQsFADB2MRkwFwYDVQQDExBFTUlTT1IgREUgUFJVRUJBMRkwFwYDVQQKExBFTUlTT1IgREUgUFJVRUJBMRwwGgYDVQQLExNIQVJORVNTIFBBUklEQUQgRFRFMQswCQYDVQQGEwJDTDETMBEGA1UEBRMKNzYxMjM0NTYtMDAeFw0yNjAxMDEwMDAwMDBaFw0yODAxMDEwMDAwMDBaMHYxGTAXBgNVBAMTEEVNSVNPUiBERSBQUlVFQkExGTAXBgNVBAoTEEVNSVNPUiBERSBQUlVFQkExHDAaBgNVBAsTE0hBUk5FU1MgUEFSSURBRCBEVEUxCzAJBgNVBAYTAkNMMRMwEQYDVQQFEwo3NjEyMzQ1Ni0wMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnxLDruRlRaKLe1xPaMbHyc4YwtO1q8WAyReLbWthkNsXpKc9jtnVK+NhIbPTMCrN4CNlMCDFdKAA3WxO82/HRUcP9zIP4yGoi7AGyFA9bF8zmZxda6hASKwwxbW1C2UnkT+Gm8CoyhKO3aEAwqI8MqQhwkt93rn+jpwjfgqHPO/C7NPEzCJcv9LjjhMnzFptmwc5aXMtgN/HL3RIO28jNF8HEy27IEAP/05MFcBAHNHgUTs7wBeTY2J9fVbpBjU9zC87kTErFRaRRRlWn8FxAbT8iyHzMsVFh5Ug/TcResCjYgq+t9geli6L6XN2RW+B0TlXejdOfCaySoQNZsTM4QIDAQABo14wXDAMBgNVHRMBAf8EAjAAMA4GA1UdDwEB/wQEAwIFoDAdBgNVHSUEFjAUBggrBgEFBQcDAgYIKwYBBQUHAwQwHQYDVR0OBBYEFFBIc1602ZHf5hbEdCdy7UfoJ0UpMA0GCSqGSIb3DQEBCwUAA4IBAQAQztdABg+Nqj/Uc89DCQIx6BgCLfEWNIU/4RxWdeSXt1xawkiC5ziZWlLH/o3Ouqrvx4CjduFg6b+OexH3KxmmURsV06Dytb3Pd9Z8RNiUbhe6pMblU35KVlrFTLMtMlnnTuUEhjMLgtio69K6ZKPK9UciRWcJ3o8AZ4DW3ZmhF84fgONhXvZ9ev/qU6ohcBZ3myBDgvqvc6WPbKp2LyQJgilvGm1wgZy54YA9S5zOehkBdz4qHTHZKo9zgE8lubQC/T/FO5XY07y3O/kzX7DFz8or2rf8zQnNk7mYcR8mfrgkkvzTibFy2G1MEDyGDqK1j5noVzUBYoAcseveFv2A</X509Certificate></X509Data></KeyInfo></Signature>
+</EnvioBOLETA>

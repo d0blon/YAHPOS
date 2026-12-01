@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<DTE xmlns="http://www.sii.cl/SiiDte" version="1.0">
+    <Documento ID="F451T34">
+        <Encabezado>
+            <IdDoc>
+                <TipoDTE>34</TipoDTE>
+                <Folio>451</Folio>
+                <FchEmis>2026-11-01</FchEmis>
+                <FchVenc>2026-12-01</FchVenc>
+            </IdDoc>
+            <Emisor>
+                <RUTEmisor>76123456-0</RUTEmisor>
+                <RznSoc>Comercial Muñoz y Ávila Ltda.</RznSoc>
+                <GiroEmis>Venta al por menor de alimentos</GiroEmis>
+                <Acteco>471100</Acteco>
+                <DirOrigen>Av. Siempre Viva 123</DirOrigen>
+                <CmnaOrigen>Ñuñoa</CmnaOrigen>
+                <CiudadOrigen>Santiago</CiudadOrigen>
+            </Emisor>
+            <Receptor>
+                <RUTRecep>77123456-9</RUTRecep>
+                <RznSocRecep>Distribuidora Los Andes SpA</RznSocRecep>
+                <GiroRecep>Comercio al por mayor</GiroRecep>
+                <DirRecep>Los Aromos 742</DirRecep>
+                <CmnaRecep>Providencia</CmnaRecep>
+                <CiudadRecep>Santiago</CiudadRecep>
+            </Receptor>
+            <Totales>
+                <MntExe>59730</MntExe>
+                <MntTotal>59730</MntTotal>
+            </Totales>
+        </Encabezado>
+        
+    <Detalle>
+        <NroLinDet>1</NroLinDet>
+        <IndExe>1</IndExe>
+        <NmbItem>Harina de trigo 25 kg</NmbItem>
+        
+        <QtyItem>2</QtyItem>
+        <PrcItem>18990</PrcItem>
+        <MontoItem>37980</MontoItem>
+    </Detalle>
+    <Detalle>
+        <NroLinDet>2</NroLinDet>
+        <IndExe>1</IndExe>
+        <NmbItem>Fertilizante foliar 1 L</NmbItem>
+        
+        <QtyItem>3</QtyItem>
+        <PrcItem>7250</PrcItem>
+        <MontoItem>21750</MontoItem>
+    </Detalle>
+        <TED version="1.0">
+<DD><RE>76123456-0</RE><TD>34</TD><F>451</F><FE>2026-11-01</FE><RR>77123456-9</RR><RSR>Distribuidora Los Andes SpA</RSR><MNT>0</MNT><IT1>Harina de trigo 25 kg</IT1><CAF version="1.0"><DA><RE>76123456-0</RE><RS>EMISOR DE PRUEBA</RS><TD>34</TD><RNG><D>1</D><H>100</H></RNG><FA>2026-09-01</FA><RSAPK><M>u/U9wMgRp9EraD0TgP/FHQx0hHgk9/h9I9GCUAWVBGOZRcEyNaDN50lP5wBTScRtdud2ES5K/Qo3mKGCxf5V/d/dfLLYn8zSzfjkPpYKEpRWGEGKziNdkfbkfPtjt+/wDc6bkTMGC6Oje6ApJ0YFVLhqsE417uIfA/kAK+JGxrE=</M><E>AQAB</E></RSAPK><IDK>100</IDK></DA><FRMA algoritmo="SHA1withRSA">jmAeHdaf+GY0P8fpwWEDBwYWt8OtIbc9TO0OUjdVULQqqLnVAxNYR573eBcv9H3eaLH0eTl7/4Pw5rldoyVqbqYYIJqCifLoeN5yC6wTNtavO2vuoZe4fwKesenv2ca+lLDKjZz/hiIFr89+Rp/iz7E4wXkg1dY4bPAy7XEpeOs=</FRMA></CAF><TSTED>2026-11-01T09:00:00</TSTED></DD>
+<FRMT algoritmo="SHA1withRSA">pVybXiwyseV3Rzi7AauTZPtAyiZl8OrT+Sqk+UlKlB20+7nROfnJihhrPPX+Xt48WbAqjfhYcoX5Xk/PChWPBhiLhKUc4TjvBmivZowG92RoXz6JG6e93Eu4kccd/7tGkPHsYlAbSL6p5bbq0GSDPxi2+zP9RqGrS2MTrxx30V0=</FRMT>
+</TED>
+        <TmstFirma>2026-11-01T09:00:00</TmstFirma>
+    </Documento><Signature xmlns="http://www.w3.org/2000/09/xmldsig#"><SignedInfo><CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/><SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/><Reference URI="#F451T34"><Transforms><Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/></Transforms><DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/><DigestValue>XopVnwB1T/1kf7+ztXJk9SdPR/A=</DigestValue></Reference></SignedInfo><SignatureValue>J8yr6LLukaHALxDAlEQWxd4qjaenQ8x26Nw98SK6BKAVmOsF9IdCsSz9j0iImsl95iKyQzNjeXmlh8QtkH0Rv3Y+lMS+mTa/Cmd8TWf3RSmUc1m/ZRJZS4XKkj36p+9X6fikaKUaqVUrOW8Ai1KpH3RwJROUdupHl/f8GpDFvDVXcruvspBNawqfGM2Arv6+tZpxIg187/9Fr86ROjxkJSPtuPWxniEcHuvRx9vHVQeLS35dKM+B1HRuEJZ/8sPR0EyFGkpTTG1AspCRbZvJHVHaXYpxvoohGdeZ218ft6cgRffUpV6jMNb7himlYsg/7Tu7BV+dReQjU1RMeoZGlg==</SignatureValue><KeyInfo><KeyValue><RSAKeyValue><Modulus>nxLDruRlRaKLe1xPaMbHyc4YwtO1q8WAyReLbWthkNsXpKc9jtnVK+NhIbPTMCrN4CNlMCDFdKAA3WxO82/HRUcP9zIP4yGoi7AGyFA9bF8zmZxda6hASKwwxbW1C2UnkT+Gm8CoyhKO3aEAwqI8MqQhwkt93rn+jpwjfgqHPO/C7NPEzCJcv9LjjhMnzFptmwc5aXMtgN/HL3RIO28jNF8HEy27IEAP/05MFcBAHNHgUTs7wBeTY2J9fVbpBjU9zC87kTErFRaRRRlWn8FxAbT8iyHzMsVFh5Ug/TcResCjYgq+t9geli6L6XN2RW+B0TlXejdOfCaySoQNZsTM4Q==</Modulus><Exponent>AQAB</Exponent></RSAKeyValue></KeyValue><X509Data><X509Certificate>MIIDyzCCArOgAwIBAgIHICYRAQAAATANBgkqhkiG9w0BAQsFADB2MRkwFwYDVQQDExBFTUlTT1IgREUgUFJVRUJBMRkwFwYDVQQKExBFTUlTT1IgREUgUFJVRUJBMRwwGgYDVQQLExNIQVJORVNTIFBBUklEQUQgRFRFMQswCQYDVQQGEwJDTDETMBEGA1UEBRMKNzYxMjM0NTYtMDAeFw0yNjAxMDEwMDAwMDBaFw0yODAxMDEwMDAwMDBaMHYxGTAXBgNVBAMTEEVNSVNPUiBERSBQUlVFQkExGTAXBgNVBAoTEEVNSVNPUiBERSBQUlVFQkExHDAaBgNVBAsTE0hBUk5FU1MgUEFSSURBRCBEVEUxCzAJBgNVBAYTAkNMMRMwEQYDVQQFEwo3NjEyMzQ1Ni0wMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnxLDruRlRaKLe1xPaMbHyc4YwtO1q8WAyReLbWthkNsXpKc9jtnVK+NhIbPTMCrN4CNlMCDFdKAA3WxO82/HRUcP9zIP4yGoi7AGyFA9bF8zmZxda6hASKwwxbW1C2UnkT+Gm8CoyhKO3aEAwqI8MqQhwkt93rn+jpwjfgqHPO/C7NPEzCJcv9LjjhMnzFptmwc5aXMtgN/HL3RIO28jNF8HEy27IEAP/05MFcBAHNHgUTs7wBeTY2J9fVbpBjU9zC87kTErFRaRRRlWn8FxAbT8iyHzMsVFh5Ug/TcResCjYgq+t9geli6L6XN2RW+B0TlXejdOfCaySoQNZsTM4QIDAQABo14wXDAMBgNVHRMBAf8EAjAAMA4GA1UdDwEB/wQEAwIFoDAdBgNVHSUEFjAUBggrBgEFBQcDAgYIKwYBBQUHAwQwHQYDVR0OBBYEFFBIc1602ZHf5hbEdCdy7UfoJ0UpMA0GCSqGSIb3DQEBCwUAA4IBAQAQztdABg+Nqj/Uc89DCQIx6BgCLfEWNIU/4RxWdeSXt1xawkiC5ziZWlLH/o3Ouqrvx4CjduFg6b+OexH3KxmmURsV06Dytb3Pd9Z8RNiUbhe6pMblU35KVlrFTLMtMlnnTuUEhjMLgtio69K6ZKPK9UciRWcJ3o8AZ4DW3ZmhF84fgONhXvZ9ev/qU6ohcBZ3myBDgvqvc6WPbKp2LyQJgilvGm1wgZy54YA9S5zOehkBdz4qHTHZKo9zgE8lubQC/T/FO5XY07y3O/kzX7DFz8or2rf8zQnNk7mYcR8mfrgkkvzTibFy2G1MEDyGDqK1j5noVzUBYoAcseveFv2A</X509Certificate></X509Data></KeyInfo></Signature>
+</DTE>
