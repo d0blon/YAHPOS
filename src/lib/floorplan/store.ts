@@ -267,7 +267,10 @@ export const useFloorPlanStore = create<EditorState>((set, get) => ({
       fixtures: [...current.fixtures, placed],
       selectedId: placed.id,
       dirty: true,
-      message: placed.id === wanted.id ? null : 'Sin espacio en el punto de soltado: se ubicó en el primer hueco libre',
+      message:
+        placed.x_cm === wanted.x_cm && placed.y_cm === wanted.y_cm
+          ? null
+          : 'Sin espacio en el punto de soltado: se ubicó en el primer hueco libre',
     }))
     return placed.id
   },

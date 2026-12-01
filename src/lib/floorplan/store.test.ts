@@ -72,9 +72,16 @@ describe('addFixture', () => {
     store.addFixture('gondola', { x: 300, y: 300 })
     store.addFixture('gondola', { x: 300, y: 300 })
 
-    const { fixtures, room } = useFloorPlanStore.getState()
+    const { fixtures, room, message } = useFloorPlanStore.getState()
     expect(fixtures).toHaveLength(2)
     expect(isPlacementValid(fixtures[1], fixtures, room)).toBe(true)
+    // B-01: el aviso de reubicación debe ser alcanzable cuando el punto estaba ocupado.
+    expect(message).toBe('Sin espacio en el punto de soltado: se ubicó en el primer hueco libre')
+  })
+
+  it('no muestra aviso de reubicación si el punto estaba libre', () => {
+    useFloorPlanStore.getState().addFixture('gondola', { x: 300, y: 300 })
+    expect(useFloorPlanStore.getState().message).toBeNull()
   })
 
   it('respeta canEdit=false', () => {
