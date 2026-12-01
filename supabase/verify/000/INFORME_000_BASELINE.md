@@ -1,8 +1,14 @@
 # 000_baseline.sql — el repo ya reconstruye el esquema vivo desde cero
 
-**Tarjeta:** `t_7eb8ff02` (infra) · **Rama:** `infra/t_7eb8ff02` · **Motor:** PostgreSQL 18.7 real
-(`embedded-postgres` del `node_modules`, sin docker/psql/CLI de Supabase) · **DB viva:** no se tocó
-(ni GET: se usó el snapshot del OpenAPI que QA ya había tomado).
+**Tarjeta:** `t_7eb8ff02` (infra) · **Rama:** `infra/t_7eb8ff02` @ `0b9907d` (3 commits) · **Motor:**
+PostgreSQL 18.7 real (`embedded-postgres` del `node_modules`, sin docker/psql/CLI de Supabase) ·
+**DB viva:** no se tocó (ni GET: se usó el snapshot del OpenAPI que QA ya había tomado).
+
+**Clone limpio verificado:** `git clone --single-branch --branch infra/t_7eb8ff02` sobre un
+directorio nuevo, `git status --porcelain` = 0 archivos, y desde ahí corrieron los 5 labs:
+000 (17 PASS), bundles (7 PASS), idempotencia (23 PASS), 050 (50 PASS), 051 (31 PASS). Logs en
+`final_*.log` adjuntos a la tarjeta. Gates en ese mismo clone: `eslint` exit 0, `tsc --noEmit` 0
+errores; el build ya estaba verde (exit 0, 103/103) en `1d6ccb5` y no hubo cambios de código después.
 
 ---
 
