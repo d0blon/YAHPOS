@@ -376,8 +376,10 @@ memoria, sin tocar el working tree): las **15** ramas activas que ya contienen `
 (Fase 2) y `merge/cleanup-2026-12-01`— producen exactamente **las mismas 52 migraciones** al
 mergearlas sobre `origin/main`, sin duplicados de número.
 
-**Acción pendiente (sólo dueño).** Publicar `main` es un `git push` fast-forward; el protocolo
-reserva `main` al dueño (`COLLABORATION_PROTOCOL.md`: ningún agente hace push a `main`):
+**Acción pendiente (sólo dueño).** Publicar `main` es un `git push` fast-forward, y no lo ejecuta un
+worker: un push a `main` dispara el workflow `Deploy` a producción (§3.2, environment `production`
+con reviewer obligatorio) y `docs/auditorias/MERGE_CLEANUP_2026-12-01.md` §7 lo condiciona a
+**autorización explícita del dueño**:
 
 ```bash
 git push origin main                # o: git push origin <rama>:main
@@ -408,9 +410,18 @@ entre ramas. Para eso está el gate nuevo:
 
 ```bash
 node scripts/check-migration-refs.mjs          # sale 1 si una rama AL DÍA de main colisiona
-node scripts/check-migration-refs.mjs --json   # mismo dato, para CI
+node scripts/check-migration-refs.mjs --json   # mismo dato, en JSON
 ```
 
-Estado 2026-12-01: 113 refs, 17 al día con `main`, **0 colisiones peligrosas** y 7 avisos de
+Es un gate **manual y pre-merge**, no un step de CI: enumera `refs/heads` + `refs/remotes`, y el
+checkout de GitHub Actions trae una sola ref (no habría ramas que comparar). Correrlo antes de
+abrir el PR de cualquier rama que agregue migraciones.
+
+Compara cada ref **contra `main`**, no entre refs: dos ramas al día que agreguen cada una un
+`053_*.sql` distinto pasan las dos y colisionarían recién al mergear. Cuando dos PRs tocan
+numeración nueva, verificar a mano que no repitan número.
+
+Estado al cierre de esta tarjeta (2026-12-01, **snapshot**: los conteos de refs y de ramas «al día»
+suben con cada rama nueva): 113 refs, 17 al día con `main`, **0 colisiones peligrosas** y 7 avisos de
 pilas históricas (las de la tabla de arriba). `git merge-tree --write-tree` confirma además que
 las 15 ramas activas mergean sobre `origin/main` con exactamente las mismas 52 migraciones.

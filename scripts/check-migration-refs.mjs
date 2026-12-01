@@ -1,15 +1,24 @@
 #!/usr/bin/env node
 /**
- * Gate de numeración de migraciones ENTRE RAMAS (no dentro de un árbol).
+ * Gate de numeración de migraciones al mergear: cada rama se compara contra una base.
  *
  * `check-migration-numbering.mjs` valida un único árbol (duplicados, orden, huecos,
- * rollbacks). Lo que no puede ver es lo que rompe `db:migrate`: dos ramas que
- * agregan archivos distintos con el mismo prefijo numérico. `scripts/db-migrate.mjs`
- * filtra `!applied.has(version)` y no detecta duplicados, así que la segunda
- * migración con el mismo número **nunca corre, en silencio**.
+ * rollbacks). Lo que no puede ver es lo que rompe `db:migrate` al mergear dos ramas:
+ * archivos distintos con el mismo prefijo numérico. `scripts/db-migrate.mjs` filtra
+ * `!applied.has(version)` y no detecta duplicados, así que la segunda migración con el
+ * mismo número **nunca corre, en silencio**.
+ *
+ * Modelo de comparación (leer antes de confiar en el "OK"): cada ref se compara **contra
+ * la base**, no contra las demás refs. Detecta (a) números duplicados dentro de una ref y
+ * (b) una ref que reusa un número que la base ya ocupa. **No** detecta que dos ramas al día
+ * agreguen cada una un `053_*.sql` distinto: ese par pasa las dos y colisiona recién al
+ * mergear; revisarlo a mano cuando dos PRs tocan numeración nueva.
  *
  * Uso:
  *   node scripts/check-migration-refs.mjs [--base main] [--json]
+ *
+ * Requiere las ramas en el clon local (`for-each-ref refs/heads refs/remotes`): es un gate
+ * **pre-merge manual**, no un step de CI, porque el checkout de Actions trae una sola ref.
  *
  * Salida:
  *   - duplicados de número DENTRO de una ref  -> error (exit 1)

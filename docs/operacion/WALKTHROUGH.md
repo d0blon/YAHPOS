@@ -99,6 +99,11 @@ Se ha optimizado el núcleo del sistema para soportar cualquier dominio o subdom
   - Se integró `isPosRoute` en la guardia global de autenticación del middleware. Ahora, cualquier intento de acceso sin sesión redirige automáticamente al `/login`.
 - **Escalabilidad**: El sistema está listo para recibir clientes con sus propios dominios (`tienda-pepito.cl`) sin intervenciones manuales adicionales.
 
+> **Actualización 2026-12-01 (`t_5b776d2c`):** `/vender` se **retiró** del proyecto. Nunca se
+> enlazó desde ninguna página, duplicaba la landing de plataforma y su CTA apuntaba a un WhatsApp de
+> ejemplo. `isPosRoute` quedó sólo en `/pos`, así que `/vender` ya no es una ruta bloqueada: da
+> **404** en todos los hosts. Lo de arriba describe el estado histórico de esta sección.
+
 ---
 ## 9. Sincronización de Sesión Multi-Dominio
 Se ha implementado una infraestructura robusta para permitir que la sesión de usuario persista sin interrupciones al navegar entre el dominio raíz (`yahpos.cl`) y los subdominios de las tiendas (`*.yahpos.cl`).

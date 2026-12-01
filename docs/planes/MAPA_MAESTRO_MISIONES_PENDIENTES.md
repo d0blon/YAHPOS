@@ -18,7 +18,7 @@ Este documento consolida todas las características y misiones que hemos "guarda
 - **Estado:** Técnico listo para pruebas en ambiente de certificación.
 
 ### ✅ Estrategia Comercial
-- **Landing Page de Ventas:** Creada en `/vender` con enfoque en Chiloé.
+- **Landing Page de Ventas:** Creada en `/vender` con enfoque en Chiloé. **Retirada el 2026-12-01** (`t_5b776d2c`): nadie la enlazaba y duplicaba `PlatformLanding`, que es la landing comercial vigente en `/` del dominio raíz.
 - **Precios Definidos:** Austral (0.6 UF), Archipiélago (1 UF), Patagonia (1.8 UF).
 - **Manual de Onboarding:** Creado `manual_instalacion.md` para nuevos clientes.
 
@@ -77,7 +77,7 @@ Este documento consolida todas las características y misiones que hemos "guarda
 | :------------------------------------- | :------------------- | :----------------- |
 | **Autenticación Real (Supabase Auth)** | ✅ COMPLETADO         | 🟢 LISTO           |
 | **SII Integration (Motor Propio)**     | ✅ MOTOR CONSTRUIDO   | 🟢 LISTO PARA TEST |
-| **Landing Page de Ventas (/vender)**   | ✅ COMPLETADO         | 🟢 LISTO           |
+| **Landing Page de Ventas (/vender)**   | ⛔ RETIRADA (vive en `/`) | ⚪ N/A             |
 | **RBAC Admin Sidebar por Rol + Plan**  | ✅ COMPLETADO         | 🟢 LISTO           |
 | **proxy.ts (Middleware de Rutas)**     | ✅ COMPLETADO         | 🟢 LISTO           |
 | **SaaS & Master Key (2FA)**            | ✅ COMPLETADO         | 🟢 LISTO           |
