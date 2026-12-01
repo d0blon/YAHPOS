@@ -1,4 +1,4 @@
--- Baseline de laboratorio para verificar la migración 055 (guard de membresía en
+-- Baseline de laboratorio para verificar la migración 056 (guard de membresía en
 -- public.get_next_folio). NO es una migración del repo: sólo vive acá para levantar
 -- un PostgreSQL efímero con la forma mínima del esquema vivo de Supabase.
 --
@@ -7,10 +7,10 @@
 --   * auth.uid() leyendo request.jwt.claim.sub (igual que el arnés de 041),
 --   * public.get_store_id() de 025 (SECURITY DEFINER sobre profiles),
 --   * public.sii_folios de 006:85-96 con RLS y policy de 025,
---   * public.get_next_folio con el cuerpo de 007 (estado PRE-055: sin guard),
+--   * public.get_next_folio con el cuerpo de 007 (estado PRE-056: sin guard),
 --   * public.reserve_folios de 029 (para probar que el flujo offline no se toca),
 --   * el privilegio por defecto de Postgres: EXECUTE para PUBLIC en ambas funciones
---     (así se demuestra que antes de 055 la barrera era sólo el GRANT).
+--     (así se demuestra que antes de 056 la barrera era sólo el GRANT).
 
 begin;
 
@@ -88,7 +88,7 @@ drop policy if exists store_isolation_policy on public.sii_folios;
 create policy store_isolation_policy on public.sii_folios
   for all using (store_id = public.get_store_id());
 
--- 007:4-46 — estado PRE-055 (sin guard de membresía)
+-- 007:4-46 — estado PRE-056 (sin guard de membresía)
 create or replace function public.get_next_folio(
   p_store_id uuid,
   p_tipo_dte integer
@@ -134,7 +134,7 @@ begin
 end;
 $function$;
 
--- 029:3-57 — flujo offline (no se toca en 055; se prueba como no-regresión)
+-- 029:3-57 — flujo offline (no se toca en 056; se prueba como no-regresión)
 create or replace function public.reserve_folios(
   p_store_id uuid,
   p_tipo_dte integer,

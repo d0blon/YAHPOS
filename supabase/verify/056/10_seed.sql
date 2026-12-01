@@ -1,4 +1,4 @@
--- Datos mínimos para el arnés de 055: dos tiendas con CAF propio y tres perfiles
+-- Datos mínimos para el arnés de 056: dos tiendas con CAF propio y tres perfiles
 -- (A, B y uno sin tienda). Los CAF son marcadores con el prefijo cifrado real `02:`
 -- para que el arnés nunca maneje XML de CAF en claro.
 begin;

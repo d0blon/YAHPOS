@@ -146,7 +146,7 @@ jobs:
   # Aserciones de base de datos que no necesitan Supabase: levantan un PostgreSQL
   # efímero (embedded-postgres) y aplican la migración sobre un baseline que imita
   # el esquema vivo. Bloqueante a propósito: si el guard de folios o los REVOKE se
-  # pierden, el pipeline se pone en rojo (P0-7, migración 055).
+  # pierden, el pipeline se pone en rojo (P0-7, migración 056).
   db-assertions:
     name: DB assertions (folios + grants)
     runs-on: ubuntu-latest
@@ -176,5 +176,5 @@ jobs:
       #   has_function_privilege('service_role', ...) = true
       # y el negativo clave: aun concediendo EXECUTE a `authenticated`, una sesión de la
       # tienda A que pide la tienda B recibe 42501 del guard (no folios ni caf_xml de B).
-      - name: Guard de membresía en get_next_folio (migración 055)
-        run: node supabase/verify/055/run.mjs
+      - name: Guard de membresía en get_next_folio (migración 056)
+        run: node supabase/verify/056/run.mjs

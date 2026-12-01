@@ -1,11 +1,11 @@
--- 055_get_next_folio_membership_guard.down.sql
--- Renumerada desde 043 (correlato 043 → 055; ver la cabecera de la migración 055).
--- Revierte 055 devolviendo `get_next_folio` al cuerpo de 007 (sin guard de membresía)
+-- 056_get_next_folio_membership_guard.down.sql
+-- Renumerada desde 043 (correlato 043 → 056; ver la cabecera de la migración 056).
+-- Revierte 056 devolviendo `get_next_folio` al cuerpo de 007 (sin guard de membresía)
 -- manteniendo el mínimo privilegio vigente: EXECUTE sólo para service_role
 -- (032:61-63 y 039:12-13), para no reintroducir el hueco al hacer rollback.
 --
 -- Efecto esperado del rollback: `authenticated` vuelve a depender exclusivamente del
--- REVOKE. Es una regresión *conocida y deliberada* de seguridad; sólo usar si la 055
+-- REVOKE. Es una regresión *conocida y deliberada* de seguridad; sólo usar si la 056
 -- (guard) causa un incidente de emisión y no hay versión corregida a mano.
 
 create or replace function public.get_next_folio(

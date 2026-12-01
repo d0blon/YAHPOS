@@ -1,9 +1,10 @@
--- 055_get_next_folio_membership_guard.sql
+-- 056_get_next_folio_membership_guard.sql
 -- Renumerada desde `043_get_next_folio_membership_guard.sql` (rama `sii/t_92c29417`,
 -- commit `a5d4abf`, 2026-11-23). El número 043 ya lo ocupa
--- `043_rls_role_scoped_policies.sql`, consolidada en `main`; 052–054 quedan reservados
--- por la pila de dinero (`t_3d7b93c0`), así que la primera ventana libre
--- post-consolidación es 055. Correlato: 043 → 055. Nunca se aplicó a la DB viva.
+-- `043_rls_role_scoped_policies.sql`, consolidada en `main`, y la pila de dinero tomó
+-- 053–055 (`infra/t_3d7b93c0` @ `60409fe`: `053_dinero_clp_escala`,
+-- `054_dinero_dte_numeric`, `055_dinero_columnas_sin_contrato`). La primera ventana
+-- libre post-consolidación es 056. Correlato: 043 → 056. Nunca se aplicó a la DB viva.
 --
 -- Cierra la deuda defensiva P0-7 (docs/operacion/multitenancy-analysis.md §4.1 P0-7):
 -- la autorización de `get_next_folio` deja de depender sólo de un GRANT y pasa a
@@ -32,7 +33,7 @@
 --     - `anon` (si algún día se le concede EXECUTE) → 42501
 --
 -- Aplicación: requiere ventana coordinada del dueño (migración del dominio fiscal).
--- Verificación local reproducible: `node supabase/verify/055/run.mjs`.
+-- Verificación local reproducible: `node supabase/verify/056/run.mjs`.
 
 create or replace function public.get_next_folio(
   p_store_id uuid,
@@ -130,16 +131,16 @@ grant execute on function public.get_next_folio(uuid, integer) to service_role;
 do $$
 begin
   if has_function_privilege('anon', 'public.get_next_folio(uuid,integer)', 'EXECUTE') then
-    raise exception '055: get_next_folio sigue ejecutable por anon';
+    raise exception '056: get_next_folio sigue ejecutable por anon';
   end if;
   if has_function_privilege('authenticated', 'public.get_next_folio(uuid,integer)', 'EXECUTE') then
-    raise exception '055: get_next_folio sigue ejecutable por authenticated';
+    raise exception '056: get_next_folio sigue ejecutable por authenticated';
   end if;
   if not has_function_privilege('service_role', 'public.get_next_folio(uuid,integer)', 'EXECUTE') then
-    raise exception '055: service_role perdió EXECUTE; el motor DTE no podría emitir';
+    raise exception '056: service_role perdió EXECUTE; el motor DTE no podría emitir';
   end if;
 end
 $$;
 
 comment on function public.get_next_folio(uuid, integer) is
-  'Reserva atómica del siguiente folio. Guard de membresía: sólo la tienda del perfil autenticado (public.get_store_id()) o service_role (motor DTE, sin auth.uid()). Migración 055.';
+  'Reserva atómica del siguiente folio. Guard de membresía: sólo la tienda del perfil autenticado (public.get_store_id()) o service_role (motor DTE, sin auth.uid()). Migración 056.';

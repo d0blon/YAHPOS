@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * Verificación local de la migración 055 (guard de membresía en get_next_folio)
+ * Verificación local de la migración 056 (guard de membresía en get_next_folio)
  * contra PostgreSQL real (embedded-postgres), sin Supabase ni credenciales.
  *
  * Qué prueba, en orden:
- *   1. Estado PRE-055: la única barrera es el GRANT (EXECUTE para PUBLIC/authenticated).
- *   2. Tras 055: has_function_privilege('anon'|'authenticated', ..., 'EXECUTE') = false
+ *   1. Estado PRE-056: la única barrera es el GRANT (EXECUTE para PUBLIC/authenticated).
+ *   2. Tras 056: has_function_privilege('anon'|'authenticated', ..., 'EXECUTE') = false
  *      y service_role conserva EXECUTE (es la aserción que el CI debe mantener verde).
  *   3. Contrato intacto: misma firma, mismas 4 columnas de retorno, SECURITY DEFINER
  *      y search_path fijo.
@@ -19,12 +19,12 @@
  *      `anon` con EXECUTE concedido también falla cerrado.
  *   7. El flujo offline (`reserve_folios`, 029) no se toca: propia tienda OK,
  *      tienda ajena 42501.
- *   8. Rollback 055 restaura el cuerpo de 007 manteniendo el mínimo privilegio, y
- *      055 se puede reaplicar dos veces (idempotencia).
+ *   8. Rollback 056 restaura el cuerpo de 007 manteniendo el mínimo privilegio, y
+ *      056 se puede reaplicar dos veces (idempotencia).
  *
  * Uso:
  *   npm install --no-save embedded-postgres pg
- *   node supabase/verify/055/run.mjs
+ *   node supabase/verify/056/run.mjs
  *
  * Salida: PASS/FAIL por check, exit code 1 si algo falla.
  */
@@ -36,9 +36,9 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../../..');
-const MIG = path.join(REPO, 'supabase/migrations/055_get_next_folio_membership_guard.sql');
-const DOWN = path.join(REPO, 'supabase/rollbacks/055_get_next_folio_membership_guard.down.sql');
-const LAB = process.env.PGLAB_DIR || path.join(os.tmpdir(), 'yahpos-pglab-055');
+const MIG = path.join(REPO, 'supabase/migrations/056_get_next_folio_membership_guard.sql');
+const DOWN = path.join(REPO, 'supabase/rollbacks/056_get_next_folio_membership_guard.down.sql');
+const LAB = process.env.PGLAB_DIR || path.join(os.tmpdir(), 'yahpos-pglab-056');
 const PORT = 55433;
 
 const results = [];
@@ -149,20 +149,20 @@ function callNextFolio({ role = 'postgres', userId = null, gucs = 'both', commit
 }
 
 try {
-  console.log('\n== Baseline (esquema vivo simulado, PRE-055) ==');
+  console.log('\n== Baseline (esquema vivo simulado, PRE-056) ==');
   await client.query(sql(path.join(HERE, '00_baseline.sql')));
   await client.query(sql(path.join(HERE, '10_seed.sql')));
   const argsPre = (await one(`select pg_get_function_arguments($1::regprocedure) as a`, [FOLIO])).a;
-  check('pre-055: get_next_folio sin guard, con la firma de 007', argsPre === 'p_store_id uuid, p_tipo_dte integer', argsPre);
-  check('pre-055: authenticated ejecuta sólo por GRANT (EXECUTE para PUBLIC)', (await hasExecute('authenticated')) === true);
+  check('pre-056: get_next_folio sin guard, con la firma de 007', argsPre === 'p_store_id uuid, p_tipo_dte integer', argsPre);
+  check('pre-056: authenticated ejecuta sólo por GRANT (EXECUTE para PUBLIC)', (await hasExecute('authenticated')) === true);
   const preCross = await callNextFolio({ role: 'authenticated', userId: USER_A, storeId: STORE_B });
-  check('pre-055: authenticated de A consume folios de B (hueco que cierra 055)',
+  check('pre-056: authenticated de A consume folios de B (hueco que cierra 056)',
     preCross.ok && preCross.out?.v_folio_actual === 7 && preCross.out?.v_caf_xml === '02:caf-b-39',
     preCross.ok ? `folio=${preCross.out?.v_folio_actual}` : describe(preCross.err));
 
-  console.log('\n== Aplicar 055 ==');
+  console.log('\n== Aplicar 056 ==');
   await client.query(sql(MIG));
-  check('migración 055 aplicada sin error', true);
+  check('migración 056 aplicada sin error', true);
 
   console.log('\n== Aserción de grants (la que debe quedar en CI) ==');
   check(`has_function_privilege('anon', '${FOLIO}', 'EXECUTE') = false`, (await hasExecute('anon')) === false);
@@ -262,7 +262,7 @@ try {
   check('authenticated A no reserva lote para tienda B (guarda de 029)',
     !offlineCross.ok && /No autorizado para esta tienda/.test(offlineCross.err.message), describe(offlineCross.err));
 
-  console.log('\n== Rollback 055 ==');
+  console.log('\n== Rollback 056 ==');
   await client.query(sql(DOWN));
   check('rollback aplicado sin error', true);
   check('rollback mantiene EXECUTE revocado para authenticated', (await hasExecute('authenticated')) === false);
@@ -271,7 +271,7 @@ try {
   check('rollback deja el cuerpo de 007 (A vuelve a leer B: riesgo documentado)', afterDown.ok,
     afterDown.ok ? `folio=${afterDown.out?.v_folio_actual}` : describe(afterDown.err));
 
-  console.log('\n== Reaplicar 055 dos veces (idempotencia) ==');
+  console.log('\n== Reaplicar 056 dos veces (idempotencia) ==');
   await client.query(sql(MIG));
   await client.query(sql(MIG));
   check('migración reaplicable dos veces', true);

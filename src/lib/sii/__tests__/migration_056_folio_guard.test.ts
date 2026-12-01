@@ -1,9 +1,9 @@
 /**
- * Gate de CI de la migración 055 (guard de membresía en `public.get_next_folio`).
+ * Gate de CI de la migración 056 (guard de membresía en `public.get_next_folio`).
  *
- * Renumerada desde 043 (correlato 043 → 055): el número 043 lo ocupa
- * `043_rls_role_scoped_policies.sql`, ya consolidada en `main`, y 052–054 están
- * reservados por la pila de dinero (`t_3d7b93c0`).
+ * Renumerada desde 043 (correlato 043 → 056): el número 043 lo ocupa
+ * `043_rls_role_scoped_policies.sql`, ya consolidada en `main`, y 053–055 los tomó
+ * la pila de dinero (`infra/t_3d7b93c0` @ `60409fe`).
  *
  * Este test corre en el paso `npm run test:ci` de `.github/workflows/ci.yml`, sin base
  * de datos: congela el contrato de la migración para que un cambio posterior no pueda
@@ -11,7 +11,7 @@
  * `authenticated`, (c) abrir el bypass a algo distinto de `service_role`, (d) cambiar
  * la firma o las columnas de retorno, o (e) dejar el flujo offline (`reserve_folios`)
  * sin su guard. La prueba de comportamiento real con PostgreSQL está en
- * `supabase/verify/055/run.mjs` (job `db-assertions`).
+ * `supabase/verify/056/run.mjs` (job `db-assertions`).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,9 +20,9 @@ const REPO = path.resolve(__dirname, '../../../..');
 const read = (rel: string) => fs.readFileSync(path.join(REPO, rel), 'utf8');
 const squish = (s: string) => s.replace(/\s+/g, ' ');
 
-const MIG_REL = 'supabase/migrations/055_get_next_folio_membership_guard.sql';
-const DOWN_REL = 'supabase/rollbacks/055_get_next_folio_membership_guard.down.sql';
-const HARNESS_REL = 'supabase/verify/055/run.mjs';
+const MIG_REL = 'supabase/migrations/056_get_next_folio_membership_guard.sql';
+const DOWN_REL = 'supabase/rollbacks/056_get_next_folio_membership_guard.down.sql';
+const HARNESS_REL = 'supabase/verify/056/run.mjs';
 const FUNC = 'public.get_next_folio(uuid, integer)';
 
 const mig = read(MIG_REL);
@@ -30,7 +30,7 @@ const down = read(DOWN_REL);
 const harness = read(HARNESS_REL);
 const engine = read('src/lib/sii/engine.ts');
 
-describe('055 · guard de membresía en get_next_folio (P0-7)', () => {
+describe('056 · guard de membresía en get_next_folio (P0-7)', () => {
   describe('contrato de la función (no debe cambiar)', () => {
     it('define la misma firma (p_store_id uuid, p_tipo_dte integer)', () => {
       expect(squish(mig)).toMatch(
