@@ -30,6 +30,27 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
+  /* Semantic intent colours (single source of truth: the base layer below).
+     Contract, enforced by `npm run design:check`:
+       --{intent}                 solid fill + --{intent}-foreground  (AA >= 4.5)
+       --{intent}-subtle          tinted fill + --{intent}-subtle-foreground (AA >= 4.5)
+     Never put body text on a solid --{intent}, and never use a subtle
+     foreground on the page background. */
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-subtle: var(--success-subtle);
+  --color-success-subtle-foreground: var(--success-subtle-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-warning-subtle-foreground: var(--warning-subtle-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-info-subtle: var(--info-subtle);
+  --color-info-subtle-foreground: var(--info-subtle-foreground);
+  --color-destructive-subtle: var(--destructive-subtle);
+  --color-destructive-subtle-foreground: var(--destructive-subtle-foreground);
+
   --color-surface-50: var(--surface-50);
   --color-surface-100: var(--surface-100);
   --color-surface-150: var(--surface-150);
@@ -118,8 +139,30 @@
     --muted-foreground: hsl(280, 25%, 40%);
     --accent: hsl(275, 100%, 80%);
     --accent-foreground: hsl(271, 100%, 10%);
-    --destructive: hsl(0, 84%, 60%);
+    /* Intent colours: the solid fill and its foreground must stay AA (>= 4.5:1),
+       and each subtle pair must be readable both on its own tint and on
+       --background. `--destructive` went 60% -> 45% because white on the old
+       60% red was 3.78:1 (AA fail). */
+    --destructive: hsl(0, 84%, 45%);
     --destructive-foreground: hsl(0, 0%, 100%);
+    --destructive-subtle: hsl(0, 84%, 96%);
+    --destructive-subtle-foreground: hsl(0, 84%, 35%);
+
+    --success: hsl(152, 60%, 30%);
+    --success-foreground: hsl(0, 0%, 100%);
+    --success-subtle: hsl(152, 60%, 95%);
+    --success-subtle-foreground: hsl(152, 60%, 22%);
+
+    --warning: hsl(38, 92%, 48%);
+    --warning-foreground: hsl(30, 10%, 8%);
+    --warning-subtle: hsl(38, 92%, 92%);
+    --warning-subtle-foreground: hsl(32, 95%, 26%);
+
+    --info: hsl(217, 91%, 45%);
+    --info-foreground: hsl(0, 0%, 100%);
+    --info-subtle: hsl(217, 91%, 95%);
+    --info-subtle-foreground: hsl(217, 91%, 32%);
+
     --border: hsl(268, 46%, 89%);
     --input: hsl(268, 46%, 89%);
     --ring: hsl(275, 100%, 40%);
@@ -150,6 +193,31 @@
     --muted-foreground: hsl(0, 0%, 55%);
     --accent: hsl(275, 100%, 25%);
     --accent-foreground: hsl(0, 0%, 100%);
+
+    /* Intent colours for dark. None of these existed in this block: `--destructive`
+       fell back to the light 60% red (white on it = 3.78:1, AA fail) and
+       success/warning/info were undefined, so `bg-success`/`bg-warning`/`bg-info`
+       computed to `background: transparent` (measured in Chromium). */
+    --destructive: hsl(0, 84%, 45%);
+    --destructive-foreground: hsl(0, 0%, 100%);
+    --destructive-subtle: hsl(0, 60%, 14%);
+    --destructive-subtle-foreground: hsl(0, 84%, 72%);
+
+    --success: hsl(152, 62%, 58%);
+    --success-foreground: hsl(152, 60%, 8%);
+    --success-subtle: hsl(152, 50%, 12%);
+    --success-subtle-foreground: hsl(152, 62%, 70%);
+
+    --warning: hsl(38, 92%, 58%);
+    --warning-foreground: hsl(30, 10%, 8%);
+    --warning-subtle: hsl(38, 60%, 14%);
+    --warning-subtle-foreground: hsl(38, 92%, 72%);
+
+    --info: hsl(217, 91%, 60%);
+    --info-foreground: hsl(217, 90%, 8%);
+    --info-subtle: hsl(217, 60%, 15%);
+    --info-subtle-foreground: hsl(217, 91%, 72%);
+
     --border: hsl(0, 0%, 15%);
     --input: hsl(0, 0%, 20%);
     --ring: hsl(275, 100%, 70%);
