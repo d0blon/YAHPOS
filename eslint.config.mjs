@@ -9,6 +9,7 @@ const eslintConfig = defineConfig([
   globalIgnores([
     ".next/**",
     ".obsidian/**",
+    ".worktrees/**",
     "out/**",
     "build/**",
     "next-env.d.ts",
@@ -18,7 +19,12 @@ const eslintConfig = defineConfig([
     "scripts/**",
     "scratch/**",
     "tests/**",
-    ".gemini/**"
+    ".gemini/**",
+    // Artefactos generados (no son código del proyecto)
+    "coverage/**",
+    "playwright-report/**",
+    "test-results/**",
+    "graphify-out/**"
   ]),
 ]);
 
