@@ -127,6 +127,35 @@ function isPositiveInteger(value: string): string | null {
   return /^\d+$/.test(value) && Number(value) > 0 ? null : 'debe ser un entero positivo'
 }
 
+function isGoogleClientId(value: string): string | null {
+  return /^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/i.test(value)
+    ? null
+    : 'no parece un OAuth Client ID de Google (termina en .apps.googleusercontent.com)'
+}
+
+function isOAuthCallbackUri(value: string): string | null {
+  const urlError = isHttpUrl(value)
+  if (urlError) return urlError
+  const parsed = new URL(value)
+  if (parsed.username || parsed.password) return 'no debe incluir credenciales embebidas'
+  if (parsed.search || parsed.hash) return 'no debe incluir query ni hash'
+  if (!parsed.pathname.endsWith('/api/auth/callback')) {
+    return 'debe apuntar a /api/auth/callback y coincidir EXACTO con la URI registrada en Google Cloud'
+  }
+  return null
+}
+
+function isCookieDomain(value: string): string | null {
+  const domain = value.trim().replace(/^\./, '')
+  if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i.test(domain)) {
+    return 'debe ser solo un dominio, sin scheme, puerto ni path (ej: .yahpos.cl)'
+  }
+  if (domain.toLowerCase() === 'localhost' || domain.toLowerCase().endsWith('.localhost')) {
+    return 'en localhost la cookie de sesión debe ser host-only: deja la variable vacía'
+  }
+  return null
+}
+
 export const ENV_SPEC: readonly EnvVarSpec[] = [
   // --- Supabase -------------------------------------------------------------
   {
@@ -305,6 +334,74 @@ export const ENV_SPEC: readonly EnvVarSpec[] = [
     description: 'HMAC para la cookie del panel developer.',
     example: 'secreto-aleatorio-largo',
     validate: minLength(16),
+  },
+
+  // --- Login con Google (OAuth directo) -------------------------------------
+  {
+    name: 'GOOGLE_CLIENT_ID',
+    scope: 'server',
+    secret: false,
+    requirement: optional,
+    recommended: recommendedInProduction,
+    recommendedNote:
+      'recomendada en production; sin ella /api/auth/sso usa el flujo hospedado por Supabase ' +
+      '(el redirect_uri de Google apunta a *.supabase.co, no a yahpos.cl)',
+    description:
+      'OAuth Client ID de Google (tipo "Web application"). Habilita /api/auth/login y /api/auth/callback directos.',
+    example: '1234567890-abcdef.apps.googleusercontent.com',
+    validate: isGoogleClientId,
+  },
+  {
+    name: 'GOOGLE_CLIENT_SECRET',
+    scope: 'server',
+    secret: true,
+    requirement: optional,
+    recommended: recommendedInProduction,
+    recommendedNote: 'recomendada en production; sin ella el intercambio de code con Google falla',
+    description:
+      'Client secret del OAuth Client de Google. Solo servidor: nunca al navegador ni al repo.',
+    example: 'GOCSPX-**************************',
+    validate: minLength(16),
+  },
+  {
+    name: 'OAUTH_REDIRECT_URI',
+    scope: 'server',
+    secret: false,
+    requirement: optional,
+    recommended: recommendedInProduction,
+    recommendedNote:
+      'recomendada en production; si falta se deriva <NEXT_PUBLIC_ROOT_ORIGIN>/api/auth/callback',
+    description:
+      'redirect_uri EXACTA registrada en Google Cloud (debe coincidir carácter por carácter). ' +
+      'Local: http://localhost:3000/api/auth/callback · Producción: https://yahpos.cl/api/auth/callback.',
+    example: 'https://yahpos.cl/api/auth/callback',
+    validate: isOAuthCallbackUri,
+  },
+  {
+    name: 'SESSION_SECRET',
+    scope: 'server',
+    secret: true,
+    requirement: optional,
+    recommended: recommendedInProduction,
+    recommendedNote:
+      'recomendada en production; sin ella /api/auth/login responde con error de configuración',
+    description:
+      'HMAC-SHA256 del `state` de OAuth (CSRF) en el login directo con Google. Mínimo 32 caracteres.',
+    example: 'cadena-aleatoria-de-32-o-mas-caracteres',
+    validate: minLength(32),
+  },
+  {
+    name: 'NEXT_PUBLIC_SESSION_COOKIE_DOMAIN',
+    scope: 'public',
+    secret: false,
+    requirement: optional,
+    recommended: recommendedInProduction,
+    recommendedNote:
+      'recomendada en production; sin ella la cookie de sesión es host-only y no se comparte con *.yahpos.cl',
+    description:
+      'Domain de las cookies de sesión. Producción: .yahpos.cl (apex + subdominios). Local: vacío. Es pública (viaja en Set-Cookie) y el cliente de navegador la necesita inlineada.',
+    example: '.yahpos.cl',
+    validate: isCookieDomain,
   },
   {
     name: 'CONSENT_HASH_SECRET',

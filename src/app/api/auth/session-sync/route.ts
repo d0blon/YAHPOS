@@ -2,6 +2,7 @@ import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { NextRequest, NextResponse } from 'next/server'
 import { sanitizeNextPath } from '@/lib/auth/sso-target'
 import { getRequestProtocol } from '@/lib/config/root-domain'
+import { getSessionCookieOptions } from '@/lib/config/session-cookie'
 
 export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url)
@@ -21,6 +22,7 @@ export async function GET(request: NextRequest) {
   }
 
   const secure = protocol === 'https'
+  const sessionCookie = getSessionCookieOptions({ secure })
   const cookiesToSetArray: { name: string; value: string; options: CookieOptions }[] = []
 
   const supabase = createServerClient(
@@ -36,11 +38,7 @@ export async function GET(request: NextRequest) {
           })
         },
       },
-      cookieOptions: {
-        secure: secure,
-        sameSite: 'lax',
-        path: '/',
-      }
+      cookieOptions: sessionCookie,
     }
   )
 
@@ -86,9 +84,7 @@ export async function GET(request: NextRequest) {
   cookiesToSetArray.forEach(({ name, value, options }) => {
     const opts = {
       ...options,
-      secure: secure,
-      sameSite: 'lax' as const,
-      path: '/',
+      ...sessionCookie,
     }
     response.cookies.set(name, value, opts)
   })

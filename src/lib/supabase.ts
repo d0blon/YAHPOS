@@ -1,5 +1,6 @@
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import { createBrowserClient, createServerClient as createSSRClient } from '@supabase/ssr'
+import { getSessionCookieOptions } from '@/lib/config/session-cookie'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -11,9 +12,14 @@ if (!supabaseUrl || !supabaseAnonKey) {
 /**
  * 1. Client para el browser (Singleton)
  * Se usa createBrowserClient para manejar cookies automáticamente en el cliente.
+ * `cookieOptions` incluye el Domain compartido (`SESSION_COOKIE_DOMAIN`) para que
+ * el refresh de token que hace el navegador escriba la MISMA cookie que el
+ * servidor y no una host-only paralela.
  */
 export const supabase = typeof window !== 'undefined' 
-  ? createBrowserClient(supabaseUrl, supabaseAnonKey)
+  ? createBrowserClient(supabaseUrl, supabaseAnonKey, {
+      cookieOptions: getSessionCookieOptions({ secure: process.env.NODE_ENV === 'production' }),
+    })
   : createSupabaseClient(supabaseUrl, supabaseAnonKey, {
       auth: { persistSession: false }
     })
@@ -43,7 +49,7 @@ export async function createClient() {
   try {
     // Import dinámico de next/headers para evitar que se incluya en el bundle del cliente
     const { cookies } = await import('next/headers')
-    
+      
     let cookieStore;
     try {
       cookieStore = await cookies()
@@ -54,6 +60,10 @@ export async function createClient() {
       })
     }
 
+    // Misma política de cookie que el proxy y los route handlers: si uno escribe
+    // host-only y otro con Domain, la sesión se parte en dos cookies.
+    const sessionCookie = getSessionCookieOptions({ secure: process.env.NODE_ENV === 'production' })
+
     return createSSRClient(supabaseUrl, supabaseAnonKey, {
       cookies: {
         getAll() {
@@ -62,23 +72,14 @@ export async function createClient() {
         setAll(cookiesToSet) {
           try {
             cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, {
-                ...options,
-                secure: process.env.NODE_ENV === 'production',
-                sameSite: 'lax',
-                path: '/',
-              })
+              cookieStore.set(name, value, { ...options, ...sessionCookie })
             )
           } catch {
             // Ignorar errores de set en Server Components (Next.js limita esto)
           }
         },
       },
-      cookieOptions: {
-        path: '/',
-        sameSite: 'lax',
-        secure: process.env.NODE_ENV === 'production',
-      }
+      cookieOptions: sessionCookie,
     })
   } catch (err) {
     console.error('createClient: Error al inicializar cliente SSR:', err)

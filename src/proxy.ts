@@ -8,6 +8,7 @@ import {
   isRootRequestHost,
 } from '@/lib/config/root-domain'
 import { getRootOriginSafe, ROOT_ORIGIN_ENV_VAR } from '@/lib/config/root-origin'
+import { getSessionCookieOptions } from '@/lib/config/session-cookie'
 
 import { DEVELOPER_EMAILS } from '@/lib/constants'
 import { normalizeRole, AppRole } from '@/lib/constants/roles'
@@ -122,6 +123,9 @@ export async function proxy(request: NextRequest) {
     request: { headers: requestHeaders },
   }))
 
+  // Política única de cookie de sesión (Domain compartido en producción).
+  const sessionCookie = getSessionCookieOptions({ secure: process.env.NODE_ENV === 'production' })
+
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -133,22 +137,29 @@ export async function proxy(request: NextRequest) {
         setAll(cookiesToSet) {
           cookiesToSet.forEach(({ name, value, options }) => {
             request.cookies.set({ name, value, ...options })
-            response.cookies.set(name, value, { ...options, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/' })
+            response.cookies.set(name, value, { ...options, ...sessionCookie })
           })
         },
       },
-      cookieOptions: {
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        path: '/',
-      },
+      cookieOptions: sessionCookie,
     }
   )
 
   // 3. Resolución de Tienda (Multi-Tenancy)
+  //
+  // Excepción explícita: sondas de liveness/readiness. No dependen de una tienda
+  // y deben responder en CUALQUIER host (URL de deployment *.vercel.app, sondas
+  // del orquestador, monitores de uptime). Si pasaran por la resolución de tenant,
+  // un host sin tienda devolvería 307 al root y `scripts/smoke-deploy.mjs`
+  // (redirect:'manual') nunca podría dar por sano un despliegue.
+  // El resto de `publicApiPrefixes` sigue resolviendo tienda: sus handlers
+  // necesitan contexto de tienda o son flujos de auth que corren en el host real.
   let storeData = null
   const isBotApiRoute = path.startsWith('/api/v1/bot')
-  if (!isRootDomain && !isBotApiRoute) {
+  const isTenantAgnosticApiRoute = ['/api/ping', '/api/health'].some(
+    (route) => path === route || path.startsWith(`${route}/`)
+  )
+  if (!isRootDomain && !isBotApiRoute && !isTenantAgnosticApiRoute) {
     let store = null;
     
     // Resolución siempre por RPC: la tabla stores ya no es legible por anon
@@ -199,6 +210,7 @@ export async function proxy(request: NextRequest) {
   const publicApiPrefixes = [
     '/api/v1/bot/',
     '/api/auth/callback',
+    '/api/auth/login',
     '/api/auth/session-sync',
     '/api/health',
     '/api/ping',
@@ -238,7 +250,7 @@ export async function proxy(request: NextRequest) {
     const authCookies = request.cookies.getAll().filter(c => c.name.startsWith('sb-'))
     for (const cookie of authCookies) {
       request.cookies.set(cookie.name, '')
-      response.cookies.set(cookie.name, '', { maxAge: 0, path: '/', secure: process.env.NODE_ENV === 'production', sameSite: 'lax' })
+      response.cookies.set(cookie.name, '', { ...sessionCookie, maxAge: 0 })
     }
   }
   

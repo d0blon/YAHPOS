@@ -90,6 +90,95 @@ export const ENV_SCHEMA = [
     minLength: 16,
     note: 'Firma de cookies del panel developer. Sin secreto válido, el login developer falla cerrado.',
   },
+  // --- Login con Google (OAuth directo) -------------------------------------
+  {
+    name: 'GOOGLE_CLIENT_ID',
+    level: req('optional', 'optional', 'recommended'),
+    secret: false,
+    phase: 'runtime',
+    format: 'google-client-id',
+    blocksWhenInvalid: true,
+    warnWhenAbsent: ['production'],
+    absentWarning:
+      'sin GOOGLE_CLIENT_ID el login usa el flujo hospedado por Supabase (redirect_uri en *.supabase.co, no en yahpos.cl). Cargar el Client ID del proyecto de Google Cloud.',
+    note: 'OAuth Client ID de Google (Web application). Habilita /api/auth/login y el callback directo.',
+  },
+  {
+    name: 'GOOGLE_CLIENT_SECRET',
+    level: req('optional', 'optional', 'recommended'),
+    secret: true,
+    phase: 'runtime',
+    format: 'min-length',
+    minLength: 16,
+    blocksWhenInvalid: true,
+    warnWhenAbsent: ['production'],
+    absentWarning:
+      'sin client secret el intercambio de code con Google falla (invalid_grant). Cargarlo solo en Runtime de Vercel, nunca en el repo.',
+    note: 'Client secret del OAuth Client de Google. Solo servidor.',
+  },
+  {
+    name: 'OAUTH_REDIRECT_URI',
+    level: req('optional', 'optional', 'recommended'),
+    secret: false,
+    phase: 'runtime',
+    format: 'callback-uri',
+    blocksWhenInvalid: true,
+    warnWhenAbsent: ['production'],
+    absentWarning:
+      'sin OAUTH_REDIRECT_URI se deriva <NEXT_PUBLIC_ROOT_ORIGIN>/api/auth/callback; verificá que esa URI esté registrada EXACTA en Google Cloud.',
+    note: 'redirect_uri exacta registrada en Google Cloud (prod: https://yahpos.cl/api/auth/callback, local: http://localhost:3000/api/auth/callback).',
+  },
+  {
+    name: 'SESSION_SECRET',
+    level: req('optional', 'optional', 'recommended'),
+    secret: true,
+    phase: 'runtime',
+    format: 'min-length',
+    minLength: 32,
+    blocksWhenInvalid: true,
+    warnWhenAbsent: ['production'],
+    absentWarning:
+      'sin SESSION_SECRET no se puede firmar el state del login con Google y /api/auth/login responde con error de configuración. Generar con openssl rand -hex 32.',
+    note: 'HMAC-SHA256 (>=32 chars) del state de OAuth (CSRF) del flujo directo con Google.',
+  },
+  {
+    name: 'NEXT_PUBLIC_SESSION_COOKIE_DOMAIN',
+    level: req('optional', 'optional', 'recommended'),
+    secret: false,
+    phase: 'runtime',
+    format: 'cookie-domain',
+    blocksWhenInvalid: true,
+    warnWhenAbsent: ['production'],
+    absentWarning:
+      'sin NEXT_PUBLIC_SESSION_COOKIE_DOMAIN la cookie de sesión es host-only: el login en yahpos.cl no se reconoce en *.yahpos.cl. En producción: .yahpos.cl; en local: vacío.',
+    note: 'Domain de las cookies de sesión (prod: .yahpos.cl para compartir con subdominios; localhost: vacío). Pública: se inlinea en el bundle del navegador.',
+  },
+  {
+    name: 'CONSENT_HASH_SECRET',
+    level: req('optional', 'optional', 'recommended'),
+    secret: true,
+    phase: 'runtime',
+    format: 'min-length',
+    minLength: 32,
+    blocksWhenInvalid: true,
+    warnWhenAbsent: ['production'],
+    absentWarning:
+      'sin pimienta HMAC no se persiste IP/UA: POST /api/consent responde 503 (fail-closed). Generar con openssl rand -hex 32 y cargarla en Vercel Runtime.',
+    note: 'Pimienta HMAC-SHA256 (>=32 chars) para hashear IP y user-agent en cookie_consents. Sin ella, POST /api/consent responde 503 (fail-closed).',
+  },
+  {
+    name: 'CRON_SECRET',
+    level: req('optional', 'optional', 'recommended'),
+    secret: true,
+    phase: 'runtime',
+    format: 'min-length',
+    minLength: 16,
+    blocksWhenInvalid: true,
+    warnWhenAbsent: ['production'],
+    absentWarning:
+      'sin bearer token /api/consent/purge responde 503 y la retención de 730 días no corre. Generar con openssl rand -hex 32; Vercel Cron lo toma del entorno del deployment.',
+    note: 'Bearer token del endpoint de purga por retención (/api/consent/purge). Vercel Cron lo envía como Authorization: Bearer.',
+  },
   {
     name: 'UPSTASH_REDIS_REST_URL',
     level: req('optional', 'required', 'required'),
@@ -143,17 +232,23 @@ export const ENV_SCHEMA = [
   },
   {
     name: 'MASTER_KEY_ENCRYPTED',
-    level: req('optional', 'optional', 'optional'),
+    level: req('optional', 'optional', 'recommended'),
     secret: true,
     phase: 'runtime',
+    warnWhenAbsent: ['production'],
+    absentWarning:
+      'sin secreto maestro cifrado el login del panel developer falla cerrado; el resto de la app opera. Cargarlo desde el gestor de secretos del deployment (nunca en el repo).',
     note: 'Legacy: respaldo del secreto de firma developer. Preferir DEV_TOKEN_SECRET.',
   },
   {
     name: 'NEXT_PUBLIC_ROOT_DOMAIN',
-    level: req('optional', 'optional', 'optional'),
+    level: req('optional', 'optional', 'recommended'),
     secret: false,
     phase: 'both',
     format: 'hostname',
+    warnWhenAbsent: ['production'],
+    absentWarning:
+      'sin dominio raíz no se resuelven tiendas por dominio propio ni la verificación DNS del panel developer (/api/verify-dns responde sin target). D-001: valor pendiente del dueño; hostname sin scheme ni puerto.',
     note: 'CNAME destino del root para resolver tiendas por dominio. Sin scheme ni puerto.',
   },
   {
@@ -166,10 +261,13 @@ export const ENV_SCHEMA = [
   },
   {
     name: 'NEXT_PUBLIC_SUPPORT_EMAIL',
-    level: req('optional', 'optional', 'optional'),
+    level: req('optional', 'optional', 'recommended'),
     secret: false,
     phase: 'build',
     format: 'email',
+    warnWhenAbsent: ['production'],
+    absentWarning:
+      'sin correo público de soporte el footer, /upgrade y el editor no muestran un email de contacto. D-001: valor pendiente del dueño.',
     note: 'Correo público de soporte (footer, upgrade, editor).',
   },
   {
@@ -321,6 +419,31 @@ function checkFormat(spec, value) {
       return /^\d{1,8}-[\dkK]$/.test(v) ? null : 'formato esperado: 76123456-0 (sin puntos, con guion)'
     case 'integer':
       return /^\d+$/.test(v) && Number(v) > 0 ? null : 'debe ser un entero positivo'
+    case 'google-client-id':
+      return /^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/i.test(v)
+        ? null
+        : 'no parece un OAuth Client ID de Google (.apps.googleusercontent.com)'
+    case 'callback-uri': {
+      try {
+        const u = new URL(v)
+        if (u.protocol !== 'http:' && u.protocol !== 'https:') return 'debe ser http(s)://'
+        if (u.search || u.hash) return 'no debe incluir query ni hash'
+        if (!u.pathname.endsWith('/api/auth/callback')) return 'debe apuntar a /api/auth/callback (coincidencia EXACTA con Google Cloud)'
+      } catch {
+        return 'no es una URL válida'
+      }
+      return null
+    }
+    case 'cookie-domain': {
+      const domain = v.replace(/^\./, '')
+      if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i.test(domain)) {
+        return 'debe ser solo un dominio sin scheme, puerto ni path (ej. .yahpos.cl)'
+      }
+      if (domain.toLowerCase() === 'localhost' || domain.toLowerCase().endsWith('.localhost')) {
+        return 'en localhost la cookie debe ser host-only: deja la variable vacía'
+      }
+      return null
+    }
     case 'min-length':
       return v.length >= (spec.minLength ?? 1) ? null : `largo mínimo ${spec.minLength}`
     case 'exact-length':
