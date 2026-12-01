@@ -353,3 +353,64 @@ Ejecutado en este repo, con resultado real:
 
 En cuanto existan `VERCEL_TOKEN`, `VERCEL_PROJECT_ID` y `SUPABASE_DB_URL` de staging, la
 verificación es un solo comando: `node scripts/deploy.mjs --target staging`.
+
+---
+
+## 10. Estado de refs y reconciliación de migraciones (2026-12-01, `t_5b776d2c`)
+
+**No hay divergencia: `origin/main` es ancestro de `main`.** El delta es un *fast-forward* de
+17 commits (0 commits en `origin/main` que no estén en `main`), no un merge de historias paralelas.
+
+| Ref | Commit | Archivos en `supabase/migrations/` |
+|---|---|---|
+| `origin/main` | `9d6a273` | 50 |
+| `main` local | `4ed770a` | 52 |
+
+Las dos migraciones que sólo existen en `main` son `000_baseline.sql` y
+`052_dinero_clp_consolidada.sql` (esta última con su rollback en `supabase/rollbacks/`).
+De `origin/main` no falta ninguna.
+
+Verificación de que publicar no duplica ni pierde nada (`git merge-tree --write-tree`, merge en
+memoria, sin tocar el working tree): las **15** ramas activas que ya contienen `origin/main`
+—incluidas `docs/t_9242edd7` (Fase 6), `frontend/t_0f177a00` (Fase 5), `infra/t_961c8b9c`
+(Fase 2) y `merge/cleanup-2026-12-01`— producen exactamente **las mismas 52 migraciones** al
+mergearlas sobre `origin/main`, sin duplicados de número.
+
+**Acción pendiente (sólo dueño).** Publicar `main` es un `git push` fast-forward; el protocolo
+reserva `main` al dueño (`COLLABORATION_PROTOCOL.md`: ningún agente hace push a `main`):
+
+```bash
+git push origin main                # o: git push origin <rama>:main
+git push --dry-run origin main      # debe mostrar "9d6a273..<sha>  main -> main", sin forced update
+```
+
+Mientras eso no pase, **cualquier rama nueva para Fase 7 debe salir de `main` local, no de
+`origin/main`**, o se pierden `000_baseline.sql` y `052`.
+
+### Ramas que NO se deben mergear (colisión de número)
+
+| Número | Canónica en `main` | Rama vieja con otro archivo |
+|---|---|---|
+| `043` | `043_rls_role_scoped_policies.sql` | `sii/t_92c29417`: `043_get_next_folio_membership_guard.sql` (ya renumerada como `056_…` en `sii/t_3bad983e`) |
+| `050` | `050_cookie_consents.sql` | `infra/t_1d2fcde7`, `infra/t_b4a67944`, `infra/t_c769f119`: `050_dinero_clp_escala.sql` |
+| `051` | `051_legal_archive.sql` | `infra/t_1d2fcde7`, `infra/t_b4a67944`: `051_dinero_dte_numeric.sql` |
+| `052` | `052_dinero_clp_consolidada.sql` | `infra/t_1d2fcde7`: `052_dinero_columnas_sin_contrato.sql` |
+
+La pila de dinero quedó consolidada en `052_dinero_clp_consolidada.sql` (merge `3def5fe`):
+esas ramas viejas son su versión **previa** a la consolidación. `infra/t_3d7b93c0` tiene la
+misma pila renumerada como `053/054/055`: **no debe convivir** con la 052 consolidada.
+
+`scripts/db-migrate.mjs` **no** detecta prefijos duplicados (filtra `!applied.has(version)`), así
+que dos archivos con el mismo número significan que la segunda migración nunca corre, en
+silencio. `node scripts/check-migration-numbering.mjs` sí los detecta dentro de un árbol
+(2026-12-01: 52 archivos, 0 duplicados, 0 fuera de orden, hueco informativo `016`), pero no
+entre ramas. Para eso está el gate nuevo:
+
+```bash
+node scripts/check-migration-refs.mjs          # sale 1 si una rama AL DÍA de main colisiona
+node scripts/check-migration-refs.mjs --json   # mismo dato, para CI
+```
+
+Estado 2026-12-01: 113 refs, 17 al día con `main`, **0 colisiones peligrosas** y 7 avisos de
+pilas históricas (las de la tabla de arriba). `git merge-tree --write-tree` confirma además que
+las 15 ramas activas mergean sobre `origin/main` con exactamente las mismas 52 migraciones.
