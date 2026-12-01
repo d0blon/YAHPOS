@@ -98,3 +98,55 @@ export function scaleBarFor(zoom: number): { cm: number; px: number; label: stri
   const label = cm >= 100 ? `${cm / 100} m` : `${cm} cm`
   return { cm, px, label }
 }
+
+/**
+ * Slug del nombre de sucursal para los archivos exportados: sin acentos, en minúsculas
+ * y con guiones. Es el mismo criterio que usaba el export PNG (`plano-<sucursal>-<fecha>`),
+ * ahora en un solo lugar para que PNG y PDF no puedan divergir.
+ */
+export function slugifyBranch(value: string): string {
+  return (
+    value
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'sucursal'
+  )
+}
+
+/**
+ * Fecha de exportación. Acepta `Date` o ISO; una fecha suelta (`YYYY-MM-DD`) se interpreta
+ * en hora local a propósito: `new Date('2026-12-01')` es medianoche UTC y en Chile caería
+ * el día anterior. Sin fecha (o inválida) usa el reloj del navegador.
+ */
+export function resolveExportDate(fecha?: string | Date | null): Date {
+  if (fecha instanceof Date && !Number.isNaN(fecha.getTime())) return fecha
+  if (typeof fecha === 'string') {
+    const plain = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fecha.trim())
+    const parsed = plain
+      ? new Date(Number(plain[1]), Number(plain[2]) - 1, Number(plain[3]))
+      : new Date(fecha)
+    if (!Number.isNaN(parsed.getTime())) return parsed
+  }
+  return new Date()
+}
+
+/** Sello `YYYYMMDD` en hora local, como en el nombre del PNG. */
+export function exportDateStamp(fecha?: string | Date | null): string {
+  const date = resolveExportDate(fecha)
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}`
+}
+
+/** Fecha legible para la leyenda del export: `dd-mm-yyyy`. */
+export function exportDateLabel(fecha?: string | Date | null): string {
+  const date = resolveExportDate(fecha)
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${pad(date.getDate())}-${pad(date.getMonth() + 1)}-${date.getFullYear()}`
+}
+
+/** Nombre de archivo único para ambos exports: `plano-<sucursal>-<YYYYMMDD>.<ext>`. */
+export function planExportFileName(input: { sucursal: string; fecha?: string | Date | null; ext: string }): string {
+  return `plano-${slugifyBranch(input.sucursal)}-${exportDateStamp(input.fecha)}.${input.ext}`
+}
