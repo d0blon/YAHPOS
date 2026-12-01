@@ -5,17 +5,21 @@
 
 | Archivo | Rol | sha256 |
 |---|---|---|
-| `supabase/migrations/057_store_floor_plans.sql` | migración (up) | `e380f2a0df98fd76fabc03ff2719baa2e019ba9e08322eb4e39fd0e1fd73922b` |
+| `supabase/migrations/057_store_floor_plans.sql` | migración (up) | `3a4be9bc58863a086c56a34f8ec502dc6cdb7671ece2790b44e34c7f4be29411` |
 | `supabase/rollbacks/057_store_floor_plans.down.sql` | rollback (down) | `0e6b3c450d1082bff9782f45ae6229f524af6a1522725b73558db4931b592ed1` |
 | `supabase/verify/057/00_baseline.sql` | PRE del lab (rola/anónimos, auth, stubs, helpers) | `aacc545ccd03762d0855b3d637bf8dfacd90a2034980aa5964d7490b5c88527f` |
-| `supabase/verify/057/10_seed.sql` | identidades del lab (2 tiendas, 4 roles) | `b4363364270404c61733757a4c4e9678097d27cfc76787c02215783f496fb5a3` |
-| `supabase/verify/057/run_local.mjs` | lab PostgreSQL 18 embebido, 93 checks | `0cdc1ba9e3a3408be69726bb68174b2c4cca7fef21272ea2f937b9fa17c44999` |
+| `supabase/verify/057/10_seed.sql` | identidades del lab (2 tiendas, 5 roles) | `ee5e4d5629d059c792b4d7d7cb99d2919e2bd69f1bda652cfe064d3e05943543` |
+| `supabase/verify/057/run_local.mjs` | lab PostgreSQL 18 embebido, 96 checks | `24a4755d45a6d90af5b8af5ab4678618bd99ba09b0affd26d60b4b2fb9f6858b` |
+
+Los hashes son del **blob commiteado** (`git show HEAD:<archivo> | sha256sum`), no del archivo en el working tree
+(Windows lo puede tener con CRLF).
 
 ## 0. Estado: NO aplicada, NO desplegada
 
 - La migración **no se aplicó** a staging ni producción, **no se tocó ningún entorno
   remoto**, no hay `supabase link`, no hay `db push` y no hay deploy.
-- Sólo se agregaron archivos nuevos en el repo (una rama `backend/t_479f0a46`).
+- Vive en la rama de integración `merge/floorplan-mvp` (junto al editor y la API), lista
+  para revisión; el backend original fue `backend/t_479f0a46`.
 - Aplicarla en cualquier entorno vivo requiere **autorización escrita del dueño** y
   respaldo previo (`docs/operacion/DEPLOY.md` §7). Sin eso, no se corre.
 
@@ -45,14 +49,14 @@
    - `SELECT` para `authenticated` si `store_id = get_store_id()` y rol ∈
      `{owner, admin, manager, cashier, warehouse, developer}`;
    - `FOR ALL` (escritura) para `authenticated` si `store_id = get_store_id()` y rol ∈
-     `{owner, admin, manager}` (misma matriz que `branches`, `043:595-602`, y
-     `MANAGEMENT_ROLES` de `src/lib/api-utils.ts:10`).
+     `{owner, admin}` (decisión D-02 del dueño, 2026-12-01: los trabajadores solo ven;
+     es **más estricta** que `MANAGEMENT_ROLES` de `src/lib/api-utils.ts:10`).
    - `revoke all` a `anon` (en Supabase las default privileges darían ALL a `anon` en
      toda tabla nueva: el revoke es obligatorio), `grant` DML a `authenticated` y `all`
      a `service_role`.
 7. **RPC `public.publish_store_floor_plan(uuid, integer)`** `SECURITY INVOKER`
    (`search_path` fijo): desmarca el publicado anterior de la sucursal y marca el nuevo
-   en la misma transacción; valida `expected_version` (`P0002`), exige rol de gestión
+   en la misma transacción; valida `expected_version` (`P0002`), exige rol `owner`/`admin`
    (`42501`) y no puede publicar filas de otra tienda (la RLS se aplica igual).
 8. **Post-condiciones fail-closed**:
    - estructura: 13 columnas/tipos/nulabilidad, las 7 constraints del spec validadas,
@@ -81,9 +85,9 @@ node supabase/verify/057/run_local.mjs
 
 Levanta un PostgreSQL 18 efímero con `embedded-postgres` (ya en `node_modules`), crea 4
 bases (`lab_pre`, `lab_main`, `lab_shape`, `lab_down`), aplica el baseline + seed y corre
-**93 checks**: preflight, estructura, defaults/CHECKs, FK compuesta, matriz RLS completa,
+**96 checks**: preflight, estructura, defaults/CHECKs, FK compuesta, matriz RLS completa,
 trigger, único parcial, RPC, idempotencia, drift de estructura y rollback (incluido el
-aborto `2BP01` con vista dependiente). Salida esperada: `TODO OK · 93 checks` y exit 0.
+aborto `2BP01` con vista dependiente). Salida esperada: `TODO OK · 96 checks` y exit 0.
 No usa `SUPABASE_DB_URL`, no se conecta a ningún proyecto y no deja el clúster corriendo.
 
 ## 4. Cómo aplicarla en una base local propia
@@ -117,8 +121,9 @@ migración aborta sin cambios. Re-aplicarla es seguro (idempotente).
 - Antes de aplicar, `node scripts/db-migrate.mjs --target <env> --plan` y revisar que el
   hueco 053–056 sea el esperado.
 - Verificación posterior sugerida (con identidades reales): owner A lee sus planos;
-  owner B ve 0 filas de A; `cashier` recibe 403/`42501` al escribir; `anon` 401/`42501`;
-  segundo `published` en la misma sucursal devuelve `23505`; la RPC deja ≤ 1 oficial.
+  owner B ve 0 filas de A; `manager` y `cashier` reciben 403/`42501` al escribir; `anon`
+  401/`42501`; segundo `published` en la misma sucursal devuelve `23505`; la RPC deja ≤ 1
+  oficial.
 
 ## 6. Rollback
 
@@ -156,25 +161,30 @@ los layouts: en un entorno con datos exige respaldo y autorización.
 
 | Gate | Resultado |
 |---|---|
-| `node supabase/verify/057/run_local.mjs` | **93/93 PASS**, exit 0 (PostgreSQL 18.7.0-beta.19 embebido) |
+| `node supabase/verify/057/run_local.mjs` | **96/96 PASS**, exit 0 (PostgreSQL 18.7.0-beta.19 embebido; 93 del backend + 3 de D-02) |
 | `node scripts/check-migration-numbering.mjs` | OK: 0 duplicados, 0 fuera de orden; 057 con rollback |
-| `npm run lint` | exit 0, 0 errores (1 warning pre-existente en `verify/043_048`) |
+| `npm run lint` | exit 0, 0 errores (solo warning de `.eslintignore` deprecado) |
 | `npx tsc --noEmit` | exit 0 |
-| `npm test` | 51 suites / 415 tests PASS |
+| `npm test` | 58 suites / 561 tests PASS |
 | `npm run build` | exit 0 (con env dummy; `public/` restaurado) |
 
 Casos cubiertos por el lab (los 4 de la tarjeta + los 4 de contrato del spec §4.7):
 miembro de la tienda lee y escribe; usuario de otra tienda no lee (0 filas) ni escribe
 (`42501`) ni actualiza/borra (0 filas); `anon` bloqueado en tabla y RPC; segundo
-`published` en la misma sucursal falla por `23505`; FK compuesta `23503`; `cashier` no
-escribe; `version` +1 y `updated_at` avanza; RPC publica/desmarca con ≤ 1 oficial,
-`P0002` por versión y `42501` para `cashier`/otra tienda/anon. Extras: preflight,
-drift de estructura, idempotencia del up, rollback idempotente/re-aplicable y aborto
-`2BP01` con dependientes.
+`published` en la misma sucursal falla por `23505`; FK compuesta `23503`; `cashier` y
+`manager` no escriben ni publican (D-02); `version` +1 y `updated_at` avanza; RPC
+publica/desmarca con ≤ 1 oficial, `P0002` por versión y `42501` para
+`cashier`/`manager`/otra tienda/anon. Extras: preflight, drift de estructura,
+idempotencia del up, rollback idempotente/re-aplicable y aborto `2BP01` con dependientes.
 
-## 9. Pendiente del dueño (no bloquea esta entrega)
+## 9. Decisiones del dueño (ratificadas 2026-12-01)
 
-- **D-01** (plano por sucursal vs tienda), **D-02** (roles que editan) y **D-03**
-  (draft/publicado) siguen con el default propuesto del spec. Si el dueño ratifica otro
-  valor, cambian el `branch_id`, la matriz RLS y/o el índice parcial de esta migración;
-  se ajusta antes de aplicar en vivo.
+- **D-01** (plano por tienda y sucursal), **D-02** (owner/admin editan; trabajadores solo
+  ven) y **D-03** (borrador + publicado) quedaron ratificadas y ya están aplicadas en la
+  migración. D-02 cambió la policy de escritura y el guard de la RPC de
+  `{owner, admin, manager}` a `{owner, admin}`; el detalle está en ADR-015 de
+  `docs/arquitectura/DECISIONES.md` y en el acta §9 del spec.
+- **D-04** (importar imagen/PDF) y **D-06** (plantillas por rubro) quedaron fuera del MVP.
+- **D-05**: export PNG ya entregado; PDF queda como Fase B (tarjeta `t_f3cb7620`).
+- La matriz no se puede cambiar solo en la DB: `FLOOR_PLAN_WRITE_ROLES` de
+  `src/lib/floorplan/access.ts` debe cambiar en el mismo commit o la API devuelve 403.
