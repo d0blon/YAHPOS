@@ -139,7 +139,12 @@ CREATE TABLE IF NOT EXISTS public.sii_certification_cases (
 -- Mover datos de store_settings a stores.config si la tabla existe
 DO $$
 BEGIN
-    IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'store_settings') THEN
+    -- [infra/t_7eb8ff02] `store_settings` puede existir SIN `store_id`: en el esquema vivo
+    -- la PK/FK es `id -> stores.id` y no hay `store_id`. La guarda original sólo miraba
+    -- que la tabla existiera y el UPDATE abortaba con 42703 al reconstruir desde cero.
+    IF EXISTS (SELECT 1 FROM information_schema.columns
+                WHERE table_schema = 'public' AND table_name = 'store_settings'
+                  AND column_name = 'store_id') THEN
         UPDATE public.stores s
         SET config = s.config || jsonb_build_object(
             'store_logo', ss.store_logo,

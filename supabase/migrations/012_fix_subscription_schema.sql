@@ -53,12 +53,26 @@ USING (
 );
 
 -- 3. Poblado inicial de Tiers (Si no existen)
-INSERT INTO public.subscription_tiers (name, price_clp, max_products, max_users, max_terminals, features)
-VALUES 
-('Básico', 15000, 500, 2, 1, '["POS Básico", "Reportes Mensuales", "Soporte Email"]'),
-('plus', 35000, 5000, 10, 3, '["POS Avanzado", "Gestión de Inventario", "Soporte WhatsApp", "SII Integración"]'),
-('elite', 65000, 999999, 100, 10, '["Multi-tienda", "API Acceso", "Soporte 24/7", "Personalización Branding"]')
-ON CONFLICT (name) DO NOTHING;
+-- [infra/t_7eb8ff02] `max_products`/`max_users` son del modelo viejo. Cuando la tabla ya
+-- existe con la forma viva (000_baseline: `limit_products`/`limit_users`), el INSERT
+-- abortaba con 42703 y tumbaba la migración entera. El seed sólo aplica al modelo viejo.
+DO $seed012$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                    WHERE table_schema = 'public' AND table_name = 'subscription_tiers'
+                      AND column_name = 'max_products') THEN
+        RAISE NOTICE '012: subscription_tiers ya tiene el modelo nuevo (sin max_products/max_users); seed inicial omitido';
+        RETURN;
+    END IF;
+
+    INSERT INTO public.subscription_tiers (name, price_clp, max_products, max_users, max_terminals, features)
+    VALUES 
+    ('Básico', 15000, 500, 2, 1, '["POS Básico", "Reportes Mensuales", "Soporte Email"]'),
+    ('plus', 35000, 5000, 10, 3, '["POS Avanzado", "Gestión de Inventario", "Soporte WhatsApp", "SII Integración"]'),
+    ('elite', 65000, 999999, 100, 10, '["Multi-tienda", "API Acceso", "Soporte 24/7", "Personalización Branding"]')
+    ON CONFLICT (name) DO NOTHING;
+END
+$seed012$;
 
 -- 4. Trigger de Creación Automática de Perfiles (handle_new_user)
 -- Esta función asegura que cada usuario de Auth tenga un registro en profiles

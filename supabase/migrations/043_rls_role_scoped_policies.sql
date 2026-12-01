@@ -803,6 +803,15 @@ end
 $harden$;
 
 -- ---------------------------------------------------------------------------
+-- 15.bis [infra/t_7eb8ff02] 036 crea dos policies deny-all PERMISIVAS en
+-- master_catalog_submissions que §16.2 no contempla (falla con "policies permisivas no
+-- previstas (drift)" y 043 nunca se pudo aplicar). Son no-op semánticos (USING false no
+-- otorga nada) y las policies rls043_ de la tabla cubren el caso: se retiran.
+-- ---------------------------------------------------------------------------
+drop policy if exists deny_anon_master_catalog_submissions on public.master_catalog_submissions;
+drop policy if exists deny_authenticated_master_catalog_submissions on public.master_catalog_submissions;
+
+-- ---------------------------------------------------------------------------
 -- 16. Post-condiciones fail-closed
 -- ---------------------------------------------------------------------------
 do $post$

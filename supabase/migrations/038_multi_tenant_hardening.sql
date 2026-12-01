@@ -38,10 +38,14 @@ drop policy if exists "Allow select for everyone" on public.stores;
 
 -- Reemplazo con scope de tienda. Las policies de aislamiento ya existentes
 -- (store_isolation_policy) se conservan; las nuevas son SELECT explícito.
+-- [infra/t_7eb8ff02] drop previo de cada policy: sin esto la re-aplicación (doble pasada)
+-- aborta con 42710 y, en el primer pase, choca con la que crea 026 en stores.
+drop policy if exists "tenant_select_products" on public.products;
 create policy "tenant_select_products" on public.products
   for select to authenticated
   using (store_id = public.get_store_id());
 
+drop policy if exists "tenant_select_categories" on public.categories;
 create policy "tenant_select_categories" on public.categories
   for select to authenticated
   using (store_id = public.get_store_id());
@@ -51,21 +55,25 @@ create policy "tenant_select_categories" on public.categories
 
 -- Perfiles: solo el propio row, con tienda de la sesión. Los 17 perfiles
 -- customer con store_id NULL conservan lectura de su propio row, nunca de otro.
+drop policy if exists "tenant_select_own_profile" on public.profiles;
 create policy "tenant_select_own_profile" on public.profiles
   for select to authenticated
   using (id = auth.uid() and (store_id = public.get_store_id() or store_id is null));
 
+drop policy if exists "tenant_update_own_profile" on public.profiles;
 create policy "tenant_update_own_profile" on public.profiles
   for update to authenticated
   using (id = auth.uid() and store_id = public.get_store_id())
   with check (id = auth.uid() and store_id = public.get_store_id() and role = 'customer');
 
+drop policy if exists "tenant_own_drafts" on public.pos_drafts;
 create policy "tenant_own_drafts" on public.pos_drafts
   for all to authenticated
   using (user_id = auth.uid() and store_id = public.get_store_id())
   with check (user_id = auth.uid() and store_id = public.get_store_id());
 
 -- stores es el tenant root: sin config pública (contiene supervisorPin y config SII).
+drop policy if exists "tenant_select_own_store" on public.stores;
 create policy "tenant_select_own_store" on public.stores
   for select to authenticated
   using (id = public.get_store_id() or public.is_platform_role());
@@ -213,16 +221,21 @@ drop policy if exists "Authenticated Delete" on storage.objects;
 drop policy if exists "Store admins can manage their own SII XMLs" on storage.objects;
 drop policy if exists "sii_files_isolation" on storage.objects;
 
+-- [infra/t_7eb8ff02] drops previos en storage.objects por la misma razón (42710 en la
+-- re-aplicación y colisión con las policies de 044, que corre después).
+drop policy if exists "tenant_upload_site_assets" on storage.objects;
 create policy "tenant_upload_site_assets" on storage.objects
   for insert to authenticated
   with check (bucket_id = 'site-assets'
               and (storage.foldername(name))[1] = public.get_store_id()::text);
 
+drop policy if exists "tenant_delete_site_assets" on storage.objects;
 create policy "tenant_delete_site_assets" on storage.objects
   for delete to authenticated
   using (bucket_id = 'site-assets'
          and (storage.foldername(name))[1] = public.get_store_id()::text);
 
+drop policy if exists "tenant_manage_sii_xml" on storage.objects;
 create policy "tenant_manage_sii_xml" on storage.objects
   for all to authenticated
   using (bucket_id = 'sii-xml-archive'
@@ -230,6 +243,7 @@ create policy "tenant_manage_sii_xml" on storage.objects
   with check (bucket_id = 'sii-xml-archive'
               and (storage.foldername(name))[1] = public.get_store_id()::text);
 
+drop policy if exists "tenant_manage_sii_files" on storage.objects;
 create policy "tenant_manage_sii_files" on storage.objects
   for all to authenticated
   using (bucket_id = 'sii_files'
@@ -242,14 +256,17 @@ insert into storage.buckets (id, name, public)
 values ('store-logos', 'store-logos', true)
 on conflict (id) do nothing;
 
+drop policy if exists "public_read_store_logos" on storage.objects;
 create policy "public_read_store_logos" on storage.objects
   for select using (bucket_id = 'store-logos');
 
+drop policy if exists "tenant_upload_store_logos" on storage.objects;
 create policy "tenant_upload_store_logos" on storage.objects
   for insert to authenticated
   with check (bucket_id = 'store-logos'
               and (storage.foldername(name))[1] = public.get_store_id()::text);
 
+drop policy if exists "tenant_delete_store_logos" on storage.objects;
 create policy "tenant_delete_store_logos" on storage.objects
   for delete to authenticated
   using (bucket_id = 'store-logos'

@@ -74,6 +74,11 @@ BEGIN
     WHERE n.nspname = 'public'
       AND c.relkind = 'r'
       AND c.relrowsecurity = true
+      -- [infra/t_7eb8ff02] 049 crea esta tabla DESPUÉS de esta migración y la deja a
+      -- propósito con ENABLE **sin** FORCE (el definer verify_store_supervisor_pin
+      -- escribe como dueño; con FORCE y 0 policies quedaría bloqueado). Sin esta
+      -- exclusión la 2ª pasada del repo le pone FORCE y rompe el RPC.
+      AND c.relname <> 'store_supervisor_pin_attempts'
     ORDER BY c.relname
   LOOP
     EXECUTE format('ALTER TABLE public.%I FORCE ROW LEVEL SECURITY', tbl);

@@ -2,10 +2,22 @@
 -- Migración para consolidar sellos nutricionales y eliminar redundancia
 
 -- 1. Migrar datos de sellos_count a nutritional_seals si este último está en 0
-UPDATE public.products 
-SET nutritional_seals = sellos_count 
-WHERE (nutritional_seals IS NULL OR nutritional_seals = 0) 
-AND (sellos_count IS NOT NULL AND sellos_count > 0);
+-- [infra/t_7eb8ff02] `sellos_count` no existe en el esquema vivo (020 la dropea, pero en la
+-- DB viva nunca existió): el UPDATE abortaba con 42703 al reconstruir desde cero.
+DO $seals$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                    WHERE table_schema = 'public' AND table_name = 'products' AND column_name = 'sellos_count') THEN
+        RAISE NOTICE '020: products.sellos_count no existe (esquema vivo); no hay nada que consolidar';
+        RETURN;
+    END IF;
+
+    UPDATE public.products 
+    SET nutritional_seals = sellos_count 
+    WHERE (nutritional_seals IS NULL OR nutritional_seals = 0) 
+    AND (sellos_count IS NOT NULL AND sellos_count > 0);
+END
+$seals$;
 
 -- 2. Eliminar la columna redundante sellos_count
 ALTER TABLE public.products 
