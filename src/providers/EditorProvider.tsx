@@ -189,7 +189,8 @@ function buildDefaultContent(): SiteContent {
       contact: {
         address: 'Avenida Costanera 1234, Castro, Chiloé',
         email: getSupportEmail() ?? '',
-        phone: '+56 9 1234 5678',
+        // Sin teléfono inventado: no hay línea de soporte real (R-10).
+        phone: '',
         hours: 'Lun - Sab: 09:00 - 20:00'
       },
       socials: {
@@ -222,11 +223,13 @@ function buildDefaultContent(): SiteContent {
         { icon: 'Truck', title: 'ENVÍO YAHPOS!', sub: 'Mismo día garantizado', color: 'text-blue-400' },
         { icon: 'CreditCard', title: 'PAGO BLINDADO', sub: 'Seguridad nivel bancario', color: 'text-brand-400' },
         { icon: 'ShieldCheck', title: 'GARANTÍA TOTAL', sub: 'Satisfacción certificada', color: 'text-emerald-400' },
-        { icon: 'Headphones', title: 'SOPORTE 24/7', sub: 'Línea prioritaria miembros', color: 'text-amber-400' },
+        // Sin "SOPORTE 24/7": no existe línea telefónica ni atención 24/7 (R-10).
       ]
     },
     whatsapp: {
-      phone: '56912345678',
+      // Vacío a propósito: no hay número de soporte real. No rellenar con el
+      // teléfono de prueba que arrastraba el contenido demo (R-10).
+      phone: '',
       message: '¡Hola! Vengo desde el E-commerce y necesito ayuda.'
     },
     store: {
