@@ -119,9 +119,11 @@ configurar variables       → env.md
 | [`auditorias/RECONCILIACION_DOCS_2026-12-01.md`](./auditorias/RECONCILIACION_DOCS_2026-12-01.md) | Reconciliación de README, `.env.example`, `docs/env.md` y este índice contra `main` | Informe (2026-12-01) |
 | [`auditorias/DEAD_CODE_2026-12-01.md`](./auditorias/DEAD_CODE_2026-12-01.md) | Código muerto y duplicados: método, hallazgos y limpieza | Informe (2026-12-01) |
 | [`auditorias/HARDCODES_2026-12-01.md`](./auditorias/HARDCODES_2026-12-01.md) | Hardcodes, secretos y parches rápidos (incluye el hallazgo C-01 de `SII_ENCRYPTION_KEY`) | Informe (2026-12-01) |
+| [`auditorias/HARDCODES_PHASE5_2026-12-01.md`](./auditorias/HARDCODES_PHASE5_2026-12-01.md) | Cierre de A-01…A-07: marca de tienda en recibos, planes en fuente única, clientes demo y correos `.cl` | Informe (2026-12-01) |
 | [`auditorias/PROJECT_AUDIT_2026-12-01.md`](./auditorias/PROJECT_AUDIT_2026-12-01.md) | Auditoría integral: estructura, reproducibilidad y deuda | Informe (2026-12-01) |
 | [`auditorias/REPRODUCIBILITY_2026-12-01.md`](./auditorias/REPRODUCIBILITY_2026-12-01.md) | Verificación de un clon limpio: instala, compila, tipa, testea y arranca | Informe (2026-12-01) |
 | [`auditorias/PHASE0_BASELINE_2026-12-01.md`](./auditorias/PHASE0_BASELINE_2026-12-01.md) | Baseline medido antes de la limpieza | Informe (2026-12-01) |
+| [`auditorias/PRESENTABILITY_2026-12-01.md`](./auditorias/PRESENTABILITY_2026-12-01.md) | Presentabilidad final: banner, noindex, claims de landing y coherencia de políticas | Informe (2026-12-01) |
 | [`auditorias/SECURITY_FIXES_2026-12-01.md`](./auditorias/SECURITY_FIXES_2026-12-01.md) | Fase 1 de seguridad: env, developer emails y secretos | Informe (2026-12-01) |
 | [`auditorias/AUDIT_REPORT_2026-07-28.md`](./auditorias/AUDIT_REPORT_2026-07-28.md) | Auditoría estructural del código (245 archivos). El mejor material didáctico del repo | Histórico |
 | [`auditorias/REVISION_DISENO.md`](./auditorias/REVISION_DISENO.md) | Checklist de revisión visual y funcional | Vigente (checklist) |

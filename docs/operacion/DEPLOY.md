@@ -12,8 +12,8 @@ procedimiento: es improvisación.
 | Capa | Plataforma | Evidencia en el repo |
 |---|---|---|
 | App | **Vercel** (Next.js 16, App Router, output serverless) | `vercel.json` (`"framework": "nextjs"`, `buildCommand`), `next.config.ts`, `README.md` §Stack («Infraestructura: Vercel + Supabase») |
-| Base de datos / Auth / Storage | **Supabase** (PostgreSQL + RLS + Realtime) | `supabase/migrations/` (39 migraciones, 001→040), `@supabase/ssr`, `SUPABASE_SERVICE_ROLE_KEY` en `src/lib/supabase.ts` |
-| CD | **GitHub Actions** | `.github/workflows/deploy.yml` (este cambio) |
+| Base de datos / Auth / Storage | **Supabase** (PostgreSQL + RLS + Realtime) | `supabase/migrations/` (52 archivos, 000→052; falta `016`), `@supabase/ssr`, `SUPABASE_SERVICE_ROLE_KEY` en `src/lib/supabase.ts` |
+| CD | **GitHub Actions** | `.github/workflows/deploy.yml` |
 | Tooling de deploy | `vercel` CLI + `supabase` CLI | `scripts/deploy.mjs`, `scripts/db-migrate.mjs` |
 
 No hay Dockerfile ni VPS: el runtime es serverless. Cualquier paso que asuma un proceso
@@ -247,7 +247,7 @@ cualquier chequeo falla. Un deploy sin smoke verde es un deploy no verificado.
    # por cada migración YA aplicada a mano, sin volver a ejecutarla:
    supabase migration repair --status applied <version>
    ```
-   Sin baseline, `supabase db push` intenta reaplicar 001→040 sobre un esquema que ya las tiene.
+   Sin baseline, `supabase db push` intenta reaplicar 000→052 sobre un esquema que ya las tiene.
 8. **Dominios**: dominio raíz en Vercel; wildcard `*.dominio` para tiendas; CNAME por tienda si
    se usa `NEXT_PUBLIC_ROOT_DOMAIN`. Actualizar `NEXT_PUBLIC_ROOT_ORIGIN` por entorno.
 9. **Primer deploy**: `node scripts/deploy.mjs --target staging` y smoke verde.
@@ -324,7 +324,7 @@ existe para SII) y va fuera del rollback.
 | Login/registro bloqueados en producción | Upstash sin configurar → rate limit fail-closed | cargar `UPSTASH_REDIS_REST_URL/TOKEN` |
 | `CRITICAL SECURITY ERROR: SII_ENCRYPTION_KEY must be exactly 32 characters` | key con largo distinto de 32 | corregir el valor (no truncar a mano) |
 | PFX/CAF ilegibles tras un deploy | cambió `SII_ENCRYPTION_KEY`/`SECURITY_SALT` | volver al valor anterior; rotar con script, no a mano |
-| `supabase db push` quiere aplicar 001→040 sobre una DB existente | falta baseline | §6.7 (`migration repair --status applied`) |
+| `supabase db push` quiere aplicar 000→052 sobre una DB existente | falta baseline | §6.7 (`migration repair --status applied`) |
 | Deploy OK pero smoke falla en `entorno desplegado` | se comparó contra `staging` en vez de `preview` | usar `--expect-env preview` para staging |
 | Hueco `016` en la secuencia de migraciones | no existe `016_*.sql` (015 → 017) | confirmado intencional en la auditoría de migraciones; no inventar el archivo |
 
@@ -340,9 +340,13 @@ Ejecutado en este repo, con resultado real:
 | `node scripts/check-env.mjs --target staging` sin variables | FAIL exit 1, lista de bloqueantes correcta |
 | `node scripts/check-env.mjs --target staging --file <fixture>` | PASS exit 0 |
 | `node scripts/deploy.mjs --target staging --dry-run` | plan completo de 5 pasos, exit 0 |
-| `node scripts/db-migrate.mjs --target staging --plan` | detecta 39 migraciones y el hueco 016; aborta pidiendo psql/CLI |
+| `node scripts/db-migrate.mjs --target staging --plan` | detecta las migraciones presentes y el hueco 016; aborta pidiendo psql/CLI |
 | `node scripts/smoke-deploy.mjs http://localhost:3000 --expect-env local` | PASS 4/4 (con `/api/health` extendido) |
 | `GET /api/health` en local | `{"ok":true,"db":"supabase","env":"local","release":"unknown","checks":{"db":"ok"}}` |
+
+> **Re-medición 2026-12-01 (t_9242edd7).** La tabla anterior es el registro de la corrida
+> original y no se reescribe. El árbol actual tiene **52 archivos** de migración (`000`→`052`,
+> sin `016`), por eso la fila de `db-migrate --plan` ya no fija una cifra.
 
 **No verificado todavía, requiere credenciales del owner:**
 

@@ -139,7 +139,7 @@ el 2026-12-01: **0 referencias** a cada una de estas.
 
 | Variable | Estado real |
 |---|---|
-| `NEXT_PUBLIC_ALLOW_INDEX` | No existe. No hay `src/app/robots.ts` ni lógica de `robots` por entorno. |
+| `NEXT_PUBLIC_ALLOW_INDEX` | **No existe como variable.** Desde esta tarea (2026-12-01) `src/app/layout.tsx` fija `robots: { index: false, follow: false }` de forma incondicional mientras el sitio siga en desarrollo; no hay `src/app/robots.ts` ni lectura de entorno. |
 | `AI_ENABLED` | No existe. `src/lib/ai/openai.ts` solo mira `OPENAI_API_KEY`. |
 | `SII_HTTP_TIMEOUT_MS` | No existe. `src/lib/sii/envio.ts` no lee timeouts por entorno. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `OAUTH_REDIRECT_URI`, `SESSION_SECRET` | No existen. El login es Supabase Auth (SSR) + SSO propio (`src/app/api/auth/sso`), sin OAuth directo de Google. |
