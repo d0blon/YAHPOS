@@ -1,22 +1,54 @@
 import * as React from "react"
-
 import { cn } from "@/lib/utils"
+import { inputBase, inputSizes } from "./input"
 
-const Textarea = React.forwardRef<
-  HTMLTextAreaElement,
-  React.ComponentProps<"textarea">
->(({ className, ...props }, ref) => {
-  return (
-    <textarea
-      className={cn(
-        "flex min-h-[60px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-base shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",
-        className
-      )}
-      ref={ref}
-      {...props}
-    />
-  )
-})
+/**
+ * Textarea — multi-line text control.
+ *
+ * Rules
+ * - Same contract as Input: accessible label, `error` for validation,
+ *   `size="touch"` on POS. Inherits Input's focus/invalid treatment so the two
+ *   never diverge.
+ * - No `resize-y` by default in fixed-height layouts; pass `className="resize-y"`.
+ */
+export interface TextareaProps
+  extends Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, "size"> {
+  error?: string
+  size?: keyof typeof inputSizes
+  containerClassName?: string
+}
+
+const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
+  ({ className, error, size = "default", containerClassName, id, ...props }, ref) => {
+    const generatedId = React.useId()
+    const textareaId = id ?? generatedId
+    const errorId = `${textareaId}-error`
+
+    return (
+      <div className={cn("w-full", containerClassName)}>
+        <textarea
+          id={textareaId}
+          ref={ref}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : props["aria-describedby"]}
+          className={cn(
+            inputBase,
+            "min-h-24 py-2",
+            size === "touch" ? "px-4 text-base" : "px-3 text-sm",
+            "resize-y",
+            className
+          )}
+          {...props}
+        />
+        {error && (
+          <p id={errorId} role="alert" className="mt-1.5 text-xs font-medium text-destructive-subtle-foreground">
+            {error}
+          </p>
+        )}
+      </div>
+    )
+  }
+)
 Textarea.displayName = "Textarea"
 
 export { Textarea }

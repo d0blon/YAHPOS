@@ -1,10 +1,21 @@
 'use client'
 
 import React, { useState } from 'react'
-import { X, Check, Delete } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { Check, Delete } from 'lucide-react'
+import { Button, Modal } from '@/components/ui'
 import { Product } from '@/types'
 
+/**
+ * POS weight entry (scale) keypad.
+ *
+ * PILOT MIGRATION: the hand-rolled `fixed inset-0` overlay, the raw <button>
+ * grid and the ad-hoc gray palette are replaced by <Modal> (overlay, focus
+ * trap, Escape, scroll lock) and <Button size="touch-lg"> targets, so the
+ * scale flow matches every other POS dialog and meets the 44/56px touch rules.
+ *
+ * Logic is unchanged: keypad string build, delete, +1.0kg / +100g shortcuts and
+ * the confirm guard (value > 0).
+ */
 interface WeightInputModalProps {
   isOpen: boolean
   onClose: () => void
@@ -15,7 +26,7 @@ interface WeightInputModalProps {
 export function WeightInputModal({ isOpen, onClose, onConfirm, product }: WeightInputModalProps) {
   const [weight, setWeight] = useState('0')
 
-  if (!isOpen || !product) return null
+  if (!product) return null
 
   const handleKeyPress = (num: string) => {
     if (weight === '0' && num !== '.') {
@@ -41,74 +52,91 @@ export function WeightInputModal({ isOpen, onClose, onConfirm, product }: Weight
     }
   }
 
+  const handleClose = () => {
+    setWeight('0')
+    onClose()
+  }
+
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-md p-4">
-      <div className="bg-white w-full max-w-md rounded-[2.5rem] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 border border-gray-100 flex flex-col">
-        
-        {/* Header */}
-        <div className="p-8 pb-4 flex justify-between items-start">
-          <div className="flex-1">
-            <h3 className="text-gray-400 font-bold uppercase tracking-widest text-xs mb-1">Entrada de Pesaje (Balanza)</h3>
-            <h2 className="text-3xl font-black text-gray-900 leading-tight">{product.name}</h2>
-            <p className="text-brand-primary font-bold mt-1">Precio x kg: ${product.price.toLocaleString('es-CL')}</p>
-          </div>
-          <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-full transition-colors">
-            <X className="w-8 h-8 text-gray-400" />
-          </button>
-        </div>
+    <Modal
+      open={isOpen}
+      onClose={handleClose}
+      size="sm"
+      className="max-w-md"
+      bodyClassName="space-y-4 p-6"
+      title="Entrada de Pesaje (Balanza)"
+      description={product.name}
+      footer={
+        <Button type="button" size="touch" fullWidth onClick={handleConfirm} className="gap-2">
+          <Check className="size-5" /> LISTO
+        </Button>
+      }
+    >
+      <p className="font-bold text-brand-primary">
+        Precio x kg: ${product.price.toLocaleString('es-CL')}
+      </p>
 
-        {/* Display */}
-        <div className="mx-8 mb-6 p-6 bg-gray-50 rounded-3xl border-2 border-transparent focus-within:border-brand-primary transition-all flex flex-col items-center justify-center shadow-inner">
-          <div className="flex items-baseline gap-2">
-            <span className="text-6xl font-black text-brand-primary tabular-nums">{weight}</span>
-            <span className="text-2xl font-bold text-gray-400">kg</span>
-          </div>
-          <div className="mt-4 pt-4 border-t border-gray-200 w-full text-center">
-            <p className="text-sm font-bold text-gray-500 uppercase">Subtotal Estimado</p>
-            <p className="text-2xl font-black text-gray-900">
-              ${(parseFloat(weight) * product.price).toLocaleString('es-CL')}
-            </p>
-          </div>
+      {/* Display */}
+      <div className="rounded-panel border-2 border-transparent bg-muted p-5 transition-colors focus-within:border-brand-primary">
+        <div className="flex items-baseline justify-center gap-2">
+          <span className="text-6xl font-black tabular-nums text-brand-primary">{weight}</span>
+          <span className="text-2xl font-bold text-muted-foreground">kg</span>
         </div>
-
-        {/* Keypad */}
-        <div className="p-8 grid grid-cols-3 gap-4">
-          {[1, 2, 3, 4, 5, 6, 7, 8, 9, '.', 0].map(val => (
-            <button 
-              key={val}
-              onClick={() => handleKeyPress(val.toString())}
-              className="h-16 rounded-2xl bg-gray-50 hover:bg-gray-100 active:scale-95 transition-all text-2xl font-bold text-gray-700 active:bg-brand-primary/10"
-            >
-              {val}
-            </button>
-          ))}
-          <button 
-            onClick={handleDelete}
-            className="h-16 rounded-2xl bg-red-50 hover:bg-red-100 active:scale-95 transition-all text-red-500 flex items-center justify-center"
-          >
-            <Delete className="w-8 h-8" />
-          </button>
-          
-          <button 
-            onClick={() => setWeight('1.0')}
-            className="col-span-1 h-14 rounded-xl border border-gray-200 text-sm font-bold hover:bg-gray-50 text-gray-500"
-          >
-            +1.0 kg
-          </button>
-          <button 
-            onClick={() => setWeight((prev) => (parseFloat(prev || '0') + 0.1).toFixed(3))}
-            className="col-span-1 h-14 rounded-xl border border-gray-200 text-sm font-bold hover:bg-gray-50 text-gray-500"
-          >
-            +100g
-          </button>
-          <Button 
-            onClick={handleConfirm}
-            className="col-span-1 h-14 bg-brand-primary hover:bg-brand-700 text-white rounded-xl font-bold transition-all shadow-lg shadow-brand-primary/30 flex items-center justify-center gap-2"
-          >
-            <Check className="w-6 h-6" /> LISTO
-          </Button>
+        <div className="mt-4 w-full border-t border-border pt-3 text-center">
+          <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Subtotal Estimado</p>
+          <p className="text-2xl font-black tabular-nums text-foreground">
+            ${(parseFloat(weight) * product.price).toLocaleString('es-CL')}
+          </p>
         </div>
       </div>
-    </div>
+
+      {/* Keypad */}
+      <div className="grid grid-cols-3 gap-2.5">
+        {[1, 2, 3, 4, 5, 6, 7, 8, 9, '.', 0].map((val) => (
+          <Button
+            key={val}
+            type="button"
+            variant="outline"
+            size="touch-lg"
+            onClick={() => handleKeyPress(val.toString())}
+            className="text-2xl font-bold"
+          >
+            {val}
+          </Button>
+        ))}
+        <Button
+          type="button"
+          variant="ghost"
+          size="touch-lg"
+          onClick={handleDelete}
+          aria-label="Borrar último dígito"
+          className="text-destructive-subtle-foreground hover:bg-destructive-subtle"
+        >
+          <Delete className="size-7" />
+        </Button>
+
+        <Button
+          type="button"
+          variant="ghost"
+          size="touch"
+          onClick={() => setWeight('1.0')}
+          className="text-sm font-bold"
+        >
+          +1.0 kg
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="touch"
+          onClick={() => setWeight((prev) => (parseFloat(prev || '0') + 0.1).toFixed(3))}
+          className="text-sm font-bold"
+        >
+          +100g
+        </Button>
+        <Button type="button" variant="ghost" size="touch" onClick={() => setWeight('0')} className="text-sm font-bold">
+          C
+        </Button>
+      </div>
+    </Modal>
   )
 }

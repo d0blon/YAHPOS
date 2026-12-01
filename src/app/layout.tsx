@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Outfit, Sora, DM_Sans } from "next/font/google";
 import "./globals.css";
-import { Toaster } from "sonner";
+import { AppToaster } from "@/components/ui";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -51,6 +51,7 @@ import AppProviders from "@/providers/AppProviders";
 import { ThemeProvider } from "@/providers/ThemeProvider";
 import { SessionSync } from "@/components/auth/SessionSync";
 import { PwaManager } from "@/components/pos/PwaManager";
+import { DevelopmentBanner } from "@/components/layout/DevelopmentBanner";
 import { headers } from "next/headers";
 
 export default async function RootLayout({
@@ -84,9 +85,10 @@ export default async function RootLayout({
             <SessionSync />
             {children}
           </AppProviders>
-          <Toaster position="bottom-right" richColors />
+          <AppToaster />
         </ThemeProvider>
         <PwaManager storeId={storeId} />
+        <DevelopmentBanner />
       </body>
     </html>
   );

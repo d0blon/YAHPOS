@@ -1,15 +1,99 @@
+/**
+ * YAHPOS! — Design tokens (single source of truth)
+ * ================================================
+ * Tailwind CSS v4. There is NO tailwind.config.ts any more: every token lives
+ * here in @theme and is consumed by Tailwind as a utility class.
+ *
+ *   --color-*      -> bg-*, text-*, border-*, ring-*, fill-*, stroke-*
+ *   --font-*       -> font-*
+ *   --text-*       -> text-* (with --line-height / --letter-spacing sub-keys)
+ *   --radius-*     -> rounded-*
+ *   --shadow-*     -> shadow-*
+ *   --spacing-*    -> p-*, m-*, gap-*, h-*, w-*, min-h-*
+ *   --container-*  -> max-w-*
+ *   --breakpoint-* -> responsive prefixes
+ *   --ease-*       -> ease-*
+ *   --duration-*   -> duration-*
+ *
+ * Contract for the semantic (intent) colours — see src/components/ui/README.md:
+ *   --{intent}                 solid fill  + --{intent}-foreground text on it  (AA >= 4.5)
+ *   --{intent}-subtle          tinted fill + --{intent}-subtle-foreground text (AA >= 4.5)
+ * Never put a solid --{intent} behind body text, and never use the subtle
+ * foreground on the page background. `node scripts/check-contrast.mjs`
+ * verifies every declared pair and fails the build on an AA regression.
+ */
 @import "tailwindcss";
+/* Legacy JS plugin, required by the shadcn/radix `animate-in` utilities.
+   It used to be loaded by the (never-wired) tailwind.config.ts, which made the
+   60+ `animate-in` classes in the app compile to nothing. */
+@plugin "tailwindcss-animate";
 @variant dark (&:where(.dark, .dark *));
 
 @theme {
+  /* ------------------------------------------------------------------ */
+  /* Motion                                                             */
+  /* ------------------------------------------------------------------ */
   --animate-slide-up: slide-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   --animate-slide-down: slide-down 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   --animate-fade-in: fade-in 0.5s ease-out forwards;
   --animate-scale-in: scale-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   --animate-pulse-glow: pulse-glow 3s infinite;
   --animate-float: float 4s ease-in-out infinite;
-  
-  /* Mapeo de Colores Base para Tailwind v4 */
+
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  /* NOTE: Tailwind v4 has no --duration-* theme namespace; durations use the
+     built-in numeric scale (duration-150 / 200 / 300) — do not invent tokens. */
+
+  /* ------------------------------------------------------------------ */
+  /* Typography                                                         */
+  /* ------------------------------------------------------------------ */
+  --font-sans: var(--font-dm-sans), "Inter", system-ui, -apple-system, sans-serif;
+  --font-heading: var(--font-sora), "Outfit", system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+
+  --text-display: 3rem;
+  --text-display--line-height: 1.05;
+  --text-display--letter-spacing: -0.03em;
+  --text-title: 1.75rem;
+  --text-title--line-height: 1.2;
+  --text-title--letter-spacing: -0.02em;
+  --text-label: 0.75rem;
+  --text-label--line-height: 1.1;
+  --text-label--letter-spacing: 0.08em;
+
+  /* ------------------------------------------------------------------ */
+  /* Radius                                                             */
+  /* ------------------------------------------------------------------ */
+  --radius-control: 0.625rem; /* inputs, buttons, badges, chips */
+  --radius-surface: 1rem; /* cards, panels, tables */
+  --radius-panel: 1.5rem; /* modals, sheets, hero blocks */
+  --radius-pill: 9999px;
+
+  /* ------------------------------------------------------------------ */
+  /* Elevation                                                          */
+  /* ------------------------------------------------------------------ */
+  --shadow-e1: 0 1px 2px 0 rgb(0 0 0 / 0.06), 0 1px 3px 0 rgb(0 0 0 / 0.1);
+  --shadow-e2: 0 2px 4px -1px rgb(0 0 0 / 0.08), 0 4px 12px -2px rgb(0 0 0 / 0.1);
+  --shadow-e3: 0 8px 24px -6px rgb(0 0 0 / 0.18);
+  --shadow-e4: 0 24px 60px -12px rgb(0 0 0 / 0.32);
+  --shadow-glow: 0 0 20px rgba(0, 51, 153, 0.5);
+  --shadow-glow-yellow: 0 0 20px rgba(255, 0, 255, 0.5);
+
+  /* ------------------------------------------------------------------ */
+  /* Layout / density                                                   */
+  /* ------------------------------------------------------------------ */
+  /* 44px == WCAG 2.5.5 minimum target, required on touch surfaces (POS). */
+  --spacing-touch: 44px;
+  --spacing-touch-lg: 56px;
+  --container-shell: 1440px;
+  --container-pos: 1680px;
+  --breakpoint-xs: 26rem;
+  --breakpoint-3xl: 112.5rem;
+
+  /* ------------------------------------------------------------------ */
+  /* Colours — bound to the CSS variables declared in @layer base        */
+  /* ------------------------------------------------------------------ */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -30,12 +114,30 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
+  /* Semantic intent colours */
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-subtle: var(--success-subtle);
+  --color-success-subtle-foreground: var(--success-subtle-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-warning-subtle-foreground: var(--warning-subtle-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-info-subtle: var(--info-subtle);
+  --color-info-subtle-foreground: var(--info-subtle-foreground);
+  --color-destructive-subtle: var(--destructive-subtle);
+  --color-destructive-subtle-foreground: var(--destructive-subtle-foreground);
+
+  /* Numbered surfaces (bg-surface-*) */
   --color-surface-50: var(--surface-50);
   --color-surface-100: var(--surface-100);
   --color-surface-150: var(--surface-150);
   --color-surface-200: var(--surface-200);
   --color-surface-250: var(--surface-250);
 
+  /* Tenant/brand dynamic colours (injected at runtime by ThemeProvider) */
   --color-brand-primary: var(--brand-primary, #4b0082);
   --color-brand-accent: var(--brand-accent, #ff00ff);
   --color-brand-50: var(--brand-50, #f2e6ff);
@@ -60,8 +162,11 @@
   --color-brand-accent-900: var(--brand-accent-900, #330033);
   --color-brand-logo: var(--brand-logo);
 
-  --shadow-glow: 0 0 20px rgba(0, 51, 153, 0.5);
-  --shadow-glow-yellow: 0 0 20px rgba(255, 0, 255, 0.5);
+  /* Tier accents */
+  --color-tier-austral: #b87333;
+  --color-tier-archipielago: #c0c0c0;
+  --color-tier-patagonia: #ffd700;
+  --color-tier-elite: #e5e4e2;
 
   --bg-hero-gradient: linear-gradient(135deg, #7700cc 0%, #3b0066 50%, #150024 100%);
   --bg-mesh-gradient: radial-gradient(circle at 20% 80%, rgba(119, 0, 204, 0.15) 0%, transparent 50%), radial-gradient(circle at 80% 20%, rgba(184, 115, 51, 0.1) 0%, transparent 50%);
@@ -96,7 +201,11 @@
 
 @layer base {
   :root {
-    /* MODO CLARO - HSL para compatibilidad con tailwind.config.ts */
+    /*
+     * MODO CLARO
+     * Values are complete hsl() colours so bg-primary/50 style opacity
+     * modifiers keep working (Tailwind v4 uses color-mix on the value).
+     */
     --background: hsl(260, 100%, 99%);
     --foreground: hsl(271, 100%, 10%);
     --card: hsl(0, 0%, 100%);
@@ -110,6 +219,7 @@
     --surface-150: hsl(280, 43%, 93%);
     --surface-200: hsl(268, 46%, 89%);
     --surface-250: hsl(268, 32%, 82%);
+
     --primary: hsl(275, 100%, 50%);
     --primary-foreground: hsl(0, 0%, 100%);
     --secondary: hsl(275, 100%, 95%);
@@ -118,26 +228,47 @@
     --muted-foreground: hsl(280, 25%, 40%);
     --accent: hsl(275, 100%, 80%);
     --accent-foreground: hsl(271, 100%, 10%);
-    --destructive: hsl(0, 84%, 60%);
+
+    /* Destructive is a *fill*: white on it = 5.42:1.
+       (It was hsl(0,84%,60%) = 3.78:1, which failed WCAG AA.) */
+    --destructive: hsl(0, 84%, 45%);
     --destructive-foreground: hsl(0, 0%, 100%);
+    --destructive-subtle: hsl(0, 84%, 96%);
+    --destructive-subtle-foreground: hsl(0, 84%, 35%);
+
+    --success: hsl(152, 60%, 30%);
+    --success-foreground: hsl(0, 0%, 100%);
+    --success-subtle: hsl(152, 60%, 95%);
+    --success-subtle-foreground: hsl(152, 60%, 22%);
+
+    /* Amber cannot carry white text at AA; it uses a near-black foreground. */
+    --warning: hsl(38, 92%, 48%);
+    --warning-foreground: hsl(30, 10%, 8%);
+    --warning-subtle: hsl(38, 92%, 92%);
+    --warning-subtle-foreground: hsl(32, 95%, 26%);
+
+    --info: hsl(217, 91%, 45%);
+    --info-foreground: hsl(0, 0%, 100%);
+    --info-subtle: hsl(217, 91%, 95%);
+    --info-subtle-foreground: hsl(217, 91%, 32%);
+
     --border: hsl(268, 46%, 89%);
     --input: hsl(268, 46%, 89%);
     --ring: hsl(275, 100%, 40%);
-    --radius: 1rem;
-    --font-heading: var(--font-sora), 'Outfit', sans-serif;
+    /* --font-heading and the radius scale come from @theme (single source). */
   }
 
   .dark {
-    /* MODO OSCURO - Neutro (sin tinte violeta), compatible con cualquier brand color */
+    /* MODO OSCURO — neutro (sin tinte violeta) para que cualquier brand color funcione */
     --background: hsl(0, 0%, 4%);
     --foreground: hsl(0, 0%, 95%);
 
-    /* Superficies oscuras - progresión limpia de 4% a 22% */
     --surface-50: hsl(0, 0%, 4%);
     --surface-100: hsl(0, 0%, 8%);
     --surface-150: hsl(0, 0%, 12%);
     --surface-200: hsl(0, 0%, 16%);
     --surface-250: hsl(0, 0%, 22%);
+
     --card: hsl(0, 0%, 7%);
     --card-foreground: hsl(0, 0%, 95%);
     --popover: hsl(0, 0%, 7%);
@@ -150,6 +281,28 @@
     --muted-foreground: hsl(0, 0%, 55%);
     --accent: hsl(275, 100%, 25%);
     --accent-foreground: hsl(0, 0%, 100%);
+
+    --destructive: hsl(0, 84%, 45%);
+    --destructive-foreground: hsl(0, 0%, 100%);
+    --destructive-subtle: hsl(0, 60%, 14%);
+    --destructive-subtle-foreground: hsl(0, 84%, 72%);
+
+    /* In dark mode the solid intents are light, so they take a dark foreground. */
+    --success: hsl(152, 62%, 58%);
+    --success-foreground: hsl(152, 60%, 8%);
+    --success-subtle: hsl(152, 50%, 12%);
+    --success-subtle-foreground: hsl(152, 62%, 70%);
+
+    --warning: hsl(38, 92%, 58%);
+    --warning-foreground: hsl(30, 10%, 8%);
+    --warning-subtle: hsl(38, 60%, 14%);
+    --warning-subtle-foreground: hsl(38, 92%, 72%);
+
+    --info: hsl(217, 91%, 60%);
+    --info-foreground: hsl(217, 90%, 8%);
+    --info-subtle: hsl(217, 60%, 15%);
+    --info-subtle-foreground: hsl(217, 91%, 72%);
+
     --border: hsl(0, 0%, 15%);
     --input: hsl(0, 0%, 20%);
     --ring: hsl(275, 100%, 70%);
@@ -157,12 +310,38 @@
 
   * {
     border-color: var(--border);
-    font-family: var(--font-dm-sans), 'Inter', system-ui, -apple-system, sans-serif;
   }
-  
+
+  html {
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    text-rendering: optimizeLegibility;
+  }
+
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-heading);
     letter-spacing: -0.02em;
+  }
+
+  /* Keyboard focus is always visible and uses the tenant ring colour. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 
@@ -170,7 +349,7 @@
   .flat-card {
     background: var(--card);
     border: 1px solid var(--border);
-    border-radius: 1rem;
+    border-radius: var(--radius-surface);
     transition: border-color 0.2s ease, background-color 0.2s ease;
   }
 
@@ -183,12 +362,12 @@
     background-color: rgba(255, 255, 255, 0.4);
     border: 1px solid rgba(255, 255, 255, 0.2);
   }
-  
+
   .dark .backdrop-blur-glass {
     background-color: rgba(10, 5, 20, 0.6);
     border-color: rgba(255, 255, 255, 0.05);
   }
-  
+
   .glass-card {
     background: rgba(255, 255, 255, 0.03);
     backdrop-filter: blur(40px);
@@ -220,12 +399,12 @@
 
   .mesh-bg {
     background-color: #000000;
-    background-image: 
+    background-image:
       radial-gradient(at 0% 0%, hsla(275, 100%, 15%, 0.3) 0px, transparent 50%),
       radial-gradient(at 50% 0%, hsla(220, 100%, 10%, 0.3) 0px, transparent 50%),
       radial-gradient(at 100% 0%, hsla(275, 100%, 15%, 0.3) 0px, transparent 50%);
   }
-  
+
   .floating-header {
     position: fixed;
     top: 0.75rem;
