@@ -140,4 +140,15 @@ export const rateLimit = {
       ? new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(1000, '1 h'), prefix: 'rl:public:' })
       : null
   ),
+  // Consentimiento de cookies: endpoint público sin sesión. 60 eventos / 10 min
+  // por IP alcanza para un banner con reintentos y frena el relleno de la tabla
+  // desde una sola IP. La ruta lo aplica a POST, GET y DELETE.
+  consent: resolveLimiter(
+    60,
+    10 * 60_000,
+    'rl:consent:',
+    redis
+      ? new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(60, '10 m'), prefix: 'rl:consent:' })
+      : null
+  ),
 }

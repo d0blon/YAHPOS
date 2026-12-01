@@ -306,6 +306,32 @@ export const ENV_SPEC: readonly EnvVarSpec[] = [
     example: 'secreto-aleatorio-largo',
     validate: minLength(16),
   },
+  {
+    name: 'CONSENT_HASH_SECRET',
+    scope: 'server',
+    secret: true,
+    requirement: optional,
+    recommended: recommendedInProduction,
+    recommendedNote:
+      'recomendada en production; sin ella POST /api/consent responde 503 (fail-closed: no se persiste IP/UA sin pimienta)',
+    description:
+      'Pimienta HMAC-SHA256 (>=32 chars) para hashear IP y user-agent en cookie_consents. Nunca se guardan en claro.',
+    example: 'pimienta-aleatoria-de-32-o-mas-caracteres',
+    validate: minLength(32),
+  },
+  {
+    name: 'CRON_SECRET',
+    scope: 'server',
+    secret: true,
+    requirement: optional,
+    recommended: recommendedInProduction,
+    recommendedNote:
+      'recomendada en production; sin ella /api/consent/purge responde 503 (la purga por retención no corre)',
+    description:
+      'Bearer token del endpoint de purga por retención (/api/consent/purge). Vercel Cron lo envía como Authorization: Bearer.',
+    example: 'token-aleatorio-largo',
+    validate: minLength(16),
+  },
 
   // --- Rate limiting --------------------------------------------------------
   {
