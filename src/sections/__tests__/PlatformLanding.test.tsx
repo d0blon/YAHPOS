@@ -14,6 +14,7 @@ jest.mock('@/lib/gsap', () => {
       timeline: jest.fn(() => timeline),
       to: jest.fn(),
       from: jest.fn(),
+      fromTo: jest.fn(),
     },
   }
 })
