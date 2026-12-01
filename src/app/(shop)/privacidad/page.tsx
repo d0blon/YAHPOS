@@ -19,7 +19,7 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { LegalTable } from '@/components/legal/LegalTable'
-import { openConsentPreferences } from '@/components/consent/consent-store'
+import { CookiePreferencesLink } from '@/components/consent/CookiePreferencesLink'
 
 export const metadata: Metadata = {
   title: 'Política de Privacidad | YAHPOS!',
@@ -440,13 +440,10 @@ export default function PrivacidadPage() {
               . No lo repetimos acá para que exista una sola fuente de verdad que se actualice en un
               solo lugar.
             </p>
-            <button
-              type="button"
-              onClick={() => openConsentPreferences()}
+            <CookiePreferencesLink
+              label="Preferencias de cookies"
               className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface-150 px-4 py-2 text-xs font-black uppercase tracking-widest text-foreground transition-colors hover:bg-surface-200"
-            >
-              <Cookie className="w-4 h-4" aria-hidden="true" /> Preferencias de cookies
-            </button>
+            />
           </Section>
 
           <Section icon={Share2} title="5. Con quién compartimos los datos">
