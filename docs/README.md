@@ -103,6 +103,7 @@ saber qué se rompió antes  → auditorias/AUDIT_REPORT_2026-07-28.md
 | `TAREAS_COLABORADOR.md` | Tablero de tareas que el dueño asigna (búsqueda visual/lógica) |
 | `REGISTRO_BUGS.md` | **Fuente única de verdad.** Hallazgos `HAL-###`, bugs abiertos, diferidos y cerrados |
 | `INSTRUCCIONES_PARA_OPENCODE.md` | Encargo original de la limpieza de catálogo |
+| `INFORME_PARIDAD_DB_VS_REPO.md` | **Vigente.** Paridad DB viva vs repo de las migraciones `041–051`, riesgos R-01…R-16 y plan de aplicación pendiente de autorización |
 
 ## `archivo/` — no leer salvo que busques historia
 
