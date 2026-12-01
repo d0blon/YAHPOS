@@ -65,7 +65,7 @@ las tres variables inexistentes). No se reescribió —es un informe fechado—,
 | Archivo | Antes | Ahora | Delta |
 |---|---|---|---|
 | `README.md` | 203 líneas. Tabla de documentación rota, 2 links a archivos no versionados, logo dark inexistente, sin requisitos/scripts/gates/estructura, «n8n» como stack real | 302 líneas. Requisitos (Node 24), inicio rápido, contrato de variables por entorno, **tabla de los 24 scripts**, gates de CI, estructura del repo, documentación sin links muertos, deploy por scripts | `+240 / −141` |
-| `.env.example` | 168 líneas. Sin `CONSENT_HASH_SECRET`, `CRON_SECRET` ni `TRUSTED_PROXY_HOPS`; URL de Supabase que el gate aceptaba como real; `SII_ENCRYPTION_KEY` hex que pasaba producción; contrato SII apuntando a un archivo inexistente | 213 líneas. Sección de consentimiento/cron/proxies, variables de scripts de deploy/migración, advertencia de `ROOT_ORIGIN`, nota de `PAYMENT_PROVIDER` inerte, sección de variables fantasma, reglas de placeholder | `+75 / −13` |
+| `.env.example` | 168 líneas. Sin `CONSENT_HASH_SECRET`, `CRON_SECRET` ni `TRUSTED_PROXY_HOPS`; URL de Supabase que el gate aceptaba como real; `SII_ENCRYPTION_KEY` hex que pasaba producción; contrato SII apuntando a un archivo inexistente | 230 líneas. Sección de consentimiento/cron/proxies, variables de scripts de deploy/migración, advertencia de `ROOT_ORIGIN`, nota de `PAYMENT_PROVIDER` inerte, sección de variables fantasma, reglas de placeholder | `+75 / −13` |
 | `docs/env.md` | 233 líneas. Inventario desalineado, contrato SII inexistente, CI con valores viejos | 310 líneas. Inventario de 27 variables del gate + 3 que el gate no conoce + 11 de scripts + 8 de plataforma; §2.3 de variables fantasma; deuda y rotación re-verificadas | `+155 / −78` |
 | `docs/README.md` | 179 líneas. Indexaba ~35 documentos, 5 entradas apuntaban a archivos inexistentes, faltaban 4 carpetas completas | Índice completo de **85 `.md`**, con estado por documento, mapa de rutas corregido y reglas de mantenimiento | reescritura |
 | `docs/auditorias/RECONCILIACION_DOCS_2026-12-01.md` | — | Este informe | nuevo |
@@ -128,6 +128,7 @@ preexistente y quedan documentados acá para que no se confundan con regresiones
 | 3 | `docs(env): actualizar inventario y contrato de variables` | `docs/env.md` |
 | 4 | `docs(arq): informe de reconciliación documental` | este archivo |
 | 5 | `docs: índice completo de documentación (85 .md)` | `docs/README.md` |
+| 6 | `docs(arq): corregir conteo de líneas del informe` | este archivo (ajuste de exactitud) |
 
 El índice va último a propósito: así nunca queda en `main` un índice que enlace a un
 informe que todavía no existe.
