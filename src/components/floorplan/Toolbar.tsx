@@ -13,6 +13,7 @@ import Link from 'next/link'
 import {
   ArrowLeft,
   Download,
+  FileDown,
   Maximize,
   RotateCw,
   Save,
@@ -40,9 +41,12 @@ interface ToolbarProps {
   publishing: boolean
   canEdit: boolean
   hasSelection: boolean
+  /** `true` mientras se genera el PDF: el botón queda ocupado y no se puede repetir. */
+  exportingPdf?: boolean
   onSave: () => void
   onPublish: () => void
   onExport: () => void
+  onExportPdf: () => void
   onRotate: () => void
   onDelete: () => void
   onFit: () => void
@@ -67,9 +71,11 @@ export function Toolbar({
   publishing,
   canEdit,
   hasSelection,
+  exportingPdf = false,
   onSave,
   onPublish,
   onExport,
+  onExportPdf,
   onRotate,
   onDelete,
   onFit,
@@ -146,9 +152,33 @@ export function Toolbar({
           <Trash2 />
           Eliminar
         </Button>
-        <Button variant="glass" size="sm" onClick={onExport} title="Descargar PNG 2×">
+        {/*
+          Exportar es de solo lectura: ni el PNG ni el PDF pasan por `canEdit` a
+          propósito (D-05). El plano ya es visible para quien tiene el editor abierto,
+          así que bloquear la descarga no protege nada y deja al rol de consulta sin el
+          documento que sí puede ver en pantalla. Las acciones que sí mutan el layout
+          (Rotar, Eliminar, Guardar, Publicar) siguen gateadas por `canEdit`.
+        */}
+        <Button
+          variant="glass"
+          size="sm"
+          onClick={onExport}
+          disabled={exportingPdf}
+          title="Descargar PNG 2×"
+        >
           <Download />
           Exportar PNG
+        </Button>
+        <Button
+          variant="glass"
+          size="sm"
+          onClick={onExportPdf}
+          isLoading={exportingPdf}
+          title="Descargar PDF A4 (A3 si el plano es muy grande)"
+          data-testid="plan-export-pdf"
+        >
+          <FileDown />
+          Exportar PDF
         </Button>
 
         {canEdit && planStatus !== 'published' && (

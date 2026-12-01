@@ -15,14 +15,15 @@ import type { Stage as KonvaStage } from 'konva/lib/Stage'
 import { AlertTriangle, ShieldAlert } from 'lucide-react'
 import { toast } from 'sonner'
 
-import { MAX_ZOOM, MIN_ZOOM, useFloorPlanStore } from '@/lib/floorplan/store'
+import { useFloorPlanStore } from '@/lib/floorplan/store'
 import { PlanPersistenceError, type PlanPersistence } from '@/lib/floorplan/persistence'
 import { Button } from '@/components/ui/button'
 
 import { FixtureSidebar } from './FixtureSidebar'
 import { FloorPlanCanvas, type FloorPlanCanvasRef } from './FloorPlanCanvas'
 import { Inspector } from './Inspector'
-import { cmToPx } from './planRender'
+import { downloadBlob, downloadUrl, planExportFileName, withExportStage } from './planExport'
+import { renderFloorPlanPdfFromStage } from './planPdf'
 import { StatusBar } from './StatusBar'
 import { Toolbar } from './Toolbar'
 
@@ -31,23 +32,6 @@ interface EditorShellProps {
   persistence: PlanPersistence
   /** Recarga desde el servidor descartando los cambios locales (409/permiso). */
   onReloadPlan: () => void
-}
-
-function slugify(value: string): string {
-  return (
-    value
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '') || 'sucursal'
-  )
-}
-
-function todayStamp(): string {
-  const now = new Date()
-  const pad = (value: number) => String(value).padStart(2, '0')
-  return `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`
 }
 
 function isEditableTarget(target: EventTarget | null): boolean {
@@ -63,6 +47,7 @@ export function EditorShell({ planId, persistence, onReloadPlan }: EditorShellPr
   const [versionConflict, setVersionConflict] = useState<{ currentVersion?: number } | null>(null)
   const [permissionError, setPermissionError] = useState<string | null>(null)
   const [publishing, setPublishing] = useState(false)
+  const [exportingPdf, setExportingPdf] = useState(false)
   const [publishNotice, setPublishNotice] = useState<{ message: string; details: string[] } | null>(null)
 
   const planName = useFloorPlanStore((state) => state.planName)
@@ -183,57 +168,37 @@ export function EditorShell({ planId, persistence, onReloadPlan }: EditorShellPr
     const stage = stageRef.current
     if (!stage) return
 
-    const store = useFloorPlanStore.getState()
-    const previous = { zoom: store.zoom, pan: { ...store.pan } }
-    const stageWidth = stage.width()
-    const stageHeight = stage.height()
-    const roomWidthPx = store.room.ancho_cm * previous.zoom
-    const roomHeightPx = store.room.alto_cm * previous.zoom
-    const needsFit = roomWidthPx > stageWidth - 32 || roomHeightPx > stageHeight - 32
-
-    // §6.6: la grilla y la selección no van al PNG; se restauran siempre.
-    const gridLayer = stage.findOne('#grid-layer')
-    const selectionLayer = stage.findOne('#selection-layer')
-    const gridVisible = gridLayer?.visible() ?? false
-    const selectionVisible = selectionLayer?.visible() ?? false
-
-    gridLayer?.visible(false)
-    selectionLayer?.visible(false)
-
     try {
-      if (needsFit) {
-        // Si el local no entra en el viewport, el PNG se tomaba recortado: se ajusta
-        // la cámara al local por dos frames y se restaura al terminar.
-        const fitZoom = Math.min(
-          MAX_ZOOM,
-          Math.max(MIN_ZOOM, Math.min((stageWidth - 32) / store.room.ancho_cm, (stageHeight - 32) / store.room.alto_cm)),
-        )
-        store.setZoom(fitZoom)
-        store.setPan({
-          x: (stageWidth - cmToPx(store.room.ancho_cm, fitZoom)) / 2,
-          y: (stageHeight - cmToPx(store.room.alto_cm, fitZoom)) / 2,
-        })
-        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-      }
-
-      const dataUrl = stage.toDataURL({ pixelRatio: 2 })
-      const link = document.createElement('a')
-      link.href = dataUrl
-      link.download = `plano-${slugify(branchName)}-${todayStamp()}.png`
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
+      // §6.6: sin grilla ni selección; `withExportStage` restaura capas y cámara siempre.
+      const dataUrl = await withExportStage(stage, () => stage.toDataURL({ pixelRatio: 2 }))
+      downloadUrl(dataUrl, planExportFileName(branchName, 'png'))
       toast.success('PNG exportado')
-    } finally {
-      if (needsFit) {
-        store.setZoom(previous.zoom)
-        store.setPan(previous.pan)
-      }
-      gridLayer?.visible(gridVisible)
-      selectionLayer?.visible(selectionVisible)
-      stage.batchDraw()
+    } catch {
+      toast.error('No se pudo exportar el PNG. Intenta de nuevo.')
     }
   }, [branchName])
+
+  const handleExportPdf = useCallback(async () => {
+    const stage = stageRef.current
+    if (!stage || exportingPdf) return
+
+    setExportingPdf(true)
+    try {
+      const { room } = useFloorPlanStore.getState()
+      // El PDF es un documento: el local va completo aunque ya entre en el viewport.
+      const blob = await withExportStage(
+        stage,
+        () => renderFloorPlanPdfFromStage({ stage, room, branchName, planName }),
+        { alwaysFit: true },
+      )
+      downloadBlob(blob, planExportFileName(branchName, 'pdf'))
+      toast.success('PDF exportado')
+    } catch {
+      toast.error('No se pudo generar el PDF. Intenta de nuevo.')
+    } finally {
+      setExportingPdf(false)
+    }
+  }, [branchName, planName, exportingPdf])
 
   const handleRotate = useCallback(() => {
     const store = useFloorPlanStore.getState()
@@ -316,9 +281,11 @@ export function EditorShell({ planId, persistence, onReloadPlan }: EditorShellPr
         planStatus={planStatus}
         canEdit={canEdit}
         hasSelection={selectedFixture !== null}
+        exportingPdf={exportingPdf}
         onSave={() => void handleSave()}
         onPublish={() => void handlePublish()}
         onExport={handleExport}
+        onExportPdf={() => void handleExportPdf()}
         onRotate={handleRotate}
         onDelete={handleDelete}
         onFit={() => canvasRef.current?.fitToView()}
