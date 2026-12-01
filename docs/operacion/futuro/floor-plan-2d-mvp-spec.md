@@ -68,6 +68,7 @@ dueño y tiene un default propuesto para que solo tenga que confirmar.
 | 7 | Publicar | Un solo plano publicado por sucursal, cambio atómico |
 | 8 | Exportar PNG | `stage.toDataURL({ pixelRatio: 2 })`, sin grilla ni selección |
 | 9 | Ver sin editar | Roles sin permiso ven el plano en modo lectura |
+| 10 | Exportar PDF (Fase B, D-05) | 1 página A4 horizontal, o A3 horizontal si en A4 queda peor que 1:100; sin grilla ni selección; nombre `plano-{slugSucursal}-{YYYYMMDD}.pdf`; metadatos con sucursal, plano y fecha; **disponible también en solo lectura** (§6.6bis) |
 
 ### 1.2 Fuera de alcance explícito
 
@@ -78,7 +79,7 @@ dueño y tiene un default propuesto para que solo tenga que confirmar.
 - **Undo/redo, multiselección, duplicar, bloquear desde UI**: Fase B del doc base (`floor-plan-2d-review.md:142-148`).
 - **Muros, puertas, columnas y salas no rectangulares**: el MVP modela un rectángulo (`room`) y 6 tipos de fixture.
 - **Importar imagen/PDF de fondo** y **calibración**: Fase B (§9 D-04).
-- **Exportar PDF/SVG**: Fase B (§9 D-05).
+- **Exportar SVG**: Fase B/C. El **PDF** sí entra en el MVP (D-05, §6.6bis).
 - **Plantillas por rubro**: Fase B (§9 D-06).
 - **Vincular fixture a categoría/productos, mapa de calor, ventas por góndola**: Fase C.
 - **Historial de revisiones inmutable**: futuro; en MVP hay contador de versión, no snapshots (§3.10).
@@ -1093,6 +1094,29 @@ scale  = zoom (px/cm), arranca en un valor que haga entrar el local en el conten
 - CSP: `img-src` ya incluye `blob:` y `data:` (`src/proxy.ts:28`), así que preview/export no requieren tocar la zona
   roja.
 
+### 6.6bis Export PDF (Fase B, D-05)
+
+Acta completa y mediciones: `docs/operacion/futuro/decision-export-pdf-plano.md`. Lo normativo:
+
+- **Mismo contenido que el PNG**, distinto medio: fondo + fixtures + cabecera/pie. Grilla, selección y handles
+  **fuera**. El generador es una **función pura** sobre el layout en cm (`renderFloorPlanPdf({ plan, sucursal, fecha })`
+  → `Blob`): no lee el `Stage`, el store ni la cámara, así que no hay que replicar el ajuste temporal de cámara del
+  PNG y la exportación es válida en solo lectura.
+- **Unidades**: el layout sigue en cm. Única conversión **`CM_TO_PT` = 1 cm = 28,3465 pt**, helper exportado y
+  testeable. La escala del impreso es `scalePtPerCm` contra el área útil, con tope de ampliación 2,5 pt/cm (≈1:11); se
+  rotula `1:round(CM_TO_PT / scalePtPerCm)`.
+- **Hoja**: A4 horizontal (841,89 × 595,28 pt) por defecto; **A3 horizontal** (1.190,55 × 841,89 pt) cuando en A4 la
+  escala quedaría bajo **`PDF_MIN_SCALE_PT_PER_CM` = 0,2 pt/cm (≈1:142)**. Márgenes 36 pt, cabecera 40 pt, pie 30 pt.
+  **A3 es el techo**: no se recorta, no se pagina y no se sube a A2 en el MVP.
+- **Librería**: `jsPDF ^4.2.1` (MIT, dependencia ya declarada por el PDF del DTE). Payload medido: 251.586 B gzip /
+  209.953 B brotli; umbral de reversión a `pdf-lib` (206.632 B gzip): 300 kB gzip en el chunk integrado.
+- **Nombre**: `plano-{slugSucursal}-{YYYYMMDD}.pdf`, con el mismo helper que el PNG (`planExportFileName`); `slug` sin
+  acentos y fecha en hora local.
+- **Metadatos**: `title` `{Sucursal} · {Plano}`, `subject` `Plano 2D de {Sucursal} · {fecha}`, `author` `YAHPOS`,
+  `creator` `YAHPOS · editor de planos 2D`, `keywords` `plano,{sucursal},{plano},{YYYYMMDD}`.
+- **Gating**: el botón **no** depende de `canEdit` (exportar es lectura y el PNG ya se comporta así); se deshabilita
+  sólo mientras genera o si el plano no cargó.
+
 ### 6.7 Estilos
 
 - Tailwind v4: el tema vive en `src/app/globals.css` (`@import "tailwindcss"` y `@theme`, `globals.css:25,32`); **no**
@@ -1180,11 +1204,11 @@ los defaults que este documento proponía; el código de la rama `merge/floorpla
 | D-02 | ¿Quién edita? | **`owner` y `admin` editan; los trabajadores solo ven.** Sin rol intermedio con escritura | IMPLEMENTADO en RLS 057, RPC `publish_store_floor_plan` y `FLOOR_PLAN_WRITE_ROLES` = `['owner','admin']`; `manager`, `cashier` y `warehouse` leen y reciben 403/42501 al escribir o publicar |
 | D-03 | ¿Draft/publicado? | **Sí: borrador + publicado** | IMPLEMENTADO: `status`, índice único parcial, RPC atómica y botón Publicar en el editor |
 | D-04 | ¿Importar imagen/PDF de fondo? | **No en el MVP** | NO IMPLEMENTADO por diseño (Fase B) |
-| D-05 | ¿Qué exportación? | **PNG + PDF recomendado**; JSON es formato interno | PNG IMPLEMENTADO (2×, sin grilla ni selección); **PDF pendiente (Fase B)**; JSON ya existe como contrato interno |
+| D-05 | ¿Qué exportación? | **PNG + PDF recomendado**; JSON es formato interno | PNG IMPLEMENTADO (2×, sin grilla ni selección); **PDF: contrato fijado en §6.6bis y en `decision-export-pdf-plano.md` (ADR-016), en implementación (Fase B)**; JSON ya existe como contrato interno |
 | D-06 | ¿Plantillas por rubro? | **No**; cada dueño recrea su local. A futuro, opcional: duplicar un plano entre sucursales del mismo dueño | NO IMPLEMENTADO por diseño; el catálogo de 6 tipos con tamaños default sí existe |
 
-Consecuencias registradas en ADR-014 (centímetros + AABB, estado ACEPTADA) y ADR-015 (matriz de edición
-`owner`/`admin`) de `docs/arquitectura/DECISIONES.md`. El alcance excluye 3D, planograma frontal, auditoría por
+Consecuencias registradas en ADR-014 (centímetros + AABB, estado ACEPTADA), ADR-015 (matriz de edición
+`owner`/`admin`) y ADR-016 (export PDF) de `docs/arquitectura/DECISIONES.md`. El alcance excluye 3D, planograma frontal, auditoría por
 cámara/IA y colaboración en tiempo real, tal como pidió el dueño.
 
 ---

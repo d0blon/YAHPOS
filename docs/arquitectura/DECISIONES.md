@@ -393,3 +393,31 @@ RPC `publish_store_floor_plan` y `FLOOR_PLAN_WRITE_ROLES` de `src/lib/floorplan/
 `MANAGEMENT_ROLES` para esta feature. Si el dueño quiere devolver la escritura a `manager`, hay que cambiar los tres
 lugares en el mismo commit (la migración 057 todavía no se aplicó en ningún entorno, así que el cambio es gratis).
 
+---
+
+## ADR-016 — El export PDF del plano 2D: jsPDF perezoso, A4→A3 y exportable sin permiso de edición
+
+**Fecha:** 2026-12-01 · **Estado:** ACEPTADA · **Origen:** `t_9a2f034d` (D-05 del acta) → `t_20762d95`
+
+**Contexto.** D-05 pidió "PNG + PDF". El PNG ya existía (2×, sin grilla ni selección, nombre
+`plano-<sucursal>-<fecha>.png`). Para el PDF había tres caminos: imprimir el canvas desde el servidor
+(`puppeteer`/print-to-PDF), generar el archivo en el cliente con una librería, o escribir los operadores PDF a mano. El
+proyecto ya declara `jspdf` (usada por el PDF del DTE) y `pdf-lib` no estaba en el árbol.
+
+**Decisión.** El PDF se genera **en el cliente con jsPDF** (`^4.2.1`, MIT, ya declarada) como **función pura** sobre el
+layout en cm: `renderFloorPlanPdf` no lee el `Stage`, el store ni la cámara. Una sola página: **A4 horizontal**
+(841,89 × 595,28 pt) por defecto y **A3 horizontal** (1.190,55 × 841,89 pt) cuando en A4 la escala quedaría bajo
+0,2 pt/cm (≈1:142); A3 es el techo y nunca se recorta ni se pagina. Base `CM_TO_PT` = 1 cm = 28,3465 pt, escala contra
+el área útil (margen 36 pt, cabecera 40 pt, pie 30 pt) con tope de ampliación 2,5 pt/cm, rotulada `1:N` en el pie.
+Metadatos con sucursal, plano y fecha; nombre `plano-<slug-sucursal>-<YYYYMMDD>.pdf` con el mismo helper que el PNG.
+El botón **no** se gatea por `canEdit`: exportar es lectura, y el PNG tampoco se gatea; D-02 sólo restringe
+mutaciones.
+
+**Consecuencias.** No se agrega dependencia ni se toca el servidor: el PDF es una descarga local, igual que el PNG, así
+que tampoco pasa por Storage ni por la API. Payload medido de la librería: 251.586 B gzip / 209.953 B brotli
+(`pdf-lib` habría sido 206.632 B gzip); si el chunk integrado supera 300 kB gzip o el `next build` lo arrastra a la
+primera carga por un import estático, se cambia a `pdf-lib` sin tocar el contrato de geometría. Queda como deuda
+explícita la trazabilidad de quién exporta (marca de agua usuario/fecha), que sería Fase C. Acta completa y mediciones
+reproducibles en `docs/operacion/futuro/decision-export-pdf-plano.md`; contrato en
+`docs/operacion/futuro/floor-plan-2d-mvp-spec.md` §6.6bis.
+

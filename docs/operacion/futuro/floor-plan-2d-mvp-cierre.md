@@ -18,6 +18,7 @@ PostgreSQL 18 embebido y el editor en un navegador local con la API mockeada.
 | Editor Konva + zustand | `src/components/floorplan/*`, ruta `/admin/planos/[planId]` con `next/dynamic ssr:false` | Entregado (`7f70c8a`); verificado en navegador real |
 | Persistencia por sucursal | `/api/floor-plans` (lista, alta, GET/PATCH/DELETE, publish), adapter, estados 403/409/422/413 | Entregado (`b3425b3`); round-trip byte a byte verificado |
 | Publicar (draft → published) | `publishPlan` en el adapter, `planStatus`/`markPublished`, botón con confirmación y badge | Entregado (`e50df91`) |
+| Export **PDF** (D-05, Fase B) | `planRender` (nombre/fecha) + `Toolbar.tsx`; contrato en §7 y en `decision-export-pdf-plano.md` | Decisión y contrato cerrados (`t_20762d95`, ADR-016); implementación en curso (`t_f3cb7620`) |
 | Migración `057_store_floor_plans` | `supabase/migrations/057_store_floor_plans.sql` + rollback + lab `supabase/verify/057/` | Entregada y probada (`0140cce` + D-02); **no aplicada** |
 | Verificación QA | `docs/operacion/verificacion-floor-plan-mvp.md` | APROBADO CON OBSERVACIONES; B-01 corregido en el cierre |
 
@@ -45,11 +46,11 @@ a9619e3 feat(floorplan): módulo de geometría en cm con snap, rotación, resize
 | D-02 | **`owner` y `admin` editan; los trabajadores solo ven** | **Cambio aplicado en este cierre**: policy de escritura de 057, guard de la RPC `publish_store_floor_plan` y `FLOOR_PLAN_WRITE_ROLES`. `manager` (encargado de turno) pasa a solo lectura; `developer` se mantiene por el bypass de plataforma de `has_store_role` (soporte, no staff). Registrado en ADR-015 |
 | D-03 | **Borrador + publicado** | Sin cambios: `status`, índice único parcial, RPC atómica y botón Publicar ya existían |
 | D-04 | **No** importar imagen/PDF en el MVP | Sin cambios (Fase B) |
-| D-05 | **PNG + PDF recomendado**, JSON interno | PNG ya entregado (2×, sin grilla ni selección). **PDF queda pendiente** (tarjeta `t_f3cb7620`, en triage) |
+| D-05 | **PNG + PDF recomendado**, JSON interno | PNG entregado (2×, sin grilla ni selección). **PDF (Fase B): decisión y contrato cerrados** en `decision-export-pdf-plano.md` (ADR-016: jsPDF MIT por `import()` dinámico, A4L con fallback A3L, exportable sin permiso de edición); la implementación la integra `t_f3cb7620` |
 | D-06 | **Sin plantillas por rubro**; opcional duplicar plano entre sucursales | Sin cambios; el catálogo de 6 tipos con tamaños default sí existe. Duplicar queda como mejora opcional |
 
-ADR-014 (centímetros + AABB sin swap) pasó de **PROPUESTA** a **ACEPTADA**; ADR-015 registra la matriz de edición. Ambos
-en `docs/arquitectura/DECISIONES.md`.
+ADR-014 (centímetros + AABB sin swap) pasó de **PROPUESTA** a **ACEPTADA**; ADR-015 registra la matriz de edición y
+ADR-016 el export PDF de D-05. Los tres en `docs/arquitectura/DECISIONES.md`.
 
 ## 3. Verificación real (no declarativa)
 
@@ -96,7 +97,7 @@ lectura y la API responde 403 al intentar guardar o publicar.
 
 | Pendiente | Origen | Nota |
 |---|---|---|
-| Exportar **PDF** | D-05 del dueño | Tarjeta hija creada al cerrar; PNG ya funciona |
+| Exportar **PDF** | D-05 del dueño | Decidido y especificado en `decision-export-pdf-plano.md` (ADR-016); falta integrar generador + botón + tests + evidencia (`t_f3cb7620`, §7) |
 | Duplicar un plano entre sucursales del mismo dueño (opcional) | D-06 | Sin tarjeta: mejora futura, requiere decidir si duplica borrador o copia inmutable |
 | E2E con API real + Postgres real | O-04 de QA | Requiere Supabase local o un entorno efímero; el lab RLS cubre la DB por separado |
 | Paleta de fixtures distinta de §2.7 | O-03 de QA | La regla de paleta del frontend prohíbe sky/cyan/violet; se mantiene brand/magenta/teal/slate/tan |
@@ -115,3 +116,28 @@ La rama `merge/floorplan-mvp` es lineal, está pusheada y no contiene código de
    `supabase/verify/057/NOTAS_EJECUCION.md` (preflight fail-closed, rollback idempotente).
 
 Nada de esto se ejecutó en este cierre.
+
+## 7. Export PDF (D-05, Fase B)
+
+Acta completa: **`docs/operacion/futuro/decision-export-pdf-plano.md`** (decisión, alternativas medidas, contrato de
+página, gating y handoff). Resumen de lo que queda fijado:
+
+| Punto | Decisión |
+|---|---|
+| Librería | **jsPDF `^4.2.1`** (MIT), ya declarada en `package.json` y usada por el PDF del DTE; se carga con `import()` dinámico para no tocar el `First Load JS` del editor. Payload medido: 821.819 B crudo / **251.586 B gzip** / 209.953 B brotli. `pdf-lib` 1.17.1 (también MIT) pesa 206.632 B gzip y queda como plan B si el chunk integrado supera 300 kB gzip |
+| Página | **A4 horizontal** (841,89 × 595,28 pt) por defecto; **A3 horizontal** (1.190,55 × 841,89 pt) cuando en A4 la escala quedaría bajo **0,2 pt/cm** (≈1:142); A3 es el techo y nunca se recorta ni se pagina |
+| Escala | **1 cm = 28,3465 pt** (`CM_TO_PT`); la escala impresa se calcula contra el área útil de la hoja (margen 36 pt, cabecera 40 pt, pie 30 pt), con tope de ampliación 2,5 pt/cm (≈1:11), y se rotula `1:N` |
+| Nombre | `plano-<slug-sucursal>-<YYYYMMDD>.pdf`, con el mismo helper que el PNG (fecha local, sin acentos: `Ñuñoa` → `nunoa`) |
+| Metadatos | `title` = `<Sucursal> · <Plano>`, `subject` = `Plano 2D de <Sucursal> · <dd-mm-yyyy>`, `author` = `YAHPOS`, `creator` = `YAHPOS · editor de planos 2D`, `keywords` = `plano,<sucursal>,<plano>,<YYYYMMDD>` |
+| Contenido | Fondo + fixtures + cabecera/pie; **sin grilla, sin selección, sin handles** (regla del PNG, §6.6 del spec) |
+| Gating | **Se permite exportar en solo lectura**: exportar es lectura, el PNG ya funciona sin `canEdit` y el generador es una función pura (no toca `Stage`, store ni cámara) |
+
+Verificación hecha en este ítem (fuera de la rama): se ejecutó el **generador real** de `t_86c9b6b6` en node y el PDF se
+reabrió con `pdf-lib` — 1 página, MediaBox A4 **841,89 × 595,28** para un local de 20 × 15 m (3.854 B, escala 1:94,
+metadatos y nombre `plano-sucursal-providencia-20261201.pdf`), y MediaBox A3 **1.190,55 × 841,89** para 40 × 30 m
+(`plano-sucursal-nunoa-20261201.pdf`). Peso de la librería: **251.586 B gzip** / 209.953 B brotli (`pdf-lib` habría
+sido 206.632 B gzip). Escalas del criterio: 1:38 / 1:63 / 1:94 / 1:122 para 8×6, 12×10, 20×15 y 40×30 m.
+
+**Pendiente de las tarjetas hijas** (no se declara hecho aquí): el botón en `Toolbar` (`t_67978ae2`), la suite unitaria
+del generador (`t_4d4341f5`) y la descarga verificada en navegador real con capturas (`t_17b11ce4`, cuya primera
+corrida dio 8/12 porque el botón todavía no existía). Esas evidencias se consolidan al cerrar `t_f3cb7620`.
