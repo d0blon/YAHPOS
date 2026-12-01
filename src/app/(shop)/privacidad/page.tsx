@@ -344,7 +344,7 @@ export default async function PrivacidadPage() {
         </>
       ) : (
         <>
-          <Strong>YAHPOS!</Strong> — Rodrigo Alejandro Núñez Chaura, RUT 21.012.281-8
+          <Strong>YAHPOS!</Strong> — Rodrigo Alejandro Nuñez Chaura, RUT 21.012.281-8
         </>
       ),
     },
@@ -404,7 +404,7 @@ export default async function PrivacidadPage() {
               <>
                 <p className="leading-relaxed text-gray-600 dark:text-gray-400">
                   El responsable del tratamiento de sus datos personales es <Strong>YAHPOS!</Strong>{' '}
-                  (Rodrigo Alejandro Núñez Chaura, RUT 21.012.281-8), que opera la plataforma.
+                  (Rodrigo Alejandro Nuñez Chaura, RUT 21.012.281-8), que opera la plataforma.
                 </p>
                 <p className="leading-relaxed text-gray-600 dark:text-gray-400">
                   Las tiendas que usan YAHPOS! son responsables de los datos de sus propios clientes.
