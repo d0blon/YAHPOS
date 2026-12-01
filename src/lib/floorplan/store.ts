@@ -127,6 +127,28 @@ const DEFAULTS: DocumentMeta = {
 }
 
 /**
+ * Serializa un fixture en el orden de claves del contrato (§2.2).
+ *
+ * `JSON.stringify` depende del orden de inserción: sin esto un fixture creado en el
+ * editor viaja con `ancho_cm`/`alto_cm` antes que `x_cm`/`y_cm` y el round-trip
+ * guardar→recargar no devuelve el mismo JSON byte a byte (§13). El orden de acá
+ * tiene que coincidir con el de `fixtureSchema` en `types.ts`.
+ */
+export function toLayoutFixture(fixture: Fixture): Fixture {
+  return {
+    id: fixture.id,
+    tipo: fixture.tipo,
+    x_cm: roundCm(fixture.x_cm),
+    y_cm: roundCm(fixture.y_cm),
+    ancho_cm: roundCm(fixture.ancho_cm),
+    alto_cm: roundCm(fixture.alto_cm),
+    rotacion_deg: fixture.rotacion_deg,
+    z_index: fixture.z_index,
+    metadata: { ...fixture.metadata },
+  }
+}
+
+/**
  * Primer hueco libre de la grilla, en orden de filas desde el origen.
  * Evita que soltar un fixture encima de otro lo deje "pegado" en un estado imposible.
  */
@@ -362,7 +384,11 @@ export const useFloorPlanStore = create<EditorState>((set, get) => ({
 
   toLayout: () => {
     const { room, fixtures } = get()
-    return { version: 1, room: { ...room }, fixtures: fixtures.map((fixture) => ({ ...fixture })) }
+    return {
+      version: 1,
+      room: { ancho_cm: room.ancho_cm, alto_cm: room.alto_cm },
+      fixtures: fixtures.map(toLayoutFixture),
+    }
   },
 }))
 
@@ -370,11 +396,7 @@ export const useFloorPlanStore = create<EditorState>((set, get) => ({
 export function selectLayout(state: EditorState): Layout {
   return {
     version: 1,
-    room: { ...state.room },
-    fixtures: state.fixtures.map((fixture) => ({
-      ...fixture,
-      x_cm: roundCm(fixture.x_cm),
-      y_cm: roundCm(fixture.y_cm),
-    })),
+    room: { ancho_cm: state.room.ancho_cm, alto_cm: state.room.alto_cm },
+    fixtures: state.fixtures.map(toLayoutFixture),
   }
 }

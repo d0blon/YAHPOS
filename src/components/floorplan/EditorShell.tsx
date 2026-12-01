@@ -5,13 +5,19 @@
  *
  * Este componente es el único que conoce el adapter de persistencia; el canvas y el
  * inspector solo mutan el store (siempre en cm).
+ *
+ * Estados de guardado (§5.4): dirty → guardando → guardado/error. Un 409 de versión
+ * abre un aviso con "Recargar plano" (nunca se reintenta solo) y un 403 deja el aviso
+ * de permiso visible sin romper la vista de lectura.
  */
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Stage as KonvaStage } from 'konva/lib/Stage'
+import { AlertTriangle, ShieldAlert } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { MAX_ZOOM, MIN_ZOOM, useFloorPlanStore } from '@/lib/floorplan/store'
-import type { PlanPersistence } from '@/lib/floorplan/persistenceStub'
+import { PlanPersistenceError, type PlanPersistence } from '@/lib/floorplan/persistence'
+import { Button } from '@/components/ui/button'
 
 import { FixtureSidebar } from './FixtureSidebar'
 import { FloorPlanCanvas, type FloorPlanCanvasRef } from './FloorPlanCanvas'
@@ -23,6 +29,8 @@ import { Toolbar } from './Toolbar'
 interface EditorShellProps {
   planId: string
   persistence: PlanPersistence
+  /** Recarga desde el servidor descartando los cambios locales (409/permiso). */
+  onReloadPlan: () => void
 }
 
 function slugify(value: string): string {
@@ -49,9 +57,11 @@ function isEditableTarget(target: EventTarget | null): boolean {
   )
 }
 
-export function EditorShell({ planId, persistence }: EditorShellProps) {
+export function EditorShell({ planId, persistence, onReloadPlan }: EditorShellProps) {
   const stageRef = useRef<KonvaStage | null>(null)
   const canvasRef = useRef<FloorPlanCanvasRef | null>(null)
+  const [versionConflict, setVersionConflict] = useState<{ currentVersion?: number } | null>(null)
+  const [permissionError, setPermissionError] = useState<string | null>(null)
 
   const planName = useFloorPlanStore((state) => state.planName)
   const branchName = useFloorPlanStore((state) => state.branchName)
@@ -83,12 +93,37 @@ export function EditorShell({ planId, persistence }: EditorShellProps) {
     const store = useFloorPlanStore.getState()
     if (!store.canEdit || store.saving === 'saving') return
     store.setSaving('saving')
+    setVersionConflict(null)
+    setPermissionError(null)
     try {
       const result = await persistence.savePlan(planId, store.toLayout(), store.planVersion)
       useFloorPlanStore.getState().markSaved(result.version)
       toast.success('Plano guardado')
-    } catch {
-      useFloorPlanStore.getState().setSaving('error')
+    } catch (error) {
+      const state = useFloorPlanStore.getState()
+      state.setSaving('error')
+
+      if (error instanceof PlanPersistenceError) {
+        if (error.code === 'VERSION_CONFLICT') {
+          setVersionConflict({ currentVersion: error.currentVersion })
+          toast.error('Otra sesión guardó cambios en este plano')
+          return
+        }
+        if (error.code === 'FORBIDDEN' || error.code === 'UNAUTHORIZED') {
+          setPermissionError(error.message)
+          toast.error(error.message)
+          return
+        }
+        if (error.code === 'GEOMETRY_INVALID') {
+          const detail = error.details[0]?.message
+          state.setMessage(detail ? `Guardado rechazado: ${detail}` : 'Guardado rechazado: geometría inválida')
+          toast.error('El plano tiene fixtures fuera del local')
+          return
+        }
+        toast.error(error.message)
+        return
+      }
+
       toast.error('No se pudo guardar el plano')
     }
   }, [persistence, planId])
@@ -206,6 +241,18 @@ export function EditorShell({ planId, persistence }: EditorShellProps) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [handleSave])
 
+  // T-12: guardado manual; si hay cambios sin guardar se avisa al cerrar/recargar.
+  useEffect(() => {
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (!useFloorPlanStore.getState().dirty) return
+      event.preventDefault()
+      event.returnValue = ''
+    }
+
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => window.removeEventListener('beforeunload', onBeforeUnload)
+  }, [])
+
   return (
     <div className="flex h-[calc(100dvh-10rem)] min-h-[560px] flex-col overflow-hidden rounded-xl border border-white/10 bg-[#0b0b10] shadow-2xl">
       <Toolbar
@@ -224,6 +271,45 @@ export function EditorShell({ planId, persistence }: EditorShellProps) {
         onZoomIn={() => canvasRef.current?.zoomBy(1.2)}
         onZoomOut={() => canvasRef.current?.zoomBy(1 / 1.2)}
       />
+
+      {versionConflict && (
+        <div
+          role="alert"
+          data-testid="plan-conflict-banner"
+          className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-200"
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <AlertTriangle className="size-3.5 shrink-0" />
+            Otra sesión guardó cambios en este plano
+            {versionConflict.currentVersion ? ` (versión ${versionConflict.currentVersion})` : ''}. Recarga para
+            continuar; tus cambios locales sin guardar se descartan.
+          </span>
+          <span className="flex items-center gap-2">
+            <Button variant="glass" size="sm" onClick={onReloadPlan}>
+              Recargar plano
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setVersionConflict(null)}>
+              Seguir editando
+            </Button>
+          </span>
+        </div>
+      )}
+
+      {permissionError && (
+        <div
+          role="alert"
+          data-testid="plan-permission-banner"
+          className="flex flex-wrap items-center justify-between gap-2 border-b border-red-500/30 bg-red-500/10 px-4 py-2 text-xs text-red-200"
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <ShieldAlert className="size-3.5 shrink-0" />
+            {permissionError} · Puedes seguir viendo el plano, pero no guardar cambios.
+          </span>
+          <Button variant="glass" size="sm" onClick={onReloadPlan}>
+            Recargar
+          </Button>
+        </div>
+      )}
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <FixtureSidebar canEdit={canEdit} />

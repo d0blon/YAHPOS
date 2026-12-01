@@ -75,8 +75,11 @@ export function Toolbar({
           <h1 className="truncate text-sm font-semibold text-white">{planName}</h1>
           <p className="truncate text-[11px] text-zinc-400">{branchName}</p>
         </div>
-        <Badge variant={dirty ? 'warning' : 'success'} className="shrink-0">
-          {dirty ? 'Sin guardar' : SAVING_LABEL[saving]}
+        <Badge
+          variant={saving === 'error' ? 'destructive' : dirty ? 'warning' : 'success'}
+          className="shrink-0"
+        >
+          {saving === 'error' ? 'Error al guardar' : dirty ? 'Sin guardar' : SAVING_LABEL[saving]}
         </Badge>
       </div>
 

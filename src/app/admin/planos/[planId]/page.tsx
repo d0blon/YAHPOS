@@ -20,7 +20,7 @@ export default async function FloorPlanPage({ params }: FloorPlanPageProps) {
 
   return (
     <div className="animate-fade-in">
-      <FloorPlanEditor planId={planId} canEdit />
+      <FloorPlanEditor planId={planId} />
     </div>
   )
 }
