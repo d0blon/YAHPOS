@@ -267,9 +267,6 @@ function LandingHeader() {
         </nav>
 
         <div className="hidden items-center gap-2 sm:flex">
-          <Link href="/login" className={secondaryButton + ' h-11 px-4'}>
-            Ingresar
-          </Link>
           <Link href="/contacto" className={primaryButton + ' h-11 px-4'}>
             Solicitar demo
           </Link>
@@ -295,9 +292,6 @@ function LandingHeader() {
               ))}
             </nav>
             <div className="mt-3 flex flex-col gap-2 border-t border-[var(--lp-border)] pt-3">
-              <Link href="/login" className={secondaryButton + ' h-11 w-full'}>
-                Ingresar
-              </Link>
               <Link href="/contacto" className={primaryButton + ' h-11 w-full'}>
                 Solicitar demo
               </Link>
@@ -666,14 +660,14 @@ function PricingCard({ plan }: { plan: (typeof plans)[number] }) {
       </div>
 
       <Link
-        href="/registro"
+        href="/contacto"
         className={`mt-7 inline-flex h-12 items-center justify-center rounded-xl text-sm font-semibold transition-colors ${
           plan.highlighted
             ? 'bg-[var(--lp-primary)] text-white hover:bg-[var(--lp-primary-hover)]'
             : 'border border-[var(--lp-border-strong)] bg-white/[0.06] text-[var(--lp-text)] hover:bg-white/[0.10]'
         }`}
       >
-        Elegir plan
+        Solicitar demo
       </Link>
     </article>
   )
