@@ -5,6 +5,7 @@ import { Printer, CheckCircle2, DollarSign, Calendar, Clock, User, Tag } from 'l
 import { Button } from '@/components/ui/button'
 import { formatPrice } from '@/lib/utils'
 import { CashMovement } from '@/stores/posStore'
+import { useSaaS } from '@/providers/SaaSProvider'
 
 interface MovementReceiptModalProps {
   isOpen: boolean
@@ -14,6 +15,10 @@ interface MovementReceiptModalProps {
 
 export function MovementReceiptModal({ isOpen, onClose, movement }: MovementReceiptModalProps) {
   const receiptRef = useRef<HTMLDivElement>(null)
+  // Nombre real de la tienda resuelto por request (`stores.name` vía SaaSProvider).
+  // Antes el recibo imprimía "AustralMarket POS", la marca de otro tenant
+  // (hallazgo A-07 de `docs/auditorias/HARDCODES_2026-12-01.md`).
+  const { config } = useSaaS()
 
   if (!isOpen || !movement) return null
 
@@ -89,7 +94,7 @@ export function MovementReceiptModal({ isOpen, onClose, movement }: MovementRece
 
             <div className="relative z-10 space-y-4">
                 <div className="text-center pb-4 border-b border-gray-200 border-dashed">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-brand-primary">AustralMarket POS</p>
+                  <p className="text-[10px] font-black uppercase tracking-widest text-brand-primary">{config.store_name} POS</p>
                   <p className="text-sm font-bold text-gray-800">Comprobante de {movement.type === 'IN' ? 'Ingreso' : 'Egreso'}</p>
                 </div>
 

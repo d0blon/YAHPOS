@@ -33,7 +33,10 @@ const ENV_INICIAL: Readonly<Record<EnvKey, string | undefined>> = {
   NEXT_PUBLIC_ROOT_DOMAIN: process.env.NEXT_PUBLIC_ROOT_DOMAIN,
 }
 
-const LEGACY = /yahpos\.cl|australmarket\.cl/i
+// `.cl` es el dominio canonico de la plataforma (decision del dueno, 2026-12-01:
+// todo `@yahpos.com` pasa a `@yahpos.cl`). Lo que no debe aparecer en el DOM es el
+// dominio obsoleto `.com`.
+const LEGACY = /yahpos\.com|australmarket\.com/i
 const SUPPORT_EMAIL = 'soporte@example.test'
 const ROOT_ORIGIN = 'https://root.example.test'
 const SUBJECT = 'Quiero activar el Plan Archipiélago'
@@ -129,7 +132,7 @@ describe('configuración de contacto en componentes', () => {
     editor.unmount()
   })
 
-  it('sin configuración oculta enlaces y texto con dominio legacy', () => {
+  it('sin configuración oculta enlaces y texto con el dominio obsoleto .com', () => {
     setEnv({})
     const simulado = jest.mocked(useSaaS)
 

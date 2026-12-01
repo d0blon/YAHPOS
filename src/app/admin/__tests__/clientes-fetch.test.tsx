@@ -25,7 +25,9 @@ describe('AdminClientes fetch', () => {
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('Fallo de red')
-    expect(screen.getByText('Juan Pérez')).toBeInTheDocument()
+    // A-06: un fallo de fetch ya NO inventa clientes de ejemplo.
+    expect(screen.queryByText('Juan Pérez')).not.toBeInTheDocument()
+    expect(screen.getByText('No se encontraron clientes')).toBeInTheDocument()
     expect(fetchMock).toHaveBeenCalledTimes(1)
 
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))

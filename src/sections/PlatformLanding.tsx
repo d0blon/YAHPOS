@@ -8,6 +8,7 @@ import { useGSAP } from '@gsap/react'
 import gsap from '@/lib/gsap'
 import PlatformHeader from '@/components/layout/PlatformHeader'
 import { getContactLink } from '@/components/layout/supportContact'
+import { PLATFORM_PLANS, formatPlanPrice } from '@/lib/plans'
 
 const PlatformLanding = () => {
   const contact = getContactLink('Hola! Quiero saber más sobre YAHPOS!')
@@ -163,29 +164,13 @@ const PlatformLanding = () => {
     }
   ]
 
-  const plans = [
-    {
-      name: 'Plan Austral',
-      price: '$19.990',
-      desc: 'Ideal para tiendas físicas que necesitan control.',
-      features: ['POS Ilimitado', 'Inventario Base', 'Reportes Diarios', '1 Usuario'],
-      highlight: false
-    },
-    {
-      name: 'Plan Archipiélago',
-      price: '$34.990',
-      desc: 'Perfecto para crecer con tienda online.',
-      features: ['Todo en Austral', 'Tienda Online Propia', 'Pasarela de Pagos', 'Facturación SII', '3 Usuarios'],
-      highlight: true
-    },
-    {
-      name: 'Plan Patagonia',
-      price: '$59.990',
-      desc: 'Potencia máxima para empresas consolidadas.',
-      features: ['Todo en Archipiélago', 'Multi-sucursal', 'API de Integración', 'Soporte prioritario', 'Usuarios Ilimitados'],
-      highlight: false
-    }
-  ]
+  /*
+   * Los planes y sus precios viven en `src/lib/plans.ts` (fuente única,
+   * hallazgo A-05 de `docs/auditorias/HARDCODES_2026-12-01.md`). No volver a
+   * escribir montos en este archivo: la landing y cualquier otro consumidor
+   * deben leer el mismo catálogo.
+   */
+  const plans = PLATFORM_PLANS
 
   return (
     <div ref={mainRef} className="bg-white overflow-x-hidden selection:bg-brand-primary selection:text-white">
@@ -331,11 +316,11 @@ const PlatformLanding = () => {
                 )}
                 <h4 className="text-2xl font-black mb-4 tracking-tight">{p.name}</h4>
                 <div className="flex items-baseline gap-2 mb-8">
-                  <span className="text-6xl font-black tracking-tighter">{p.price}</span>
+                  <span className="text-6xl font-black tracking-tighter">{formatPlanPrice(p)}</span>
                   <span className="text-white/50 text-sm font-bold uppercase tracking-widest">/ mes</span>
                 </div>
-                <p className="mb-10 text-white/70 font-medium leading-relaxed">{p.desc}</p>
-                
+                <p className="mb-10 text-white/70 font-medium leading-relaxed">{p.description}</p>
+
                 <div className="h-[1px] w-full bg-white/10 mb-10" />
                 
                 <ul className="space-y-6 mb-12">

@@ -23,8 +23,8 @@ export const PLATFORM_LEGAL_NAME = 'Austral Market SpA'
 export const PLATFORM_LEGAL_RUT = '21012281-8'
 
 /** Buzones publicados en las políticas de privacidad y cookies. */
-export const PLATFORM_CONTACT_EMAIL = 'contacto@yahpos.com'
-export const PLATFORM_PRIVACY_EMAIL = 'privacidad@yahpos.com'
+export const PLATFORM_CONTACT_EMAIL = 'contacto@yahpos.cl'
+export const PLATFORM_PRIVACY_EMAIL = 'privacidad@yahpos.cl'
 
 /** Ruta pública de contacto, usada como destino cuando no hay WhatsApp. */
 export const CONTACT_PAGE_PATH = '/contacto'

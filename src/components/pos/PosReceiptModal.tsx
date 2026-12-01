@@ -233,7 +233,7 @@ export function PosReceiptModal({ isOpen, onClose, orderData }: PosReceiptModalP
 
           {(orderData.customerName || orderData.pointsToEarn) && (
             <div className="bg-gray-50 p-2 border border-dashed border-gray-300 rounded mb-4 text-[10px]">
-              <p className="font-bold border-b border-gray-200 mb-1 pb-1">CLUB PUNTOS AUSTRAL</p>
+              <p className="font-bold border-b border-gray-200 mb-1 pb-1">CLUB DE PUNTOS</p>
               {orderData.customerName && <p>TITULAR: {orderData.customerName}</p>}
               {orderData.pointsToEarn && <p>GANASTE: +{orderData.pointsToEarn} pts</p>}
             </div>

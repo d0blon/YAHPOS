@@ -156,10 +156,10 @@ function ReceiptPreview({ settings, store, appearance }: { settings: ReceiptSett
               />
             </div>
           )}
-          <div className="text-[12px] font-bold uppercase tracking-tighter">{store.name || 'AustralMarket'}</div>
-          <div>{store.address || 'Calle Principal 123'}</div>
-          <div>{store.city || 'Castro, Chiloé'}</div>
-          <div>RUT: {store.rut || '76.123.456-7'}</div>
+          <div className="text-[12px] font-bold uppercase tracking-tighter">{store.name || 'YAHPOS!'}</div>
+          <div>{store.address || 'Sin dirección configurada'}</div>
+          <div>{store.city || 'Sin comuna configurada'}</div>
+          <div>RUT: {store.rut || 'Sin RUT configurado'}</div>
         </div>
 
         <div className="border-y border-dashed border-gray-300 py-2 my-2 space-y-1">
@@ -823,7 +823,7 @@ export default function AdminConfiguracion() {
                   <SectionCard title="Información de la Tienda" description="Datos que aparecen en el header, footer y recibos.">
                     <div className="grid md:grid-cols-2 gap-4">
                       <Field label="Nombre de la tienda">
-                        <Input className="rounded-xl h-11" value={store.name} onChange={e => setStore({...store, name: e.target.value})} placeholder="AustralMarket" />
+                        <Input className="rounded-xl h-11" value={store.name} onChange={e => setStore({...store, name: e.target.value})} placeholder="Ej: Mi Almacén" />
                       </Field>
                       <Field label="Slogan">
                         <Input className="rounded-xl h-11" value={store.slogan} onChange={e => setStore({...store, slogan: e.target.value})} placeholder="Tu supermercado online" />
@@ -832,7 +832,7 @@ export default function AdminConfiguracion() {
                         <Input className="rounded-xl h-11" value={store.phone} onChange={e => setStore({...store, phone: e.target.value})} placeholder="+56 9 1234 5678" />
                       </Field>
                       <Field label="Email de contacto">
-                        <Input className="rounded-xl h-11" type="email" value={store.email} onChange={e => setStore({...store, email: e.target.value})} placeholder="contacto@austral.cl" />
+                        <Input className="rounded-xl h-11" type="email" value={store.email} onChange={e => setStore({...store, email: e.target.value})} placeholder="contacto@mitienda.cl" />
                       </Field>
                       <Field label="Región">
                         <select

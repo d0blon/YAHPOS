@@ -9,8 +9,8 @@
 |---|---|
 | Responsable del tratamiento | Austral Market SpA — RUT 21012281-8 |
 | Domicilio legal | `[COMPLETAR ANTES DE PUBLICAR]` |
-| Correo de privacidad | privacidad@yahpos.com |
-| Correo de contacto general | contacto@yahpos.com |
+| Correo de privacidad | privacidad@yahpos.cl |
+| Correo de contacto general | contacto@yahpos.cl |
 | Encargado de la plataforma | YAHPOS! Tech |
 
 > **Estado de este documento:** texto listo para publicación, salvo el domicilio legal marcado
@@ -164,7 +164,7 @@ cual podrá reclamar.
 
 ### Cómo ejercerlos
 
-Escríbanos a **privacidad@yahpos.com** indicando:
+Escríbanos a **privacidad@yahpos.cl** indicando:
 
 1. Nombre completo y RUT.
 2. El derecho que desea ejercer.
@@ -186,7 +186,7 @@ podrá presentar su reclamo ante la **Agencia de Protección de Datos Personales
 
 El sitio no está dirigido a menores de 14 años y no recopilamos conscientemente sus datos. Si
 detectamos que se creó una cuenta con datos de un menor sin autorización de su representante legal,
-la eliminaremos. Si usted detecta ese caso, escríbanos a privacidad@yahpos.com.
+la eliminaremos. Si usted detecta ese caso, escríbanos a privacidad@yahpos.cl.
 
 ---
 
@@ -231,8 +231,8 @@ entre en vigencia.
 
 ## 12. Contacto
 
-**privacidad@yahpos.com** — derechos, consultas y reclamos sobre datos personales.
+**privacidad@yahpos.cl** — derechos, consultas y reclamos sobre datos personales.
 
-**contacto@yahpos.com** — consultas generales y comerciales.
+**contacto@yahpos.cl** — consultas generales y comerciales.
 
 Ver también la [Política de Cookies](/politica-de-cookies) y los [Términos y Condiciones](/terminos).

@@ -16,6 +16,7 @@ import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { formatPrice, cn } from '@/lib/utils'
 import { toast } from 'sonner'
+import { useSaaS } from '@/providers/SaaSProvider'
 
 interface Order {
   id: string
@@ -48,6 +49,9 @@ const STATUS_LABELS: Record<string, string> = {
 }
 
 export default function AdminPedidosPage() {
+  // Nombre real de la tienda para el retiro en local (`stores.name`), no la marca
+  // de otro tenant (hallazgo A-07 de `docs/auditorias/HARDCODES_2026-12-01.md`).
+  const { config } = useSaaS()
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState('all')
@@ -238,7 +242,7 @@ export default function AdminPedidosPage() {
                     <div>
                       <p className="font-black uppercase text-[11px] tracking-wider text-white/80">{order.shipping_type === 'pickup' ? 'Retiro en Tienda' : 'Envío a Domicilio'}</p>
                       <p className="text-xs text-white/40 truncate max-w-[200px] font-medium">
-                        {order.shipping_type === 'pickup' ? 'Local AustralMarket' : `${order.shipping_address_json?.street} ${order.shipping_address_json?.number}`}
+                        {order.shipping_type === 'pickup' ? `Retiro en ${config.store_name}` : `${order.shipping_address_json?.street} ${order.shipping_address_json?.number}`}
                       </p>
                     </div>
                   </div>

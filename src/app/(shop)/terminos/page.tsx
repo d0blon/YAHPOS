@@ -77,7 +77,7 @@ export default function TerminosPage() {
 
           <div className="pt-8 border-t border-gray-100 dark:border-gray-800 flex flex-col md:flex-row justify-between items-center gap-6">
             <div className="flex items-center gap-2 text-sm font-bold text-gray-400">
-              <Mail className="w-4 h-4" /> contacto@yahpos.com
+              <Mail className="w-4 h-4" /> contacto@yahpos.cl
             </div>
             <button className="px-8 py-3 bg-brand-primary text-white font-black uppercase tracking-widest text-xs rounded-xl shadow-lg shadow-brand-primary/20 hover:bg-brand-700 transition-all">
               Descargar PDF

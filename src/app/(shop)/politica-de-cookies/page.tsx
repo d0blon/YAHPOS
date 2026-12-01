@@ -91,16 +91,16 @@ const documentData: { label: string; value: ReactNode }[] = [
   {
     label: 'Correo de privacidad',
     value: (
-      <a className={linkClass} href="mailto:privacidad@yahpos.com">
-        privacidad@yahpos.com
+      <a className={linkClass} href="mailto:privacidad@yahpos.cl">
+        privacidad@yahpos.cl
       </a>
     ),
   },
   {
     label: 'Correo de contacto general',
     value: (
-      <a className={linkClass} href="mailto:contacto@yahpos.com">
-        contacto@yahpos.com
+      <a className={linkClass} href="mailto:contacto@yahpos.cl">
+        contacto@yahpos.cl
       </a>
     ),
   },
@@ -679,9 +679,9 @@ export default function PoliticaDeCookiesPage() {
             <p>
               <a
                 className="text-lg font-black text-brand-primary underline-offset-4 hover:underline"
-                href="mailto:privacidad@yahpos.com"
+                href="mailto:privacidad@yahpos.cl"
               >
-                privacidad@yahpos.com
+                privacidad@yahpos.cl
               </a>
             </p>
             <p className="leading-relaxed text-gray-600 dark:text-gray-400">
@@ -697,8 +697,8 @@ export default function PoliticaDeCookiesPage() {
           <div className="flex flex-col items-center justify-between gap-6 border-t border-gray-100 pt-8 dark:border-gray-800 md:flex-row">
             <div className="flex items-center gap-2 text-sm font-bold text-gray-400">
               <Mail className="h-4 w-4" aria-hidden="true" />
-              <a className="hover:text-brand-primary" href="mailto:privacidad@yahpos.com">
-                privacidad@yahpos.com
+              <a className="hover:text-brand-primary" href="mailto:privacidad@yahpos.cl">
+                privacidad@yahpos.cl
               </a>
             </div>
             <nav

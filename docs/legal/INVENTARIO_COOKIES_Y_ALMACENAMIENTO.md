@@ -209,7 +209,7 @@ cumple el estándar de información exigible. Hallazgos:
 | Campo | Estado | Dónde |
 |---|---|---|
 | Domicilio legal del responsable | **Falta** | Cabecera de ambas políticas |
-| Existencia real del buzón `privacidad@yahpos.com` | **No verificado.** Aparece en la página actual, pero no hay evidencia de que reciba correo | Ambas políticas |
+| Existencia real del buzón `privacidad@yahpos.cl` | **No verificado.** Aparece en la página actual, pero no hay evidencia de que reciba correo | Ambas políticas |
 | Confirmación de que el RUT 21012281-8 corresponde a Austral Market SpA | **Parcialmente verificado.** Proviene del certificado SII del emisor (`docs/arquitectura/DECISIONES.md:125`) y de la razón social en `docs/auditorias/simulation-report.md`, que es un reporte **mock** | Cabecera de ambas políticas |
 | Nombre y contacto del delegado de protección de datos | **No aplica hoy.** La Ley 21.719 lo exigirá desde el 15-10-2027 según el volumen de tratamiento | Agregar antes de esa fecha |
 | Plazo de retención de logs de Vercel | **No verificado.** No está configurado en el código; depende del plan contratado | §7 de la política de privacidad |

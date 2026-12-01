@@ -41,11 +41,11 @@ export default function AdminClientes() {
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Error al cargar clientes'
       setError(message)
-      setCustomers(prev => prev.length === 0 ? [
-        { id: '1', name: 'Juan Pérez', rut: '12.345.678-9', email: 'juan@email.com', loyalty_points: 1250, createdAt: '2026-01-15' },
-        { id: '2', name: 'María González', rut: '15.987.654-3', email: 'maria@email.com', loyalty_points: 450, createdAt: '2026-03-20' },
-        { id: '3', name: 'Carlos Soto', rut: '18.111.222-0', email: 'csoto@email.com', loyalty_points: 0, createdAt: '2026-04-01' },
-      ] : prev)
+      // Nunca inventar clientes: ante un fallo de la API esta página mostraba
+      // tres personas con RUT, correo y puntos de fidelidad que no existen
+      // (hallazgo A-06 de `docs/auditorias/HARDCODES_2026-12-01.md`). El error
+      // visible y el botón "Reintentar" son la única respuesta ante un fallo.
+      setCustomers([])
     } finally {
       setIsLoading(false)
     }
@@ -128,7 +128,7 @@ export default function AdminClientes() {
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <div className="flex-1">
             <p className="text-sm font-bold">No se pudieron cargar los clientes del servidor.</p>
-            <p className="text-xs">{error}. Se muestran datos de ejemplo.</p>
+            <p className="text-xs">{error}. La lista queda vacía hasta que la carga funcione.</p>
           </div>
           <Button variant="outline" size="sm" className="rounded-xl" onClick={refreshCustomers}>
             Reintentar
