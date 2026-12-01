@@ -199,10 +199,6 @@ function FooterPremium({ storeName }: { storeName: string }) {
               <Link href="/privacidad" className="text-[10px] font-black text-gray-500 hover:text-white uppercase tracking-widest transition-colors">Privacidad</Link>
               <CookiePreferencesLink className="text-[10px] font-black text-gray-500 hover:text-white uppercase tracking-widest transition-colors" />
               <Link href="/politica-de-cookies" className="text-[10px] font-black text-gray-500 hover:text-white uppercase tracking-widest transition-colors">Cookies</Link>
-              <div className="flex items-center gap-3 bg-white/5 px-4 py-2 rounded-full border border-white/5">
-                <div className="w-1.5 h-1.5 bg-green-500 rounded-full shadow-[0_0_10px_rgba(34,197,94,0.5)]" />
-                <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Network Active</span>
-              </div>
             </div>
           </div>
         </div>
