@@ -32,6 +32,8 @@ export interface EnvVarSpec {
   requirement: EnvRequirement
   /** Se avisa (no se aborta) si falta en los entornos indicados. */
   recommended?: EnvRequirement
+  /** Nota adicional que se muestra junto al aviso de variable recomendada. */
+  recommendedNote?: string
   description: string
   example: string
   /** Devuelve un mensaje de error, o `null` si el valor es válido. */

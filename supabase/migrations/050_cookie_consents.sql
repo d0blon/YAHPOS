@@ -166,6 +166,8 @@ alter table public.cookie_consents enable row level security;
 alter table public.cookie_consents force row level security;
 
 revoke all on table public.cookie_consents from public, anon, authenticated;
+-- service_role hereda ALL por default en Supabase; la tabla es append-only.
+revoke update on table public.cookie_consents from service_role;
 grant select, insert, delete on table public.cookie_consents to service_role;
 
 -- ---------------------------------------------------------------------------

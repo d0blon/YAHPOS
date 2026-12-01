@@ -5,6 +5,19 @@ export function apiError(message: string, status: number = 400) {
   return NextResponse.json({ error: message }, { status })
 }
 
+function newErrorId(): string {
+  const cryptoRef = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto
+  const raw = cryptoRef?.randomUUID?.() ?? Math.random().toString(36).slice(2)
+  return `err_${raw.replace(/-/g, '').slice(0, 12)}`
+}
+
+/** Error interno opaco (M-06): detalle solo en logs, cliente recibe errorId. */
+export function internalError(scope: string, error: unknown, message = 'Error interno del servidor') {
+  const errorId = newErrorId()
+  console.error(`[${scope}] ${errorId}:`, error)
+  return NextResponse.json({ error: message, errorId }, { status: 500 })
+}
+
 export async function withAuth() {
   const supabase = await createClient()
   const { data: { user }, error } = await supabase.auth.getUser()
