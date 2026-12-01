@@ -138,7 +138,7 @@ registra, no arregla nada y agranda la superficie del cliente.
 | Privacy policy | `https://yahpos.cl/privacidad` |
 | Terms of service | `https://yahpos.cl/terminos` |
 | Authorized domain | `yahpos.cl` |
-| Logo (1:1, 512×512, PNG, 33 KB) | `yahpos_oauth_logo_512.png`, adjunto a la tarea `t_679e13ff` |
+| Logo (1:1, 512×512, PNG, 33 KB) | `docs/operacion/assets/google-oauth-logo-512.png` |
 | Scopes | `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile` |
 
 El logo del repo (`public/logos/*`) es horizontal (~1.52:1), no cumple el 1:1 que pide
