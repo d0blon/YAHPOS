@@ -2,8 +2,12 @@
 
 **Índice maestro.** Todo lo que no sea protocolo vivo está acá.
 
-**Última reorganización:** 2026-10-29. Se movieron 24 documentos que estaban sueltos en la raíz
-del proyecto a las carpetas de abajo. Ningún contenido fue reescrito; solo cambió de lugar.
+**Última reorganización:** 2026-12-01. Se movieron 17 archivos sueltos de la raíz (6 documentos,
+8 diagnósticos históricos y 3 scripts) y se eliminaron 2 archivos lock huérfanos de Word. Ningún
+contenido fue reescrito; solo cambió de lugar. Informe completo:
+[`operacion/REORGANIZACION_2026-12-01.md`](operacion/REORGANIZACION_2026-12-01.md).
+
+**Reorganización anterior:** 2026-10-29 (24 documentos de la raíz a `docs/`).
 
 ---
 
@@ -89,12 +93,27 @@ saber qué se rompió antes  → auditorias/AUDIT_REPORT_2026-07-28.md
 > `scripts/generate-simulation-report.ts` en la raíz. Si lo volvés a generar, no lo muevas acá:
 > deja las dos copias y esta entrada explica la diferencia.
 
+## `certificacion/` — antecedentes y evidencia ante el SII
+
+| Documento | Contenido |
+|---|---|
+| `PROCEDIMIENTO_CERTIFICACION.md` | **Vigente.** Qué hacer el día que el SII habilita el envío: precondiciones, dry-run, envío y veredicto |
+| `INFORME_CERTIFICACION_2026-11-23.md` | Informe de la corrida de certificación del 2026-11-23 |
+| `COBERTURA_TESTS_Y_CASOS_SII.md` | Cobertura de tests y casos del motor DTE |
+| `evidencias/2026-11-23/` | XML y JSON crudos de la corrida (evidencia; no editar) |
+| `documentos-sii/` | Antecedentes societarios presentados al SII (certificado de cesión de inmueble y descripción de actividad). **Contienen datos personales: no versionar sin decisión del dueño.** |
+| `ejemplos/factura_prueba.pdf` | Factura de ejemplo generada por `scripts/generate_test_invoice.js` (salida de prueba, no evidencia) |
+
 ## `operacion/` — cómo se opera y se trabaja
 
 | Documento | Contenido |
 |---|---|
 | `manual_instalacion.md` | Onboarding de un cliente nuevo, 5 pasos |
+| `DEV_LOCALHOST_WINDOWS.md` | **Vigente.** Por qué Node/Windows no resuelve `<tienda>.localhost` y cómo lo cubre `npm run dev` (resolver local sin admin) |
 | `DEPLOY.md` | **Vigente.** Deploy y entornos (staging/producción): orden de operaciones, variables por entorno, smoke y rollback |
+| `GOOGLE_OAUTH_LOGIN.md` | **Vigente (2026-12-01).** Login con Google de punta a punta: Google Cloud Console, redirect URIs en tres capas, variables y rotación, cookie compartida `.yahpos.cl` y troubleshooting con códigos de error reales |
+| `CI.md` | **Vigente.** Integración continua en GitHub Actions: cuándo corre, gates que bloquean merge y dummies de entorno |
+| `REORGANIZACION_2026-12-01.md` | **Histórico.** Limpieza de la raíz del 2026-12-01: archivos movidos, locks eliminados, referencias y verificación |
 | `WALKTHROUGH.md` | Recorrido por las features implementadas (roles, facturación, SaaS) |
 | `task.md` | Lista de tareas de mayo 2026, mayormente completada |
 | `CONTEXT_FOR_CLAUDE.md` | Traspaso puntual sobre el catálogo maestro |
@@ -103,6 +122,25 @@ saber qué se rompió antes  → auditorias/AUDIT_REPORT_2026-07-28.md
 | `TAREAS_COLABORADOR.md` | Tablero de tareas que el dueño asigna (búsqueda visual/lógica) |
 | `REGISTRO_BUGS.md` | **Fuente única de verdad.** Hallazgos `HAL-###`, bugs abiertos, diferidos y cerrados |
 | `INSTRUCCIONES_PARA_OPENCODE.md` | Encargo original de la limpieza de catálogo |
+
+## `legal/` — textos legales publicados en el sitio
+
+| Documento | Qué contiene |
+|---|---|
+| `POLITICA_DE_COOKIES.md` | **Vigente (v1.0, 2026-12-01).** Texto de `/politica-de-cookies`: inventario real de cookies y almacenamiento, base legal, duración, terceros, cómo revocar |
+| `POLITICA_DE_PRIVACIDAD.md` | **Vigente (v1.0, 2026-12-01).** Texto de `/privacidad`: responsable, categorías de datos, finalidades y fundamento, destinatarios, plazos, derechos |
+| `INVENTARIO_COOKIES_Y_ALMACENAMIENTO.md` | **Anexo técnico.** Evidencia `archivo:línea` de cada cookie y clave, evidencia negativa (lo que no existe), discrepancias de la página anterior, campos pendientes y protocolo al agregar una cookie |
+
+> Los dos textos de política son la **fuente de verdad**: la ruta pública se implementa copiando
+> desde acá. Si cambia una cookie, cambian los tres archivos en el mismo commit (protocolo en §9
+> del anexo).
+
+## En la raíz de `docs/`
+
+| Documento | Contenido |
+|---|---|
+| `env.md` | **Vigente.** Inventario y contrato de variables de entorno: qué es cada una, en qué entorno es obligatoria y de dónde se obtiene el valor |
+| `infra-propuesta.md` | **Propuesta para decisión (2026-12-01).** Documento de entrada de infraestructura de bajo costo: backups Supabase/Storage, observabilidad (errores, logs, alertas) y email transaccional. Stack, costos, plan por fases, riesgos y decisiones pendientes |
 
 ## `archivo/` — no leer salvo que busques historia
 
@@ -113,6 +151,7 @@ saber qué se rompió antes  → auditorias/AUDIT_REPORT_2026-07-28.md
 | `PLAN_DE_TRABAJO_OPENCODE.md` | Plan de mayo 2026, superado |
 | `session-ses_2182.md` | Volcado de una sesión de IA (304 KB). Sin procesar |
 | `2026-09-22.md` | Archivo vacío (0 bytes). Se conserva solo para no perder el rastro |
+| `diagnosticos-2026-04-26_2026-05-04/` | Volcados de eslint/lint/build/listados de abril–mayo 2026, movidos desde la raíz el 2026-12-01. Contenido preservado; no es documentación vigente |
 
 ---
 
@@ -141,13 +180,33 @@ no existen.
 | `./AUDIT_REPORT_2026-07-28.md` | `docs/auditorias/AUDIT_REPORT_2026-07-28.md` |
 | `./REVISION_DISENO.md` | `docs/auditorias/REVISION_DISENO.md` |
 | `./simulation-report.md` | `docs/auditorias/simulation-report.md` |
+| `./certificado.pdf` | `docs/certificacion/documentos-sii/certificado.pdf` |
+| `./certificado_cesion.docx` | `docs/certificacion/documentos-sii/certificado_cesion.docx` |
+| `./certificado_cesion.pdf` | `docs/certificacion/documentos-sii/certificado_cesion.pdf` |
+| `./descripcion_actividad_yahpos.docx` | `docs/certificacion/documentos-sii/descripcion_actividad_yahpos.docx` |
+| `./descripcion_actividades_yahpos.pdf` | `docs/certificacion/documentos-sii/descripcion_actividades_yahpos.pdf` |
+| `./factura_prueba.pdf` | `docs/certificacion/ejemplos/factura_prueba.pdf` |
+| `./eslint_output.json`, `./eslint_output.txt` | `docs/archivo/diagnosticos-2026-04-26_2026-05-04/` |
+| `./lint_results*.txt`, `./build_output.txt`, `./file_list.txt`, `./products_debug.json` | `docs/archivo/diagnosticos-2026-04-26_2026-05-04/` |
 | `./manual_instalacion.md` | `docs/operacion/manual_instalacion.md` |
+| `./DEV_LOCALHOST_WINDOWS.md` | `docs/operacion/DEV_LOCALHOST_WINDOWS.md` |
 | `./WALKTHROUGH.md` | `docs/operacion/WALKTHROUGH.md` |
 | `./task.md` | `docs/operacion/task.md` |
 | `./CONTEXT_FOR_CLAUDE.md` | `docs/operacion/CONTEXT_FOR_CLAUDE.md` |
 | `./COLLABORATION_PROTOCOL.md` | `docs/operacion/COLLABORATION_PROTOCOL.md` |
 | `../INSTRUCCIONES_PARA_OPENCODE.md` | `docs/operacion/INSTRUCCIONES_PARA_OPENCODE.md` |
 | `docs/archivo/*` | `docs/archivo/*` (sin cambio) |
+
+---
+
+## Scripts sueltos movidos (2026-12-01)
+
+| Antes | Ahora | Nota |
+|---|---|---|
+| `./test-supabase.mjs` | `scripts/test-supabase.mjs` | Sin imports relativos. El mensaje interno de uso todavía dice `node --env-file=.env.local test-supabase.mjs`; ejecutarlo desde `scripts/` o corregir el mensaje cuando se toque el archivo |
+| `./test_order.mjs` | `scripts/test_order.mjs` | Sin imports relativos |
+| `./supabase_setup.sql` | `scripts/supabase_setup.sql` | Sin referencias en código. One-off de `pos_drafts`; el esquema ya está en migraciones 001/022, no ejecutar como migración vigente |
+| `./convert-icons.js` | **no se movió** | Usa `__dirname` y espera estar en la raíz (`public/icons`); moverlo rompería la ruta |
 
 ---
 
@@ -167,8 +226,11 @@ no existen.
 
 ## Pendiente (no es documentación)
 
-El 2026-11-20 se ejecutó la limpieza del pipeline one-off de catálogo. **Ya no hay pendiente en la
-raíz del workspace.**
+El 2026-11-20 se ejecutó la limpieza del pipeline one-off de catálogo. El 2026-12-01 se archivaron
+los diagnósticos históricos y se movieron los scripts sueltos (ver arriba). **La raíz ya no tiene
+documentos ni scripts sueltos.** Quedan solo los 6 archivos vivos del protocolo, los archivos de
+configuración del proyecto y artefactos ignorados por git que se regeneran solos
+(`tsconfig.tsbuildinfo`, `next-env.d.ts`). `convert-icons.js` sigue en la raíz a propósito.
 
 | Elemento eliminado | Detalle |
 |---|---|

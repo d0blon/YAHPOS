@@ -3,9 +3,108 @@ status: open
 goal: "Auditoría 20 controles + set E2E + voucher POS + hardening multi-tenant: fixes aplicados; residuales y E2E real en handoff"
 branch: "main"
 created: 2026-11-19
-updated: 2026-11-20
+updated: 2026-11-23
 requires-plan: true
 zona-roja: true
+---
+
+## 2026-12-01 — Login con Google: handoff documentado
+
+El login con Google quedó documentado de punta a punta en
+[`docs/operacion/GOOGLE_OAUTH_LOGIN.md`](docs/operacion/GOOGLE_OAUTH_LOGIN.md): Google Cloud
+Console (consent External, publicación, scopes, credencial), redirect URIs en tres capas, las cinco
+variables (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `OAUTH_REDIRECT_URI`, `SESSION_SECRET`,
+`NEXT_PUBLIC_SESSION_COOKIE_DOMAIN`), rotación, cookie de sesión compartida (`Domain=.yahpos.cl`),
+handoff por `session-sync` y troubleshooting con los códigos de error reales.
+
+Estado al 2026-12-01: el repo tiene **dos modos de login** — OAuth directo con Google (preferido,
+`/api/auth/login`) y OAuth hospedado por Supabase (fallback, `/api/auth/sso`). El botón entra
+siempre por `/api/auth/sso`, que deriva al modo configurado. **Pendiente:** configurar la consola
+de Google (`t_679e13ff`) y la prueba E2E real (`t_5e8aaa23`); ambas requieren la cuenta del dueño.
+
+---
+
+## Estado actual (2026-11-23 19:20) — punto de partida vigente
+
+> Las secciones de 2026-11-19/20 que siguen se conservan como **historial**; esta las reemplaza como
+> punto de entrada. Fuente: `git log`, `git status`, `git branch -vv` y `docs/**` del checkout
+> `backend/t_4cf2070e` (`c32d1c2`). Nada de lo que sigue se ejecutó en esta entrada: es lectura.
+
+### 1. Estado por frente
+
+| Frente | Estado | Evidencia |
+|---|---|---|
+| Deploy + CI + contrato de env | **Cerrado y commiteado** (6 commits del 2026-11-23, `2f84e93`→`c32d1c2`) | `docs/operacion/DEPLOY.md`, `CI.md`, `docs/env.md` |
+| Rate limit (`D-008`) | **Parcial**: helper `src/lib/request-ip.ts` + 16 tests commiteados; falta el parche de 1 línea en `src/proxy.ts` (zona roja, requiere autorización) | `c32d1c2`, `REGISTRO_BUGS.md` § D-008 |
+| Motor DTE / certificación | **Certificado contra el SII real** (5 boletas `STATUS 0` + `TRACKID`); bloqueado por `106 Usuario sin permiso de envio` = habilitación del RUT en el portal, no código | `docs/certificacion/INFORME_CERTIFICACION_2026-11-23.md` |
+| Persistencia/API DTE | **En vuelo, sin commit**: `/api/sii/documentos{,/[id],/[id]/reintentar}`, `dte-repository.ts`, `audit.ts`, `migrations/041_dte_documents_lifecycle.sql`, `042_stores_domain_verified.sql` (no aplicadas) | `git status` (`??`) |
+| Multi-tenant | **Auditado, sin cambios de código**: v1.1 en `main` (`87aa8f9`) con **7 P0 vigentes** (`P0-7` descartado en vivo, 2 gaps rebajados) | `docs/operacion/multitenancy-analysis.md` |
+| UI / sistema de componentes | **En vuelo, sin commit**: `field`, `modal`, `select`, `skeleton`, `table`, `toast`, `index` + `README`/`AUDIT`, tokens en `globals.css` | `git status` (`??`, `M`) |
+| Documentación | **Al día en contenido, incompleta en versionado**: 11 entradas de documentación de la jornada viven sólo en el árbol de trabajo | ver §6 |
+
+### 2. Git — topología exacta (no commitear en bloque)
+
+- `main` = `87aa8f9`, **7 commits adelante de `origin/main`**; push pendiente de autorización.
+- El checkout NO está en `main`: está en **`backend/t_4cf2070e`** (`c32d1c2`). A esa rama le faltan
+  `f0af69e` y `87aa8f9`; `main` no tiene `c32d1c2` → divergencia 1↔2.
+- Árbol de trabajo: **35 modificados sin stage + 2 en stage + 54 entradas sin rastrear**, de las
+  tarjetas en curso. **Un commit en bloque mezclaría frentes ajenos**: commitear sólo por tarjeta y
+  por archivo.
+- `BITACORA.md` acumula las entradas del 2026-11-23 sin commitear (esta incluida). No hacer
+  `checkout`/`stash`/`reset` en este árbol: hay trabajo de otros workers sin commitear.
+
+### 3. Bloqueadores reales (ningún agente los resuelve solo)
+
+| Bloqueador | Quién | Qué destraba |
+|---|---|---|
+| `106 Usuario sin permiso de envio` (`D-006`, `BLOQUEADO_EXTERNO`) | Dueño | Habilitar el RUT `21012281-8` para envío/firma en el portal del SII; después seguir `docs/certificacion/PROCEDIMIENTO_CERTIFICACION.md` |
+| CAF de 33/34/41/52/56/61 (hoy el único CAF real es el 39; 33/41/52/56/61 son mock del seed, `RE=76123456-7`) | Dueño | Solicitar los CAF al SII; sin ellos no hay factura ni nota de crédito real |
+| `D-005` (S1): PAT `sbp_…ff0c` en el historial (`04dd848`, `4e68410`) + service keys + PFX | Dueño | Rotar todo; el `e986b65` sólo dejó de trackear el PFX, no lo saca del historial |
+| `P0-1`: `service_role` de producción en el historial público | Dueño | Rotación + mover a un plano por tenant |
+| `D-001`: falta `NEXT_PUBLIC_ROOT_DOMAIN` y `NEXT_PUBLIC_SUPPORT_EMAIL` en `.env.local` | Dueño | Definir valores; sin `ROOT_ORIGIN` el proxy responde 500 fail-closed |
+| Migración `040` sin aplicar (`D-004`) | Dueño | Autorizar ejecución + prueba negativa de signup |
+
+### 4. Decisiones pendientes del dueño
+
+- [ ] **Push de `main`** (7 commits) o mantener local.
+- [ ] **Aprobar la vendorización** propuesta en el spike SII (RCV de `emisso-sii` MIT, libros/AEC de
+      `ruraldte` Apache-2.0) o descartarla.
+- [ ] **Autorizar el parche de 1 línea en `src/proxy.ts`** para cerrar `D-008` (zona roja).
+- [ ] **Aprobar el plan de hardening por fases** (`multitenancy-analysis.md` §5) y el orden de los P0.
+- [ ] **Versionar las 11 entradas de documentación** de la jornada que hoy sólo existen en el árbol (§6).
+- [ ] Ejecutar `040` y, cuando el frente DTE cierre, `041`/`042`.
+
+### 5. Próxima sesión — orden recomendado
+
+1. **Rotación de credenciales** (`D-005` + `P0-1`). Sin esto, cualquier hardening es cosmético.
+2. **`P0-2`/`P0-3`**: `store_id` desde `user_metadata` y RLS sin gate de rol (`customer` opera como
+   admin de su tienda — probado). Cada fix con prueba real **y** negativa.
+3. **Cerrar el frente DTE en vuelo**: commitear por tarjeta (API + repositorio + migraciones) antes de
+   aplicar `041`/`042`.
+4. **Push de `main`** y primer run de CI verde como línea base.
+5. Hardening por fases, empezando por `P0-5` (identidad de tenant dividida Host vs perfil).
+
+### 6. Documentos autoritativos (y su estado de versionado)
+
+| Documento | Para qué | ¿Versionado? |
+|---|---|---|
+| `docs/operacion/multitenancy-analysis.md` (v1.1) | Auditoría multi-tenant: inventario, 7 P0, plan por fases | Sí (`main`, `87aa8f9`) |
+| `docs/certificacion/INFORME_CERTIFICACION_2026-11-23.md` | Veredicto real de la certificación + evidencia | **No** (`??`) |
+| `docs/certificacion/PROCEDIMIENTO_CERTIFICACION.md` | Paso a paso para cuando el SII habilite el RUT | **No** (`??`) |
+| `docs/operacion/sii-spike-reporte.md` (+3 insumos) | Decisión motor propio vs vendorizar | **No** (`??`) |
+| `docs/operacion/multitenancy-sii-dte.md` | Aislamiento por tenant de folios/CAF/certificados | **No** (`??`) |
+| `docs/operacion/{DEPLOY,CI}.md`, `docs/env.md` | Cómo se despliega, qué gates bloquean, contrato de variables | Sí |
+| `docs/operacion/REGISTRO_BUGS.md` | `D-###` y `BUG-###`; `D-006` en `BLOQUEADO_EXTERNO` | Modificado sin commit |
+| `docs/planes/SPRINT_PLAN_2026-11-23.md` | Priorización del sprint por el `arquitecto` | **No** (`??`) |
+
+### 7. Reglas que siguen vigentes (no cambian con este handoff)
+
+- **Sin commit ni push sin autorización explícita del dueño**; el colaborador sólo commitea su reporte
+  en `reportes/<slug>`.
+- `YAHPOS Kanban.md` no se toca. `REGISTRO_BUGS.md`: el texto del colaborador se copia literal.
+- Zonas rojas: `src/proxy.ts`, `src/app/(auth)/login/page.tsx`, `src/providers/SaaSProvider.tsx`.
+- El árbol está en la rama de otra tarjeta: **no** `checkout`, `stash`, `reset` ni commits en bloque.
+
 ---
 
 ## Triaje de lints 20:15Z (2026-11-19) — plan pendiente de autorización
