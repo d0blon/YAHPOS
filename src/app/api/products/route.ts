@@ -328,36 +328,52 @@ export async function GET(req: Request) {
 
     let matchingIds: number[] | null = null
     if (categorySlug) {
-      const { data: allCategories, error: catError } = await adminSupabase
-        .from('products')
-        .select('id, category')
-        .eq('store_id', storeId)
-        .eq('is_active', true)
+      const allCategories: CategoryLookupRow[] = []
+      for (let from = 0; ; from += 1000) {
+        const { data, error: catError } = await adminSupabase
+          .from('products')
+          .select('id, category')
+          .eq('store_id', storeId)
+          .eq('is_active', true)
+          .order('id', { ascending: true })
+          .range(from, from + 999)
 
-      if (catError) {
-        console.error('[API /products] Category Lookup Error:', catError.message)
-        return NextResponse.json({ error: catError.message }, { status: 500 })
+        if (catError) {
+          console.error('[API /products] Category Lookup Error:', catError.message)
+          return NextResponse.json({ error: catError.message }, { status: 500 })
+        }
+
+        const page = (data ?? []) as CategoryLookupRow[]
+        allCategories.push(...page)
+        if (page.length < 1000) break
       }
 
-      const rows = (allCategories ?? []) as CategoryLookupRow[]
-      matchingIds = rows
+      matchingIds = allCategories
         .filter((p: CategoryLookupRow) => generateSlug(p.category ?? '') === categorySlug.toLowerCase())
         .map((p: CategoryLookupRow) => p.id)
     } else if (searchTerm) {
-      const { data: allSearchable, error: searchLookupError } = await adminSupabase
-        .from('products')
-        .select('id, name, sku, barcode')
-        .eq('store_id', storeId)
-        .eq('is_active', true)
+      const allSearchable: SearchLookupRow[] = []
+      for (let from = 0; ; from += 1000) {
+        const { data, error: searchLookupError } = await adminSupabase
+          .from('products')
+          .select('id, name, sku, barcode')
+          .eq('store_id', storeId)
+          .eq('is_active', true)
+          .order('id', { ascending: true })
+          .range(from, from + 999)
 
-      if (searchLookupError) {
-        console.error('[API /products] Search Lookup Error:', searchLookupError.message)
-        return NextResponse.json({ error: searchLookupError.message }, { status: 500 })
+        if (searchLookupError) {
+          console.error('[API /products] Search Lookup Error:', searchLookupError.message)
+          return NextResponse.json({ error: searchLookupError.message }, { status: 500 })
+        }
+
+        const page = (data ?? []) as SearchLookupRow[]
+        allSearchable.push(...page)
+        if (page.length < 1000) break
       }
 
       const normalizedTerm = generateSlug(searchTerm)
-      const rows = (allSearchable ?? []) as SearchLookupRow[]
-      matchingIds = rows
+      matchingIds = allSearchable
         .filter((p: SearchLookupRow) =>
           generateSlug(p.name ?? '').includes(normalizedTerm) ||
           (p.sku && p.sku.toLowerCase().includes(searchTerm.toLowerCase())) ||
