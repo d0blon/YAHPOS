@@ -53,7 +53,7 @@ export default function CategoryHoverNav() {
   }, [])
 
   return (
-    <section className="relative z-40 flex h-8 justify-center">
+    <section className="sticky top-[60px] z-40 mt-[60px] flex h-8 justify-center md:top-[82px] md:mt-[47px]">
       <div
         ref={wrapperRef}
         className="relative"
