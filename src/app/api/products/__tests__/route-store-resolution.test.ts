@@ -178,8 +178,8 @@ describe('GET /api/products — resolución de tienda por RPC', () => {
     expect(from).not.toHaveBeenCalled()
   })
 
-  it('sirve catálogo demo en host demo sin sesión, sin crear cliente admin', async () => {
-    setup()
+  it('cae al catálogo demo si la DB del host demo está vacía', async () => {
+    setup({ productResult: { data: [], error: null } })
 
     const response = await GET(request(DEMO_HOST))
     const body = productList(await jsonBody(response))
@@ -187,7 +187,6 @@ describe('GET /api/products — resolución de tienda por RPC', () => {
     expect(response.status).toBe(200)
     expect(body.length).toBeGreaterThan(0)
     expect(body[0].id).toContain('demo-')
-    expect(mockedCreateAdminClient).not.toHaveBeenCalled()
   })
 
   it('usa la RPC con el host demo cuando hay sesión activa', async () => {

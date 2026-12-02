@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { parseBody, parseQuery } from '@/lib/validations/http'
 import { productsQuerySchema } from '@/lib/validations/api'
-import { createClient, createAdminClient } from '@/lib/supabase'
+import { createAdminClient } from '@/lib/supabase'
 import { withAuth } from '@/lib/api-utils'
 import { generateSlug } from '@/lib/utils'
 import { productSchema } from '@/lib/validations/products'
@@ -282,16 +282,6 @@ function serveDemoCatalog(req?: Request) {
 
 export async function GET(req: Request) {
   const host = (req.headers.get('host') || '').toLowerCase()
-  const supabase = await createClient()
-
-  // Demo store (master.*): catálogo demo SOLO para visitantes públicos sin sesión.
-  // Con sesión activa (admin/developer) siempre se usa la DB real, sin importar el host.
-  if (host.startsWith(DEMO_HOST_PREFIX)) {
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) {
-      return serveDemoCatalog(req)
-    }
-  }
 
   const adminSupabase = createAdminClient()
 
