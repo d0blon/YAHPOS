@@ -18,6 +18,7 @@ import CategoryNav from '@/components/shop/CategoryNav'
 
 interface Product {
   id: string
+  slug: string
   name: string
   description: string
   price: number
@@ -49,6 +50,7 @@ const MOCK_PRODUCTS: Product[] = (() => {
   const originalPrices = [1590, 2390, 1990, 1290, 2990, 1790, 1490, 890, 690, 5990, 2890, 3290, 4290, 1690, 1790, 3590]
   return Array.from({ length: 16 }, (_, i) => ({
     id: i.toString(),
+    slug: `demo-${i}`,
     name: i % 2 === 0 ? despensaNames[i % 16] : carniceriaNames[i % 16],
     description: '',
     price: i % 2 === 0 ? despensaPrices[i % 16] : carniceriaPrices[i % 16],
@@ -620,7 +622,7 @@ function ProductCardSuper({ product, variant }: { product: Product; variant?: 'o
 
   return (
     <Link
-      href={`/producto/${product.sku || product.id}`}
+      href={`/producto/${product.slug || product.sku || product.id}`}
       className="bg-white rounded-xl border border-gray-100 overflow-hidden hover:shadow-lg hover:-translate-y-0.5 transition-all group"
     >
       <div className="relative aspect-square bg-[#f7f5f2]">
@@ -687,6 +689,7 @@ export const metadata = {
 
 interface DbProduct {
   id: string | number
+  slug?: string | null
   name: string
   description?: string | null
   price: number
@@ -718,6 +721,7 @@ function normalizeDbProduct(p: DbProduct): Product {
   
   return {
     id: String(p.id),
+    slug: p.slug || String(p.id),
     name: p.name,
     description: p.description ?? '',
     price: p.price,
@@ -800,7 +804,7 @@ export default async function Home() {
       const supabase = createAdminClient()
       const { data: dbProducts, error } = await supabase
         .from('products')
-        .select('id, name, description, price, category, image, stock, nutritional_seals, unit, sku, barcode, brand, is_active, created_at, updated_at, store_id')
+        .select('id, name, slug, description, price, category, image, stock, nutritional_seals, unit, sku, barcode, brand, is_active, created_at, updated_at, store_id')
         .eq('store_id', storeId)
         .eq('is_active', true)
         .limit(500)
