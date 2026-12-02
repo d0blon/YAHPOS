@@ -181,12 +181,15 @@ export async function proxy(request: NextRequest) {
   const forwardedFor = request.headers.get('x-forwarded-for') || ''
   const ip = (forwardedFor.split(',')[0] || '').trim() || '127.0.0.1'
 
-  const isAuthAttempt =
+  const isAuthPage =
     path.startsWith('/login') ||
     path.startsWith('/register') ||
-    path.startsWith('/iniciar-sesion') ||
+    path.startsWith('/iniciar-sesion')
+
+  const isAuthEndpoint =
     path.startsWith('/api/auth/register') ||
-    path.startsWith('/api/auth/sso')
+    path.startsWith('/api/auth/sso') ||
+    path.startsWith('/api/auth/login')
 
   const isOperational =
     path.startsWith('/api/orders') ||
@@ -205,8 +208,13 @@ export async function proxy(request: NextRequest) {
   ]
   const isPublicApi = publicApiPrefixes.some((prefix) => path.startsWith(prefix))
 
-  if (isAuthAttempt) {
-    rateCheck = await rateLimit.critical.limit(ip)
+  if (isAuthEndpoint) {
+    rateCheck = await rateLimit.auth.limit(ip)
+  } else if (isAuthPage) {
+    // Cargar el formulario de login no es un intento de autenticación.
+    // Antes consumía el bucket critical (5/min) y un par de recargas dejaba
+    // al usuario con 429 antes de siquiera pulsar “Continuar con Google”.
+    rateCheck = await rateLimit.public.limit(ip)
   } else if (isOperational) {
     rateCheck = await rateLimit.operational.limit(ip)
   } else if (isPublicApi) {
@@ -218,7 +226,23 @@ export async function proxy(request: NextRequest) {
       console.error('[RateLimit] Limitador no disponible en producción; solicitud bloqueada')
       return withCsp(NextResponse.json({ error: 'Servicio temporalmente no disponible' }, { status: 503 }))
     }
-    return withCsp(NextResponse.json({ error: 'Too many requests' }, { status: 429 }))
+    const retryAfter = Math.max(1, Math.ceil((rateCheck.reset - Date.now()) / 1000)).toString()
+
+    // El inicio de OAuth es una navegación de navegador: devolver JSON crudo
+    // deja al usuario en una pantalla “Too many requests”. Mejor volver al
+    // login con un mensaje entendible.
+    if (path.startsWith('/api/auth/sso')) {
+      const response = NextResponse.redirect(getRootRedirectUrl('/login?error=rate_limited'))
+      response.headers.set('Retry-After', retryAfter)
+      return withCsp(response)
+    }
+
+    return withCsp(
+      NextResponse.json(
+        { error: 'Too many requests' },
+        { status: 429, headers: { 'Retry-After': retryAfter } }
+      )
+    )
   }
 
   // 5. Auth & RBAC
