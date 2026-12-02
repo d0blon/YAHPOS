@@ -92,6 +92,23 @@ describe('proxy con origen raíz centralizado', () => {
     expect(mockedRedirect).toHaveBeenCalledTimes(1)
   })
 
+  it('rate limit de OAuth redirige al login con aviso y Retry-After', async () => {
+    jest.mocked(rateLimit.auth.limit).mockResolvedValueOnce({
+      success: false,
+      limit: 10,
+      remaining: 0,
+      reset: Date.now() + 60_000,
+    })
+
+    const response = await proxy(
+      makeRequest(`${ROOT}/api/auth/sso?from_origin=${encodeURIComponent(ROOT)}`, ROOT_HOST)
+    )
+
+    expect(response.status).toBe(307)
+    expect(response.headers.get('location')).toBe(`${ROOT}/login?error=rate_limited`)
+    expect(response.headers.get('retry-after')).toBeTruthy()
+  })
+
   it('bloquea /pos en el host raíz y redirige al root configurado', async () => {
     const response = await proxy(makeRequest(`${ROOT}/pos`, ROOT_HOST))
 
