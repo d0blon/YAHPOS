@@ -25,6 +25,7 @@ jest.mock('@supabase/ssr', () => ({ createServerClient: jest.fn() }))
 jest.mock('@/lib/ratelimit', () => ({
   rateLimit: {
     critical: { limit: jest.fn() },
+    auth: { limit: jest.fn() },
     operational: { limit: jest.fn() },
     public: { limit: jest.fn() },
   },

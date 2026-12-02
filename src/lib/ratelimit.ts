@@ -115,6 +115,16 @@ export const rateLimit = {
       ? new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(5, '1 m'), prefix: 'rl:critical:' })
       : null
   ),
+  // Inicio de OAuth / registro: más holgado que critical porque un usuario
+  // puede recargar la página o reintentar el flujo sin ser un ataque.
+  auth: resolveLimiter(
+    10,
+    60_000,
+    'rl:auth:',
+    redis
+      ? new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(10, '1 m'), prefix: 'rl:auth:' })
+      : null
+  ),
   operational: resolveLimiter(
     100,
     15 * 60_000,

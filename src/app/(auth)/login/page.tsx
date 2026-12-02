@@ -52,6 +52,13 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [isGoogleLoading, setIsGoogleLoading] = useState(false)
   const hasHydrated = useSyncExternalStore(subscribeToClient, getClientSnapshot, getServerSnapshot)
+  const authError = searchParams.get('error')
+
+  useEffect(() => {
+    if (authError === 'rate_limited') {
+      toast.error('Demasiados intentos seguidos. Espera un minuto y vuelve a intentar.')
+    }
+  }, [authError])
 
   useEffect(() => {
     // Auto-redirección si ya está logueado
