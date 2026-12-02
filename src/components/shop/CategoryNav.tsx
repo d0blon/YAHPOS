@@ -72,16 +72,16 @@ export default function CategoryNav() {
                 <Link
                   href={`/categoria/${category.slug}`}
                   onClick={() => setActiveDropdown(null)}
-                  className={`flex h-full items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 text-[10px] font-bold uppercase tracking-wide transition-colors xl:gap-2 xl:px-3.5 xl:text-[11px] ${
+                  className={`flex h-full items-center gap-1 whitespace-nowrap border-b-2 px-1.5 text-[9px] font-bold uppercase tracking-tight transition-colors 2xl:gap-1.5 2xl:px-2 2xl:text-[10px] ${
                     isOpen
                       ? 'border-brand-primary text-brand-primary dark:text-brand-accent'
                       : 'border-transparent text-gray-600 hover:text-brand-primary dark:text-gray-300 dark:hover:text-brand-accent'
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5 shrink-0 xl:h-4 xl:w-4" />
+                  <Icon className="h-3 w-3 shrink-0 2xl:h-3.5 2xl:w-3.5" />
                   <span>{category.name}</span>
                   <ChevronDown
-                    className={`h-3 w-3 shrink-0 transition-transform duration-200 ${
+                    className={`h-2.5 w-2.5 shrink-0 transition-transform duration-200 2xl:h-3 2xl:w-3 ${
                       isOpen ? 'rotate-180 text-brand-primary dark:text-brand-accent' : 'text-gray-400'
                     }`}
                   />
