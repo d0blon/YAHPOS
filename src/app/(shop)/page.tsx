@@ -5,6 +5,7 @@ import {
   Truck, ShoppingCart, Heart, Sparkles,
   Apple, Beef, Package, Wine, PawPrint, Candy,
   Droplets, Baby, Globe, Tag, Clock, Award, Leaf,
+  Croissant, Snowflake,
   ArrowRight, Star, ShieldCheck,
   Timer, Flame, TrendingUp, ChefHat
 } from 'lucide-react'
@@ -14,6 +15,7 @@ import WhatsAppButton from '@/components/layout/WhatsAppButton'
 import PlatformLanding from '@/sections/PlatformLanding'
 import { createAdminClient } from '@/lib/supabase'
 import { generateSlug } from '@/lib/utils'
+import { MAIN_CATEGORIES } from '@/lib/catalog/category-groups'
 import CategoryNav from '@/components/shop/CategoryNav'
 
 interface Product {
@@ -266,6 +268,9 @@ const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   Candy,
   Baby,
   Globe,
+  Croissant,
+  Snowflake,
+  Heart,
 }
 
 function ZonaCategorias({ categories }: { categories: DynamicCategory[] }) {
@@ -843,31 +848,15 @@ export default async function Home() {
     })
   }
 
-  // Extracción de categorías dinámicas
-  const uniqueCategorySlugs = Array.from(new Set(products.map(p => p.categorySlug)))
-  const dynamicCategories = uniqueCategorySlugs.map(slug => {
-    const existing = CATEGORIES.find(c => c.name.toLowerCase().replace(/\s+/g, '-') === slug)
-    if (existing) {
-      return {
-        name: existing.name,
-        slug: slug,
-        iconName: existing.iconName || 'Package',
-        color: existing.color,
-        bg: existing.bg,
-        subcats: [existing.name]
-      }
-    } else {
-      const name = slug.charAt(0).toUpperCase() + slug.slice(1).replace(/-/g, ' ')
-      return {
-        name: name,
-        slug: slug,
-        iconName: 'Package',
-        color: 'text-brand-primary',
-        bg: 'bg-brand-primary/5',
-        subcats: [name]
-      }
-    }
-  })
+  // Categorías principales del catálogo (misma fuente que la barra de navegación)
+  const dynamicCategories = MAIN_CATEGORIES.map(category => ({
+    name: category.name,
+    slug: category.slug,
+    iconName: category.iconName,
+    color: category.color,
+    bg: category.bg,
+    subcats: category.subcategories.map(subcategory => subcategory.name),
+  }))
 
   // Obtener producto destacado para Hero (primer producto en oferta o primer producto general)
   const featuredProduct = products.find(p => p.original_price) || products[0]
@@ -879,7 +868,7 @@ export default async function Home() {
       <ZoneBarraLogistica />
 
       {/* Menú de categorías dinámico */}
-      <CategoryNav categories={dynamicCategories} />
+      <CategoryNav />
 
       {/* Z2 — Hero oferta ancla */}
       {featuredProduct && <HeroOfertaAncla product={featuredProduct} />}

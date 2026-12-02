@@ -124,6 +124,8 @@ export const dashboardQuerySchema = z.object({
 export const productsQuerySchema = z.object({
   slug: z.string().trim().max(200).optional(),
   category: z.string().trim().max(200).optional(),
+  group: z.string().trim().max(200).optional(),
+  subcategory: z.string().trim().max(200).optional(),
   search: z.string().trim().max(200).optional(),
   branch_id: uuid.optional(),
 })

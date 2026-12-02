@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useRef } from 'react'
-import { useParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import { 
   ChevronDown, 
   SlidersHorizontal,
@@ -18,7 +18,8 @@ import Header from '@/components/layout/Header'
 import Footer from '@/components/layout/Footer'
 import ShopBackdrop from '@/components/layout/ShopBackdrop'
 import ProductCard from '@/components/shop/ProductCard'
-import { getProducts } from '@/lib/api'
+import { getProducts, getProductsByGroup } from '@/lib/api'
+import { getMainCategory, getSubcategory } from '@/lib/catalog/category-groups'
 import type { Product } from '@/types'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
@@ -36,7 +37,11 @@ const KNOWN_BRANDS = ['Colún', 'Colun', 'Soprole', 'Nestlé', 'Coca-Cola', 'Esc
 export default function CategoryPage() {
   ensureGsapRegistered()
   const params = useParams()
+  const searchParams = useSearchParams()
   const slug = params?.slug as string
+  const subSlug = searchParams.get('sub') || undefined
+  const mainCategory = getMainCategory(slug)
+  const activeSubcategory = mainCategory && subSlug ? getSubcategory(slug, subSlug) : undefined
   const [sortBy, setSortBy] = useState('relevance')
   const [showFilters, setShowFilters] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -52,7 +57,13 @@ export default function CategoryPage() {
     async function loadData() {
       setLoading(true);
       try {
-        const categoryProducts = (await getProducts(undefined, slug)).map(p => {
+        const group = getMainCategory(slug)
+        const sub = group && subSlug ? getSubcategory(slug, subSlug) : undefined
+        const source = group
+          ? await getProductsByGroup(slug, sub?.slug)
+          : await getProducts(undefined, slug)
+
+        const categoryProducts = source.map(p => {
           let foundBrand = 'Otra';
           for (const brand of KNOWN_BRANDS) {
              if (p.name.toLowerCase().includes(brand.toLowerCase())) {
@@ -70,7 +81,7 @@ export default function CategoryPage() {
       }
     }
     loadData();
-  }, [slug]);
+  }, [slug, subSlug]);
 
   useGSAP(() => {
     if (loading) return
@@ -125,7 +136,8 @@ export default function CategoryPage() {
     displayProducts.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
   }
 
-  const categoryName = slug ? slug.charAt(0).toUpperCase() + slug.slice(1) : 'Colección';
+  const categoryName = mainCategory?.name || (slug ? slug.charAt(0).toUpperCase() + slug.slice(1) : 'Colección');
+  const displayName = activeSubcategory?.name || categoryName;
 
   return (
     <>
@@ -150,7 +162,7 @@ export default function CategoryPage() {
                     slug === 'limpieza' ? '/cat_limpieza_premium_1777248288359.png' :
                     '/hero_ecommerce_premium_1777248177152.png'
                   } 
-                  alt={categoryName}
+                  alt={displayName}
                   fill
                   sizes="(max-width: 768px) 100vw, 50vw"
                   className="w-full h-full object-contain blur-xl scale-110"
@@ -162,7 +174,15 @@ export default function CategoryPage() {
               <nav className="flex items-center gap-3 text-xs font-black uppercase tracking-widest text-gray-500 mb-8">
                 <Link href="/" className="hover:text-white transition-colors">Inicio</Link>
                 <ChevronRight className="w-3 h-3 text-gray-700" />
-                <span className="text-blue-400">{categoryName}</span>
+                {activeSubcategory ? (
+                  <>
+                    <Link href={`/categoria/${slug}`} className="hover:text-white transition-colors">{categoryName}</Link>
+                    <ChevronRight className="w-3 h-3 text-gray-700" />
+                    <span className="text-blue-400">{activeSubcategory.name}</span>
+                  </>
+                ) : (
+                  <span className="text-blue-400">{categoryName}</span>
+                )}
               </nav>
               
               <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-8">
@@ -171,10 +191,10 @@ export default function CategoryPage() {
                     Colección Curada
                   </Badge>
                   <h1 className="text-6xl md:text-8xl font-black text-white tracking-tighter capitalize mb-6 leading-[0.85]">
-                    {categoryName}
+                    {displayName}
                   </h1>
                   <p className="text-gray-400 font-bold text-lg max-w-md leading-relaxed mb-8">
-                    Descubre nuestra selección premium de {categoryName.toLowerCase()} con la frescura y calidad que nos caracteriza.
+                    Descubre nuestra selección premium de {displayName.toLowerCase()} con la frescura y calidad que nos caracteriza.
                   </p>
                   <div className="flex items-center gap-4 text-sm font-black text-white/40 uppercase tracking-widest">
                     <span className="w-8 h-[2px] bg-blue-500" />

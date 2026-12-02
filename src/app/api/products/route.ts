@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase'
 import { withAuth } from '@/lib/api-utils'
 import { generateSlug } from '@/lib/utils'
 import { productSchema } from '@/lib/validations/products'
+import { getMainCategory, resolveCategoryGroup } from '@/lib/catalog/category-groups'
 import fs from 'fs'
 import path from 'path'
 
@@ -244,11 +245,13 @@ function serveDemoCatalog(req?: Request) {
     const catalog = loadCatalog()
     let slug: string | undefined
     let category: string | undefined
+    let group: string | undefined
+    let subcategory: string | undefined
     let search: string | undefined
     if (req) {
       const parsed = parseQuery(req, productsQuerySchema)
       if ('error' in parsed) return parsed.error
-      ;({ slug, category, search } = parsed.data)
+      ;({ slug, category, group, subcategory, search } = parsed.data)
     }
 
     if (slug && req) {
@@ -261,7 +264,14 @@ function serveDemoCatalog(req?: Request) {
     }
 
     let filtered = catalog
-    if (category) {
+    if (group) {
+      filtered = catalog.filter((item: CatalogItem) => {
+        const hit = resolveCategoryGroup(item.categories?.[0] || item.category_main || '')
+        if (!hit || hit.groupSlug !== group) return false
+        if (subcategory && hit.subcategorySlug !== subcategory) return false
+        return true
+      })
+    } else if (category) {
       filtered = catalog.filter((item: CatalogItem) => {
         const itemSlug = generateSlug(item.categories?.[0] || item.category_main || '')
         return itemSlug === generateSlug(category)
@@ -301,7 +311,7 @@ export async function GET(req: Request) {
 
     const parsedQuery = parseQuery(req, productsQuerySchema)
     if ('error' in parsedQuery) return parsedQuery.error
-    const { branch_id: branchId, slug, category: categorySlug, search: searchTerm } = parsedQuery.data
+    const { branch_id: branchId, slug, category: categorySlug, group, subcategory, search: searchTerm } = parsedQuery.data
 
     // La policy pública de lectura se eliminó: el catálogo se sirve con el cliente
     // admin, siempre acotado por store_id resuelto en servidor desde el Host.
@@ -327,7 +337,40 @@ export async function GET(req: Request) {
     }
 
     let matchingIds: number[] | null = null
-    if (categorySlug) {
+    if (group) {
+      if (!getMainCategory(group)) {
+        return NextResponse.json({ error: 'Categoría no encontrada' }, { status: 404 })
+      }
+
+      const allCategories: CategoryLookupRow[] = []
+      for (let from = 0; ; from += 1000) {
+        const { data, error: catError } = await adminSupabase
+          .from('products')
+          .select('id, category')
+          .eq('store_id', storeId)
+          .eq('is_active', true)
+          .order('id', { ascending: true })
+          .range(from, from + 999)
+
+        if (catError) {
+          console.error('[API /products] Group Lookup Error:', catError.message)
+          return NextResponse.json({ error: catError.message }, { status: 500 })
+        }
+
+        const page = (data ?? []) as CategoryLookupRow[]
+        allCategories.push(...page)
+        if (page.length < 1000) break
+      }
+
+      matchingIds = allCategories
+        .filter((p: CategoryLookupRow) => {
+          const hit = resolveCategoryGroup(p.category ?? '')
+          if (!hit || hit.groupSlug !== group) return false
+          if (subcategory && hit.subcategorySlug !== subcategory) return false
+          return true
+        })
+        .map((p: CategoryLookupRow) => p.id)
+    } else if (categorySlug) {
       const allCategories: CategoryLookupRow[] = []
       for (let from = 0; ; from += 1000) {
         const { data, error: catError } = await adminSupabase

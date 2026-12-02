@@ -85,6 +85,22 @@ export async function getProducts(branchId?: string, category?: string, search?:
   }
 }
 
+export async function getProductsByGroup(
+  group: string,
+  subcategory?: string,
+  origin?: string
+): Promise<Product[]> {
+  try {
+    const params = new URLSearchParams({ group });
+    if (subcategory) params.set('subcategory', subcategory);
+    const data = await apiFetch(`/products?${params.toString()}`, undefined, origin);
+    return Array.isArray(data) ? data : (data?.products ?? []);
+  } catch (err) {
+    console.error('[getProductsByGroup] Error al obtener productos del grupo:', err);
+    throw err;
+  }
+}
+
 export async function getProductBySlug(slug: string, origin?: string): Promise<Product | null> {
   try {
     return await apiFetch(`/products?slug=${encodeURIComponent(slug)}`, undefined, origin);
