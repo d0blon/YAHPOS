@@ -28,15 +28,15 @@ export default function CatalogViewer() {
 
   // Load Data
   useEffect(() => {
-    console.log('CatalogViewer: Iniciando fetch de /data/catalog.json');
-    fetch('/data/catalog.json')
+    console.log('CatalogViewer: Iniciando fetch de /api/developer/master-catalog');
+    fetch('/api/developer/master-catalog')
       .then(res => {
         if (!res.ok) throw new Error(`No se pudo cargar el catálogo (HTTP ${res.status})`);
         return res.json();
       })
       .then(data => {
         console.log(`CatalogViewer: Carga exitosa. ${data.length} productos.`);
-        if (!Array.isArray(data)) throw new Error('El archivo JSON no contiene un array de productos.');
+        if (!Array.isArray(data)) throw new Error('El endpoint no devolvió un array de productos.');
         setProducts(data);
         setLoading(false);
       })

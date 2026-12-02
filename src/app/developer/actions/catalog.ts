@@ -141,7 +141,7 @@ export async function getApprovedMasterCatalogProductsAction(search?: string, pa
   const PAGE_SIZE = 50
   let query = supabase
     .from('master_catalog_products')
-    .select('id, sku, name, brand, category, reference_price, status, created_at', { count: 'exact' })
+    .select('id, sku, name, brand, category, reference_price, created_at', { count: 'exact' })
     .order('name')
   if (search) query = query.ilike('name', `%${search}%`)
   const { data, error, count } = await query.range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1)

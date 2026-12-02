@@ -73,8 +73,42 @@ export async function POST(request: Request) {
     if ('error' in parsed) return parsed.error
     const { sku, name, brand, category, image_url } = parsed.data
 
-    // Insertar usando el admin client porque la tabla deniega todo acceso por RLS a 'authenticated'
+    // Evitar duplicados: si el código ya existe en el catálogo maestro o ya
+    // tiene una submission pendiente, no se vuelve a encolar.
     const adminClient = createAdminClient()
+    const [{ data: existingMaster }, { data: existingPending }] = await Promise.all([
+      adminClient.from('master_catalog_products').select('id').eq('sku', sku).maybeSingle(),
+      adminClient.from('master_catalog_submissions').select('id').eq('sku', sku).eq('status', 'pending').maybeSingle(),
+    ])
+
+    if (existingMaster) {
+      return NextResponse.json({ success: true, already_exists: true, source: 'master_catalog' })
+    }
+    if (existingPending) {
+      return NextResponse.json({ success: true, already_pending: true })
+    }
+
+    // Auto-alta: el catálogo maestro se alimenta con el código + nombre que
+    // ingresa cualquier negocio. La submission queda como auditoría (approved)
+    // para que el Product Owner pueda corregir/eliminar después.
+    const now = new Date().toISOString()
+    const { error: upsertError } = await adminClient
+      .from('master_catalog_products')
+      .upsert({
+        sku,
+        name,
+        brand: brand || null,
+        category: category || null,
+        image_url: image_url || null,
+        updated_at: now,
+      }, { onConflict: 'sku' })
+
+    if (upsertError) {
+      console.error('[POST /api/products/lookup] Master upsert error:', upsertError.message)
+      return NextResponse.json({ success: false, error: upsertError.message }, { status: 500 })
+    }
+
+    // Insertar usando el admin client porque la tabla deniega todo acceso por RLS a 'authenticated'
     const { error } = await adminClient
       .from('master_catalog_submissions')
       .insert({
@@ -84,7 +118,8 @@ export async function POST(request: Request) {
         category: category || null,
         image_url: image_url || null,
         submitted_by_store_id: profile.store_id,
-        status: 'pending'
+        status: 'approved',
+        reviewed_at: now
       })
 
     if (error) {

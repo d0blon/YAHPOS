@@ -45,7 +45,7 @@ describe('CatalogViewer imágenes', () => {
     render(<CatalogViewer />)
 
     expect(await screen.findByText('Laptop Audit')).toBeInTheDocument()
-    expect(fetchMock).toHaveBeenCalledWith('/data/catalog.json')
+    expect(fetchMock).toHaveBeenCalledWith('/api/developer/master-catalog')
 
     const gridImages = screen.getAllByAltText('Laptop Audit')
     expect(gridImages).toHaveLength(1)
