@@ -47,11 +47,11 @@ export default function CategoryNav() {
   return (
     <section
       ref={dropdownRef}
-      className="bg-white dark:bg-gray-900 border-b border-gray-150 dark:border-gray-800 sticky top-[69px] md:top-[77px] z-40 transition-colors"
+      className="bg-[#FBFAFD] dark:bg-[#1A1026] border-b border-gray-200 dark:border-white/10 sticky top-[69px] md:top-[77px] z-40 transition-colors"
     >
       <div className="mx-auto w-full max-w-[1440px] px-3 xl:px-4">
         {/* DESKTOP CATEGORY BAR — 9 categorías principales, centradas */}
-        <div className="hidden lg:flex h-12 w-full items-stretch justify-center overflow-x-auto no-scrollbar">
+        <div className="hidden lg:flex min-h-12 w-full flex-wrap items-stretch justify-center overflow-visible">
           {MAIN_CATEGORIES.map((category, index) => {
             const Icon = ICONS[category.iconName] || Package
             const isOpen = activeDropdown === category.slug
@@ -65,7 +65,7 @@ export default function CategoryNav() {
             return (
               <div
                 key={category.slug}
-                className="relative flex h-full shrink-0 items-center"
+                className="relative flex h-12 shrink-0 items-center"
                 onMouseEnter={() => setActiveDropdown(category.slug)}
                 onMouseLeave={() => setActiveDropdown(null)}
               >
@@ -89,7 +89,7 @@ export default function CategoryNav() {
 
                 {isOpen && (
                   <div
-                    className={`absolute top-12 z-50 w-[min(390px,calc(100vw-2rem))] rounded-b-2xl border border-gray-150 bg-white px-5 py-4 shadow-xl animate-in fade-in slide-in-from-top-1 duration-200 dark:border-gray-800 dark:bg-gray-900 ${dropdownPosition}`}
+                    className={`absolute top-12 z-50 w-[min(390px,calc(100vw-2rem))] rounded-b-2xl border border-gray-200 bg-white px-5 py-4 shadow-xl animate-in fade-in slide-in-from-top-1 duration-200 dark:border-white/10 dark:bg-[#241834] ${dropdownPosition}`}
                   >
                     <div className="mb-3 flex items-center justify-between gap-3 border-b border-gray-100 pb-2 dark:border-gray-800">
                       <h4 className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500">
