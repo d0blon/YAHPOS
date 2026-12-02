@@ -18,14 +18,21 @@ PostgreSQL 18 embebido y el editor en un navegador local con la API mockeada.
 | Editor Konva + zustand | `src/components/floorplan/*`, ruta `/admin/planos/[planId]` con `next/dynamic ssr:false` | Entregado (`7f70c8a`); verificado en navegador real |
 | Persistencia por sucursal | `/api/floor-plans` (lista, alta, GET/PATCH/DELETE, publish), adapter, estados 403/409/422/413 | Entregado (`b3425b3`); round-trip byte a byte verificado |
 | Publicar (draft → published) | `publishPlan` en el adapter, `planStatus`/`markPublished`, botón con confirmación y badge | Entregado (`e50df91`) |
-| Export **PDF** (D-05, Fase B) | `planRender` (nombre/fecha) + `Toolbar.tsx`; contrato en §7 y en `decision-export-pdf-plano.md` | Decisión y contrato cerrados (`t_20762d95`, ADR-016); implementación en curso (`t_f3cb7620`) |
+| Export **PDF** (D-05, Fase B) | `planRenderPdf.ts` (generador vectorial) + `planExport.ts` (nombre/descarga) + `Toolbar.tsx`; contrato en §7 y en `decision-export-pdf-plano.md` | Entregado y verificado en Chromium real (`t_f3cb7620`: `5494052`, `ddd6f9f`, `86b0533`, `cab72186`) |
 | Migración `057_store_floor_plans` | `supabase/migrations/057_store_floor_plans.sql` + rollback + lab `supabase/verify/057/` | Entregada y probada (`0140cce` + D-02); **no aplicada** |
 | Verificación QA | `docs/operacion/verificacion-floor-plan-mvp.md` | APROBADO CON OBSERVACIONES; B-01 corregido en el cierre |
 
-La rama de integración acumula **45 archivos** sobre `4402e58` y contiene las once commits de la iniciativa (más los
-ajustes editoriales de este mismo documento):
+La rama de integración acumula **52 archivos** sobre `4402e58` y contiene las 24 entradas de historial (13 previas, 7
+de D-05 y 4 merges de integración), más los ajustes editoriales de este mismo documento:
 
 ```
+cb72186 perf(floorplan): carga diferida de jsPDF al exportar el PDF (D-05)
+86b0533 feat(floorplan): EditorShell exporta el PDF con el generador vectorial y comparte nombre con el PNG (t_67978ae2)
+ddd6f9f feat(floorplan): generador de PDF del plano 2D con jsPDF (A4/A3)
+5494052 feat(floorplan): boton Exportar PDF en Toolbar con nombre compartido y estado de carga (t_67978ae2)
+fae5b5e test(floorplan): cubre el generador PDF con dimensiones, escala cm->pt, metadatos y sin grilla
+1b50221 feat(floorplan): generador de PDF del plano 2D con jsPDF (A4/A3)
+624e095 docs(floorplan): acta de D-05 (export PDF), contrato A4/A3 y ADR-016 (t_20762d95)
 6c6e1ab docs(floorplan): actualiza el runbook de 057 al estado integrado (96 checks, D-02)
 a2bf577 docs(floorplan): cierre del MVP — estado, decisiones ratificadas, evidencia y pendientes
 a707eaf docs(floorplan): ratifica las 6 decisiones del dueno y actualiza ADR-014/ADR-015
@@ -48,7 +55,7 @@ a9619e3 feat(floorplan): módulo de geometría en cm con snap, rotación, resize
 | D-02 | **`owner` y `admin` editan; los trabajadores solo ven** | **Cambio aplicado en este cierre**: policy de escritura de 057, guard de la RPC `publish_store_floor_plan` y `FLOOR_PLAN_WRITE_ROLES`. `manager` (encargado de turno) pasa a solo lectura; `developer` se mantiene por el bypass de plataforma de `has_store_role` (soporte, no staff). Registrado en ADR-015 |
 | D-03 | **Borrador + publicado** | Sin cambios: `status`, índice único parcial, RPC atómica y botón Publicar ya existían |
 | D-04 | **No** importar imagen/PDF en el MVP | Sin cambios (Fase B) |
-| D-05 | **PNG + PDF recomendado**, JSON interno | PNG entregado (2×, sin grilla ni selección). **PDF (Fase B): decisión y contrato cerrados** en `decision-export-pdf-plano.md` (ADR-016: jsPDF MIT por `import()` dinámico, A4L con fallback A3L, exportable sin permiso de edición); la implementación la integra `t_f3cb7620` |
+| D-05 | **PNG + PDF recomendado**, JSON interno | PNG entregado (2×, sin grilla ni selección). **PDF (Fase B) entregado**: `planRenderPdf.ts` dibuja vectorialmente fondo + fixtures en A4L con fallback A3L, botón "Exportar PDF" en la Toolbar (exportable también en solo lectura) y jsPDF cargado con `import()` dinámico, fuera del First Load. Acta en `decision-export-pdf-plano.md` (ADR-016) |
 | D-06 | **Sin plantillas por rubro**; opcional duplicar plano entre sucursales | Sin cambios; el catálogo de 6 tipos con tamaños default sí existe. Duplicar queda como mejora opcional |
 
 ADR-014 (centímetros + AABB sin swap) pasó de **PROPUESTA** a **ACEPTADA**; ADR-015 registra la matriz de edición y
@@ -140,6 +147,14 @@ metadatos y nombre `plano-sucursal-providencia-20261201.pdf`), y MediaBox A3 **1
 (`plano-sucursal-nunoa-20261201.pdf`). Peso de la librería: **251.586 B gzip** / 209.953 B brotli (`pdf-lib` habría
 sido 206.632 B gzip). Escalas del criterio: 1:38 / 1:63 / 1:94 / 1:122 para 8×6, 12×10, 20×15 y 40×30 m.
 
-**Pendiente de las tarjetas hijas** (no se declara hecho aquí): el botón en `Toolbar` (`t_67978ae2`), la suite unitaria
-del generador (`t_4d4341f5`) y la descarga verificada en navegador real con capturas (`t_17b11ce4`, cuya primera
-corrida dio 8/12 porque el botón todavía no existía). Esas evidencias se consolidan al cerrar `t_f3cb7620`.
+**Verificación del cierre `t_f3cb7620`** (rama `qa/t_17b11ce4` + carga diferida): gates en verde — `tsc --noEmit` 0,
+`eslint src` 0, `jest --ci` **61 suites / 599 tests**, `next build --webpack` exit 0. Descarga real en Chromium
+(Playwright 1.59.1) del PDF `plano-sucursal-centro-20261201.pdf`: **1 página A4 horizontal** (MediaBox 841,89 × 595,28 pt,
+4.071 B), metadatos completos, leyenda `Sucursal Centro · Plano sala principal · Fecha 01-12-2026 · Escala 1:50 · Hoja A4
+horizontal · Local 12,00 × 8,00 m`, 4 muebles + perímetro vectoriales y **sin** los colores de grilla, selección ni handles
+(36/36 checks, 0 errores de consola); idéntico con `can_edit=false`, lo que confirma el gating de lectura. Evidencias en los
+adjuntos de `t_17b11ce4` (toolbar en edición y solo lectura, PDF abierto en Chrome, PDF descargado y JSON de checks).
+
+**Carga diferida medida**: el `import()` de `EditorShell` deja jsPDF en un chunk propio de **330.286 B crudos / 104.781 B
+gzip** que no aparece en el First Load de `/admin/planos/[planId]` (figura en `react-loadable-manifest.json` como chunk
+bajo demanda); el PNG sigue siendo el único export que toca la cámara del `Stage`.

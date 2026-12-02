@@ -251,23 +251,22 @@ documentación**: no se tocó código, `globals.css` ni la migración 057.
 |---|---|---|
 | Peso de jsPDF vs pdf-lib (§5.1) | medición propia, reproducible con los comandos de §5.1 | **Hecha** |
 | PDF del generador real, A4 y A3 (§5.2) | `generado-plano.pdf` (3.854 B) en directorio temporal; no se versiona | **Hecha** |
-| Suite unitaria del generador | `src/components/floorplan/planRenderPdf.test.ts` (worktree de `t_4d4341f5`) | **Existe**; resultado en el handoff de `t_4d4341f5` |
-| Capturas de toolbar (edición y solo lectura) y del editor | `evidence/toolbar-edit.png`, `evidence/toolbar-readonly.png`, `evidence/editor-edit.png`, `evidence/editor-readonly.png` en el workspace de `t_17b11ce4` (no se versionan, igual que la evidencia del MVP) | **Parcial**: capturas tomadas, pero sin el botón PDF (8/12 comprobaciones) |
-| Descarga del PDF en navegador real + nombre/tamaño/página | `evidence/pdf-verify-result.json` de `t_17b11ce4` | **Pendiente**: bloqueada por el botón (`t_67978ae2`) |
+| Suite unitaria del generador | `src/components/floorplan/planRenderPdf.test.ts` (integrada en la rama) | **Hecha**: 30 casos del generador; la suite completa pasa 61 suites / 599 tests |
+| Capturas de toolbar (edición y solo lectura) y del editor | `toolbar-edit.png`, `toolbar-readonly.png`, `editor-edit.png` en los adjuntos de `t_17b11ce4` (no se versionan, igual que la evidencia del MVP) | **Hecha**: el botón `Exportar PDF` aparece junto a `Exportar PNG` en ambos modos |
+| Descarga del PDF en navegador real + nombre/tamaño/página | `pdf-verify-result.json` de `t_17b11ce4` | **Hecha**: `plano-sucursal-centro-20261201.pdf`, 4.071 B, 1 página A4L, 36/36 comprobaciones, 0 errores de consola |
 
 ### 6.5 Pendientes y deuda
 
-1. **Integrar el botón** (`t_67978ae2`) y **repetir** la verificación de navegador: hoy 4 de 12 comprobaciones fallan
-   porque `Exportar PDF` no está en la toolbar. No es un defecto del generador.
-2. **Peso en el build real**: §5.1 es el payload de la librería, no el chunk de Next. Al integrar hay que leer el
-   `next build` y anotar el tamaño del chunk perezoso de `/admin/planos/[planId]`; sobre 300 kB gzip, se aplica el
-   umbral de reversión de §2.2.
+1. **Integración y verificación**: **cerradas** en `t_f3cb7620`; el botón (`t_67978ae2`) y la suite (`t_4d4341f5`) están
+   integrados y la corrida de navegador de `t_17b11ce4` pasó 36/36 (la de 8/12 queda como histórico de la primera corrida,
+   no como regresión).
+2. **Peso en el build real**: **medido** al integrar: jsPDF queda en un chunk perezoso de 330.286 B crudos / **104.781 B
+   gzip** que no entra en el First Load de `/admin/planos/[planId]`; por debajo del umbral de reversión de 300 kB gzip (§2.2).
 3. **Histórico de corridas E2E**: la corrida fallida de §5.3 queda registrada para no confundirla con una regresión del
    PDF cuando se repita.
 4. **Marca de agua / trazabilidad de quién exporta**: Fase C (§4).
 5. **SVG** sigue fuera de alcance; D-05 se cierra con PNG + PDF.
-6. Al cerrar `t_f3cb7620`: borrar el pendiente "Exportar PDF" de §5 del cierre y moverlo a entregado con la evidencia
-   definitiva.
+6. Al cerrar `t_f3cb7620`: **hecho** — la fila "Export PDF" del cierre (§1) y D-05 (§2) pasaron a entregado con esta evidencia.
 
 ---
 
@@ -277,7 +276,7 @@ documentación**: no se tocó código, `globals.css` ni la migración 057.
 - Contrato del layout y del render: `floor-plan-2d-mvp-spec.md` §6.6 (PNG) y §6.6bis (PDF).
 - Registro de decisión: `docs/arquitectura/DECISIONES.md` ADR-016; contexto en ADR-014 (cm) y ADR-015 (matriz de
   edición, que este documento no cambia).
-- Código (worktree de `t_86c9b6b6`, pendiente de integrar a la rama): `src/components/floorplan/planRenderPdf.ts`
+- Código (integrado en `qa/t_17b11ce4` y `merge/floorplan-mvp`): `src/components/floorplan/planRenderPdf.ts`
   (`renderFloorPlanPdf`, `pdfPageLayout`, `CM_TO_PT`, `PDF_MIN_SCALE_PT_PER_CM`) y helpers compartidos en
   `planRender.ts` (`planExportFileName`); tests en `planRenderPdf.test.ts` (`t_4d4341f5`).
 - Tarjetas: `t_f3cb7620` (raíz), `t_86c9b6b6`, `t_67978ae2`, `t_4d4341f5`, `t_17b11ce4`, `t_20762d95` (este acta).
