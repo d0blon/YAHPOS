@@ -24,7 +24,6 @@ import { FloorPlanCanvas, type FloorPlanCanvasRef } from './FloorPlanCanvas'
 import { Inspector } from './Inspector'
 import { downloadBlob, downloadUrl, withExportStage } from './planExport'
 import { planExportFileName } from './planRender'
-import { floorPlanPdfFileName, renderFloorPlanPdf } from './planRenderPdf'
 import { StatusBar } from './StatusBar'
 import { Toolbar } from './Toolbar'
 
@@ -188,8 +187,11 @@ export function EditorShell({ planId, persistence, onReloadPlan }: EditorShellPr
       await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
 
       const { room, fixtures } = useFloorPlanStore.getState()
-      // El generador es vectorial y puro (D-05): dibuja desde los cm del layout, así que
-      // no necesita el Stage, ni ocultar capas, ni tocar la cámara.
+      // Carga diferida: jsPDF (~104 kB gzip) queda en un chunk aparte y no entra en el
+      // First Load JS del editor (D-05). El generador sigue siendo puro y vectorial:
+      // dibuja desde los cm del layout, así que no necesita el Stage, ni ocultar capas,
+      // ni tocar la cámara.
+      const { floorPlanPdfFileName, renderFloorPlanPdf } = await import('./planRenderPdf')
       const blob = renderFloorPlanPdf({
         plan: { nombre: planName, room, fixtures },
         sucursal: branchName,
