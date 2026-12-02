@@ -16,7 +16,7 @@ import PlatformLanding from '@/sections/PlatformLanding'
 import { createAdminClient } from '@/lib/supabase'
 import { generateSlug } from '@/lib/utils'
 import { MAIN_CATEGORIES } from '@/lib/catalog/category-groups'
-import CategoryNav from '@/components/shop/CategoryNav'
+import CategoryHoverNav from '@/components/shop/CategoryHoverNav'
 
 interface Product {
   id: string
@@ -868,7 +868,7 @@ export default async function Home() {
       <ZoneBarraLogistica />
 
       {/* Menú de categorías dinámico */}
-      <CategoryNav />
+      <CategoryHoverNav />
 
       {/* Z2 — Hero oferta ancla */}
       {featuredProduct && <HeroOfertaAncla product={featuredProduct} />}

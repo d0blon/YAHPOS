@@ -6,7 +6,7 @@
  * navegación muestra 9 categorías principales; este módulo traduce cualquier
  * categoría granular a su grupo + subcategoría sin migrar la tabla products.
  *
- * Se usa en servidor (API) y cliente (CategoryNav / categoría page), por eso no
+ * Se usa en servidor (API) y cliente (CategoryHoverNav / categoría page), por eso no
  * debe importar nada de Supabase ni de Next.
  */
 
