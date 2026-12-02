@@ -190,10 +190,9 @@ function normalizeDbProduct(p: ProductRow, branchId: string | undefined): Normal
     currentStock = branchInv ? branchInv.stock : (p.stock ?? 0)
   }
 
-  const categorySlug = (p.category ?? '').toLowerCase()
-  const categoryName = categorySlug
-    ? categorySlug.charAt(0).toUpperCase() + categorySlug.slice(1)
-    : 'Sin categoría'
+  const rawCategory = (p.category ?? '').trim()
+  const categorySlug = generateSlug(rawCategory)
+  const categoryName = rawCategory || 'Sin categoría'
 
   return {
     id: String(p.id),
