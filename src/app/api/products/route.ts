@@ -21,6 +21,7 @@ interface CatalogItem {
   tags?: string[]
   name_raw?: string
   category_main?: string
+  categories?: string[]
 }
 
 interface NormalizedProduct {
@@ -67,7 +68,6 @@ interface ProductRow {
   image: string | null
   category: string | null
   stock: number | null
-  low_stock_threshold: number | null
   sku: string | null
   barcode: string | null
   brand: string | null
@@ -134,6 +134,7 @@ function parseCatalog(raw: unknown): CatalogItem[] {
       tags: optionalStringArray(value.tags, 'tags'),
       name_raw: optionalString(value.name_raw, 'name_raw'),
       category_main: optionalString(value.category_main, 'category_main'),
+      categories: optionalStringArray(value.categories, 'categories'),
     }
   })
 }
@@ -147,10 +148,9 @@ function loadCatalog(): CatalogItem[] {
 }
 
 function transformCatalogItem(item: CatalogItem, index: number): NormalizedProduct {
-  const categorySlug = (item.category_main || '').toLowerCase().replace(/\s+/g, '-')
-  const categoryName = categorySlug
-    ? categorySlug.charAt(0).toUpperCase() + categorySlug.slice(1)
-    : 'Sin categoría'
+  const rawCategory = item.categories?.[0] || item.category_main || ''
+  const categorySlug = generateSlug(rawCategory)
+  const categoryName = rawCategory || 'Sin categoría'
   const slug = generateSlug(item.name)
 
   return {
@@ -206,7 +206,7 @@ function normalizeDbProduct(p: ProductRow, branchId: string | undefined): Normal
     categorySlug: categorySlug,
     categoryId: categorySlug,
     stock: currentStock,
-    lowStockThreshold: p.low_stock_threshold || 5,
+    lowStockThreshold: 5,
     sku: p.sku || p.barcode || '',
     barcode: p.barcode || p.sku || '',
     brand: p.brand ?? '',
@@ -264,8 +264,8 @@ function serveDemoCatalog(req?: Request) {
     let filtered = catalog
     if (category) {
       filtered = catalog.filter((item: CatalogItem) => {
-        const itemSlug = (item.category_main || '').toLowerCase().replace(/\s+/g, '-')
-        return itemSlug === category.toLowerCase()
+        const itemSlug = generateSlug(item.categories?.[0] || item.category_main || '')
+        return itemSlug === generateSlug(category)
       })
     } else if (search) {
       const term = generateSlug(search)
@@ -319,8 +319,9 @@ export async function GET(req: Request) {
     if (slug) {
       const { data: product, error: productError } = await adminSupabase
         .from('products')
-        .select('id, name, slug, description, price, image, category, stock, low_stock_threshold, sku, barcode, brand, volume, supplier_name, supplier_metadata, unit, is_exempt, nutritional_seals, is_realtime_tracked, created_at, updated_at, inventory(branch_id, stock)')
+        .select('id, name, slug, description, price, image, category, stock, sku, barcode, brand, volume, supplier_name, supplier_metadata, unit, is_exempt, nutritional_seals, is_realtime_tracked, created_at, updated_at, inventory(branch_id, stock)')
         .eq('store_id', storeId)
+        .eq('is_active', true)
         .eq('slug', slug)
         .maybeSingle()
 
@@ -342,6 +343,7 @@ export async function GET(req: Request) {
         .from('products')
         .select('id, category')
         .eq('store_id', storeId)
+        .eq('is_active', true)
 
       if (catError) {
         console.error('[API /products] Category Lookup Error:', catError.message)
@@ -357,6 +359,7 @@ export async function GET(req: Request) {
         .from('products')
         .select('id, name, sku, barcode')
         .eq('store_id', storeId)
+        .eq('is_active', true)
 
       if (searchLookupError) {
         console.error('[API /products] Search Lookup Error:', searchLookupError.message)
@@ -376,8 +379,9 @@ export async function GET(req: Request) {
 
     let listQuery = adminSupabase
       .from('products')
-      .select('id, name, slug, description, price, image, category, stock, low_stock_threshold, sku, barcode, brand, volume, supplier_name, supplier_metadata, unit, is_exempt, nutritional_seals, is_realtime_tracked, created_at, updated_at, inventory(branch_id, stock)')
+      .select('id, name, slug, description, price, image, category, stock, sku, barcode, brand, volume, supplier_name, supplier_metadata, unit, is_exempt, nutritional_seals, is_realtime_tracked, created_at, updated_at, inventory(branch_id, stock)')
       .eq('store_id', storeId)
+      .eq('is_active', true)
     if (matchingIds !== null) {
       listQuery = listQuery.in('id', matchingIds.length > 0 ? matchingIds : [-1])
     }

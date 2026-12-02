@@ -16,6 +16,7 @@ export async function GET() {
       .from('products')
       .select('category')
       .eq('store_id', auth.storeId)
+      .eq('is_active', true)
 
     if (pError) throw pError
 

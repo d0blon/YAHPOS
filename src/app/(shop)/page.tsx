@@ -12,7 +12,8 @@ import { Home as HomeIcon } from 'lucide-react'
 import Footer from '@/components/layout/Footer'
 import WhatsAppButton from '@/components/layout/WhatsAppButton'
 import PlatformLanding from '@/sections/PlatformLanding'
-import { createClient } from '@/lib/supabase'
+import { createAdminClient } from '@/lib/supabase'
+import { generateSlug } from '@/lib/utils'
 import CategoryNav from '@/components/shop/CategoryNav'
 
 interface Product {
@@ -709,9 +710,10 @@ interface DbProduct {
 }
 
 function normalizeDbProduct(p: DbProduct): Product {
-  const categorySlug = (p.category ?? '').toLowerCase().replace(/\s+/g, '-')
-  const categoryName = categorySlug
-    ? categorySlug.charAt(0).toUpperCase() + categorySlug.slice(1)
+  const rawCategory = (p.category ?? '').trim()
+  const categorySlug = generateSlug(rawCategory)
+  const categoryName = rawCategory
+    ? rawCategory.charAt(0).toUpperCase() + rawCategory.slice(1)
     : 'Sin categoría'
   
   return {
@@ -795,13 +797,17 @@ export default async function Home() {
 
   if (storeId) {
     try {
-      const supabase = await createClient()
+      const supabase = createAdminClient()
       const { data: dbProducts, error } = await supabase
         .from('products')
         .select('id, name, description, price, category, image, stock, nutritional_seals, unit, sku, barcode, brand, is_active, created_at, updated_at, store_id')
         .eq('store_id', storeId)
         .eq('is_active', true)
         .limit(500)
+
+      if (error) {
+        console.error('[shop/home] catálogo:', error.code ?? '-', error.message)
+      }
 
       if (!error && dbProducts && dbProducts.length > 0) {
         products = dbProducts.map(normalizeDbProduct)

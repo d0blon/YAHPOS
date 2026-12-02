@@ -40,8 +40,12 @@ const getBaseUrl = () => {
 
 export const API_BASE_URL = `${getBaseUrl()}/api`;
 
-export async function apiFetch(path: string, init?: RequestInit) {
-  const url = `${API_BASE_URL}${path}`;
+export async function apiFetch(path: string, init?: RequestInit, origin?: string) {
+  // `origin` permite a un Server Component preservar el host de la tienda: sin él
+  // las llamadas SSR usan NEXT_PUBLIC_ROOT_ORIGIN y /api/products responde
+  // "Tienda no encontrada" porque el host raíz no resuelve tenant.
+  const baseUrl = origin ? `${origin.replace(/\/+$/, '')}/api` : API_BASE_URL;
+  const url = `${baseUrl}${path}`;
   try {
     const res = await fetch(url, {
       ...init,
@@ -66,14 +70,14 @@ export async function apiFetch(path: string, init?: RequestInit) {
 }
 
 // ─── Products ─────────────────────────────────────────────────────────────────
-export async function getProducts(branchId?: string, category?: string, search?: string): Promise<Product[]> {
+export async function getProducts(branchId?: string, category?: string, search?: string, origin?: string): Promise<Product[]> {
   try {
     const params = new URLSearchParams();
     if (branchId) params.set('branch_id', branchId);
     if (category) params.set('category', category);
     if (search) params.set('search', search);
     const qs = params.toString();
-    const data = await apiFetch(`/products${qs ? `?${qs}` : ''}`);
+    const data = await apiFetch(`/products${qs ? `?${qs}` : ''}`, undefined, origin);
     return Array.isArray(data) ? data : (data?.products ?? []);
   } catch (err) {
     console.error('[getProducts] Error al obtener productos de Supabase:', err);
@@ -81,9 +85,9 @@ export async function getProducts(branchId?: string, category?: string, search?:
   }
 }
 
-export async function getProductBySlug(slug: string): Promise<Product | null> {
+export async function getProductBySlug(slug: string, origin?: string): Promise<Product | null> {
   try {
-    return await apiFetch(`/products?slug=${encodeURIComponent(slug)}`);
+    return await apiFetch(`/products?slug=${encodeURIComponent(slug)}`, undefined, origin);
   } catch (err) {
     console.warn(`[getProductBySlug] Error al obtener producto con slug ${slug}:`, err);
     return null;
